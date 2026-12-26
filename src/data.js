@@ -1,6 +1,6 @@
 export const FILAMENTS = [
-  { id: 'orange', brand: 'Pollywanna', name: 'PLA, signal orange', mat: 'PLA', color: '#f4702c', rough: .46, trans: .30, noz: 215, bed: 60, price: 0 },
-  { id: 'white', brand: 'Pollywanna', name: 'PLA matte, chalk', mat: 'PLA', color: '#dcd8ce', rough: .82, trans: .12, noz: 215, bed: 60, price: 0 },
+  { id: 'orange', brand: 'Pollywanna', name: 'PLA, signal orange', mat: 'PLA', color: '#f4702c', rough: .46, trans: .30, noz: 215, bed: 60, price: 15 },
+  { id: 'white', brand: 'Pollywanna', name: 'PLA matte, chalk', mat: 'PLA', color: '#dcd8ce', rough: .82, trans: .12, noz: 215, bed: 60, price: 15 },
   { id: 'teal', brand: 'Matter Snackers', name: 'PLA, harbour teal', mat: 'PLA', color: '#128f86', rough: .44, trans: .26, noz: 215, bed: 60, price: 18 },
   { id: 'galaxy', brand: 'Kestrelment', name: 'PLA, galaxy black', mat: 'PLA', color: '#1c1d22', rough: .42, trans: .06, sparkle: .55, noz: 220, bed: 60, price: 24 },
   { id: 'copper', brand: 'Pollywanna', name: 'Silk PLA, copper', mat: 'Silk', color: '#c96f3f', rough: .27, metal: .72, trans: .04, noz: 225, bed: 60, price: 32 },
@@ -69,7 +69,7 @@ export const JOBS = [
 export const SPONSORS = [
   { id: 'yonder', name: 'East3D', line: 'Parts from where the sun comes up', perk: '20% off printers and parts.', c: '#b4481a', ink: '#fff3df', rep: 30, swag: ['A $15 voucher', { money: 15 }] },
   { id: 'qwerty', name: 'CD-3D', line: 'Kits and rails, now in stereo', perk: 'Tuned frame parts. 40% less ringing, 4 more seconds on every fault.', c: '#23262b', ink: '#f2f2ee', rep: 30, swag: ['A stiffer frame brace. Forgiving squish-off', { tol: .02 }] },
-  { id: 'polly', name: 'Pollywanna', line: 'Filament worth repeating', perk: 'Free plastic for every print, and rolls at half price.', c: '#0b6b4a', ink: '#fdf6e0', rep: 90, swag: ['A free roll', { roll: 1 }] },
+  { id: 'polly', name: 'Pollywanna', line: 'Filament worth repeating', perk: 'Rolls at half price, and no plastic bill on colour orders.', c: '#0b6b4a', ink: '#fdf6e0', rep: 90, swag: ['A free roll', { roll: 1 }] },
   { id: 'biscuit', name: 'Biscuitcad', line: 'Cutters, glitter and crumbs', perk: 'Streams grow a third faster and tips are doubled.', c: '#e58aa8', ink: '#4a1f2d', rep: 90, swag: ['Glitter for the table. The judges smile', { talk: 2 }] },
   { id: 'snack', name: 'Matter Snackers', line: 'Bring your own napkins', perk: '+2 reputation with every order you ship.', c: '#1c4f8f', ink: '#ffe9a8', rep: 170, swag: ['A pretzel. Steadier hands in the squish-off', { slow: .72 }] },
 ];

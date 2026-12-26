@@ -105,6 +105,7 @@ export class Printer {
   faultView(t) { return { tangle: { x: 0, y: 420, z: -30, d: 430, a: -.5, p: .12 }, blob: { d: 130, a: -.2, p: .10 }, belt: { x: -150, y: 170, z: 0, d: 380, a: -.5, p: .16 }, lift: { d: 170, a: .5, p: .2 }, loose: { x: 0, y: 110, z: 20, d: 330, a: -.35, p: .3 } }[t]; }
   motorSpeeds(vx, vy) { return [vx, vy]; }
   setFil(f, i = 0) { const s = this.slots[i]; if (!s) return; s.fil = f; s.mat.color.set(f.color); s.capMat.color.set(f.color); s.mat.metalness = f.metal || 0; s.mat.roughness = f.rough * .8; const t = this.lines?.[i] || (i ? null : this.filMat); if (t) { t.color.set(f.color); t.metalness = f.metal || 0; t.roughness = f.rough * .8; } if (!i) this.blob.material.color.set(f.color); }
+  setRoll(k) { this.slots[0]?.fill?.(this.o ? .5 + k / 2 : k); }
   feed(mm, i = 0) { const s = this.slots[i] || this.slots[0]; s.turn = (s.turn || 0) + mm; s.group.rotation.set(-s.turn / 86, 0, PI / 2); }
   swapTo() { }
   door() { }
@@ -349,5 +350,5 @@ export function makeSpool(M, color, fill = .82, seed = 0) {
   const wg = new THREE.CylinderGeometry(r, r, W - 7, 96, 12, true); { const p = wg.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), d = 1 + .006 * sin(y * .32 + seed) + .004 * sin(y * .9 + a * 2) - .01 * Math.pow(abs(y) / 30, 4); p.setX(i, p.getX(i) * d); p.setZ(i, p.getZ(i) * d); } wg.computeVertexNormals(); }
   wg.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(wg.attributes.position.count).fill(.75), 1)); const wm = new THREE.Mesh(wg, m); wm.castShadow = wm.receiveShadow = true; hookNormalMatrix(wm); g.add(wm);
   const cap = new THREE.Mesh(new THREE.RingGeometry(44, r * .995, 72), new THREE.MeshStandardMaterial({ color, roughness: .5 })); for (const s of [-1, 1]) { const c = cap.clone(); c.rotation.x = -s * PI / 2; c.position.y = s * (W / 2 - 3.6); c.receiveShadow = true; g.add(c); }
-  return { group: g, radius: r, mat: m, capMat: cap.material };
+  const o = { group: g, radius: r, mat: m, capMat: cap.material, fill(k) { const q = Math.sqrt(47 * 47 + (r * r - 47 * 47) * k) / r; o.radius = r * q; wm.scale.set(q, 1, q); const p = cap.geometry.attributes.position; for (let i = 0; i < 73; i++) { const a = i / 72 * 2 * PI; p.setXY(73 + i, Math.cos(a) * r * .995 * q, Math.sin(a) * r * .995 * q); } p.needsUpdate = true; } }; return o;
 }
