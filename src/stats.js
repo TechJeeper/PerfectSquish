@@ -22,7 +22,7 @@ export function watch(P) {
   after('endFault', function ([ok], b) { if (b.fault) count(`fault-${b.fault.t}-${ok ? 'fixed' : 'missed'}`); });
   after('golive', function (a, b) { if (!b.live && this.live) count('stream-start'); });
   after('cmSend', () => count('coolmakes-send')); after('cmShip', function () { if (this.cmHit) count('coolmakes-featured'); }); after('cmTalk', function () { if (this.cmCanTalk()) count('coolmakes-interview'); });
-  after('refill', function ([id]) { if (this.left(id) > 149) count('buy-roll-' + id); }); after('runOut', () => count('print-roll-empty'));
+  after('refill', function ([id]) { if (this.left(id) > 149) count('buy-roll-' + id); }); after('bagDone', function ([v]) { if (v !== 'load') count('bag-' + v); }); after('runOut', () => count('print-roll-empty'));
   after('publish', () => count('design-publish'));
   after('festTable', function () { if (this.fcount !== this.fp) { this.fcount = this.fp; count('fest-enter-' + this.ff.id); } });
   after('festEnd', function () { count(`fest-${this.ff.id}-${this.save.fests[this.ff.id] === 1 ? 'won' : 'finished'}`); });

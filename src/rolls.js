@@ -5,7 +5,24 @@ const { min, max, round, ceil } = Math, $ = id => document.getElementById(id);
 export const ROLL = 150, START = { orange: 90, white: 60 };
 const g1 = v => v >= 10 ? round(v) + ' g' : v.toFixed(1) + ' g';
 
+// Two camps, equal odds, strong feelings. Reputation on the left.
+const BAG = {
+  stab: [[3, 'Pssssht. You posted the hiss. It has been looped four thousand times.'], [2, 'One clean stab. The Layer Lines server salutes you.'], [0, 'Pssht. Nobody saw it. It was still the best part of the day.'], [-1, 'That was a reusable bag. Somebody in the comments noticed.'], [-2, 'You nicked the top winding. The photo is going round.']],
+  open: [[3, 'You kept the bag and put a half roll in it. Your storage post got pinned.'], [2, 'Bag saved, desiccant saved. The dry-box people nod slowly.'], [0, 'Zip. Nothing happened. Very responsible.'], [-1, 'You filmed it and did not stab. The top comment just says “coward”.'], [-2, 'Scissors. Slowly. On stream. Eleven people left.']],
+};
+const bagArt = (c, how) => `<svg class="bag ${how || ''}" viewBox="0 0 240 150" aria-hidden="true"><path class="bg" d="${how ? 'M34 24C80 10 160 10 206 24C222 60 222 96 206 132C160 144 80 144 34 132C18 96 18 60 34 24Z' : 'M44 18L196 18L186 40Q178 75 188 112L198 134L42 134L52 112Q62 75 54 40Z'}"/><circle cx="120" cy="77" r="${how ? 45 : 47}" fill="#1b1d1f"/><circle cx="120" cy="77" r="38" fill="${c}"/><g fill="none" stroke="#0003" stroke-width="1.5"><circle cx="120" cy="77" r="33"/><circle cx="120" cy="77" r="28"/><circle cx="120" cy="77" r="23"/></g><circle cx="120" cy="77" r="17" fill="#1b1d1f"/><circle cx="120" cy="77" r="9" fill="#efeee9"/>${how ? '' : '<path class="cr" d="M60 30L84 48M180 30L158 47M62 122L86 106M178 122L156 107M58 76L73 77M182 76L167 77"/>'}<path class="zip" d="M${how === 'open' ? '30 16L206 6' : how ? '36 27Q120 14 204 27' : '46 24L194 24'}"/>${how === 'stab' ? '<path class="gash" d="M176 44L196 66"/><path class="puff" d="M200 52l22-14M204 60l28-4M202 68l22 10"/>' : ''}</svg>`;
+
 export const Rolls = {
+  // every new roll comes vacuum packed, and how you get in is a matter of public record
+  unbag(id, then) {
+    this.bag = { id, then }; const f = this.fil(id);
+    this.modal(`<h2>Stab or no stab?</h2>${bagArt(f.color)}<p>${f.name}, vacuum packed and hard as a brick. The community has opinions about what you do next.</p><div class="foot" style="padding:0;border:0"><button data-a="bag" data-v="open">Open it neatly</button><button class="go" data-a="bag" data-v="stab">Stab it</button></div>`);
+  },
+  bagDone(v) {
+    const B = this.bag; if (!B) return; if (v === 'load') { this.bag = null; $('modal').hidden = true; B.then?.(); return; } if (B.how || !BAG[v]) return; B.how = v;
+    const [n, t] = BAG[v][Math.random() * 5 | 0], r0 = this.save.rep; this.snd.play(v === 'stab' ? 'stab' : 'zip'); if (n) this.addRep(n); const d = this.save.rep - r0;
+    this.modal(`<h2>${v === 'stab' ? 'Stabbed' : 'Opened'}</h2>${bagArt(this.fil(B.id).color, v)}<p>${t}</p><p class="${d > 0 ? 'good' : d < 0 ? 'warn' : ''}"><b>${d ? `${d > 0 ? '+' : '−'}${Math.abs(d)} reputation` : 'No change in reputation'}</b></p><button class="go" data-a="bag" data-v="load">Load the roll</button>`);
+  },
   left(id) { return this.save.fil?.[id] ?? (this.save.owned.includes(id) ? ROLL : 0); },
   use(id, g) { (this.save.fil ||= {})[id] = max(0, this.left(id) - g); },
   // the fullest roll of a material, or the wanted one if there is anything on it
@@ -36,6 +53,6 @@ export const Rolls = {
     this.modal(`<h2>The roll is empty</h2><p>The sensor paused the print at layer ${(this.L.layer || 0) + 1} of ${R.layers.length}. It still needs ${g1(need)} of ${this.fsel.name}.</p><p>A fresh roll can leave a faint line where it joins.</p><div class="foot" style="padding:0;border:0"><button class="stop" data-a="abort">Stop the print</button>${poor ? '<button class="go" data-a="rollin" data-v="ends">Borrow some from the server</button>' : `<button class="go" data-a="rollin" data-v="${id}">Load a new roll, $${p}</button>`}</div>`);
   },
   rollIn(v) {
-    if (!this.dry) return; const id = this.fsel.id; if (v === 'ends') { (this.save.fil ||= {})[id] = ceil((this.R.grams - this.used) / 5) * 5 + 5; this.store(); } else if (!this.refill(id)) return; this.dry = 0; $('modal').hidden = true; this.rollK = -1; this.pause();
+    if (!this.dry) return; const id = this.fsel.id; if (v === 'ends') { (this.save.fil ||= {})[id] = ceil((this.R.grams - this.used) / 5) * 5 + 5; this.store(); } else if (!this.refill(id)) return; this.dry = 0; $('modal').hidden = true; this.rollK = -1; if (v === 'ends') this.pause(); else this.unbag(id, () => { if (this.pz) this.pause(); });
   },
 };

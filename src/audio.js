@@ -21,6 +21,8 @@ export class Sound {
   pluck(f) { this.start(); const c = this.c || this.ctx; if (!c || !this.on) return; const t = c.currentTime; for (const [m, a, d] of [[1, .32, 1.5], [2, .14, .9], [3, .07, .5]]) { const o = c.createOscillator(), g = c.createGain(); o.type = m === 1 ? 'triangle' : 'sine'; o.frequency.setValueAtTime(f * 2 * m * 1.02, t); o.frequency.exponentialRampToValueAtTime(f * 2 * m, t + .06); g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(this.out || this.master || c.destination); o.start(t); o.stop(t + d); } }
   play(n, a = 1) {
     switch (n) {
+      case 'stab': this.burst(420, 1.2, .05, .5); this.burst(5200, .6, .75, .3, .05); this.burst(2600, .8, .4, .16, .07); break;
+      case 'zip': for (let i = 0; i < 9; i++) this.burst(2600 + i * 240, 5, .02, .16, i * .032); break;
       case 'tap': this.burst(3200, 2, .025, .16); this.tone(1900, .02, .03); break;
       case 'knob': this.burst(4200, 4, .014, .22); this.burst(1500, 2, .02, .10, .006); break;
       case 'beep': this.tone(2730, .07, .05, 'square'); break;

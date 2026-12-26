@@ -1,0 +1,31 @@
+// The version number on the loading screen, and what changed in each one. Newest first.
+// Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
+export const LOG = [
+  { v: '0.1', name: 'Initial Release', date: '26 December 2026', added: [
+    'A whole print shop: orders, a real slicer, first layers tuned by hand, faults to fix, and prints to pop off the plate',
+    'Five printers, from a squeaky bed slinger to a tool changer, and the Magpie you build yourself',
+    'Four infill patterns, and grid is not to be trusted',
+    'Pause a print to fix it, at the risk of a line',
+    'Bed adhesives, and PSTouch auto levelling for the Kestrel i3',
+    'Up to nine copies on one plate, with more that can go wrong',
+    'Filament that runs out, and new rolls you can stab or open neatly',
+    'Your own designs, streaming, print help, RepRap fests, and a spot on CoolMakes',
+    'Achievements to share. Plays offline once installed',
+  ], fixed: [
+    'Purge lines bend with the plate',
+    'The side fan on the Kestrel i3 no longer clips into its bracket',
+    'Timelapses no longer flash black',
+  ] },
+];
+export const VERSION = LOG[0].v;
+const list = (t, a) => a?.length ? `<h4>${t}</h4><ul>${a.map(q => `<li>${q}</li>`).join('')}</ul>` : '';
+export function openLog() {
+  let d = document.getElementById('log'); if (!d) {
+    d = document.createElement('dialog'); d.id = 'log'; d.setAttribute('aria-labelledby', 'logT');
+    d.innerHTML = `<div class="lb"><h2 id="logT">What’s new</h2>${LOG.map(q => `<section><h3>${q.v} ${q.name || ''}</h3><p>${q.date}</p>${list('Added', q.added)}${list('Fixed', q.fixed)}</section>`).join('')}</div><button class="go" type="button">Close</button>`;
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('button')) d.close(); }); d.addEventListener('keydown', e => e.stopPropagation()); document.body.append(d);
+  }
+  if (!d.open) d.showModal(); d.querySelector('.lb').scrollTop = 0;
+}
+document.addEventListener('click', e => { if (e.target.closest?.('[data-log]')) openLog(); });
+const b = document.getElementById('ver'); if (b) b.textContent = `Version ${VERSION}`;
