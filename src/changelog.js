@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.7.1', name: 'Coffee break', date: '26 December 2026', fixed: [
+    'The support link on the title screen and in Settings is now Buy me a coffee',
+  ] },
   { v: '0.7', name: 'Off the plate, off the desk', date: '26 December 2026', added: [
     'PIP Heep 4x4 by Wreckemdude, a little off-roader that prints in one go with wheels that turn',
     'Two new orders for it from Marit the night bus driver, one of them in three colours',
