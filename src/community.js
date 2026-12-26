@@ -10,6 +10,7 @@ import { Printer, rbox, cyl, bcyl, tube } from './printer.js';
 import { BoxPrinter } from './machines.js';
 import { canvasTex } from './textures.js';
 import { FILAMENTS, SPONSORS } from './data.js';
+import { SAY, TALK, PROMPTS, tint, speak, someone, chatter } from './chat.js';
 
 const { PI, sin, cos, min, max, abs, random, round } = Math;
 const pick = a => a[random() * a.length | 0], clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
@@ -48,28 +49,6 @@ const VISITORS = [
   { who: 'Kid holding a broken dinosaur', q: 'Its leg fell off. Can you make a stronger one?', o: [['More walls, and I will lay it down so the layers run along the leg', 3], ['100% infill fixes everything', 1], ['Dinosaurs are extinct', 0]] },
   { who: 'Someone with a trolley of spools', q: 'Swap you a roll. Yours been sitting out?', o: [['Dried last night. Fair swap', 3], ['Sat in the shed since spring', 0], ['Probably fine', 1]] },
 ];
-const NAMES = ['layer_cake', 'benchmark_bob', 'zhop', 'purge_tower', 'mx_nozzle', 'brimful', 'gcode_goose', 'infillosopher', 'petg_pat', 'overhang_olly', 'stepper_sue', 'half_a_spool', 'kapton_kim', 'raft_guy', 'hotend_harriet'];
-const TINT = ['#ffb38a', '#8fe3d9', '#ffd76b', '#b9c7ff', '#ff9fb0', '#b8e68a'];
-const SAY = {
-  hi: ['hi!', 'first', 'what are we printing', 'here for the first layer', 'hello from the night shift', 'volume is good', 'ooh what machine is that'],
-  idle: ['the sound is so relaxing', 'what layer height?', 'my cat is watching this', 'I should be working', 'this is my television now', 'is that PEI?', 'how long left', 'mine does not sound like that', 'infill is my favourite bit', 'I came for five minutes an hour ago'],
-  good: ['LOOK AT THAT SQUISH', 'that is a perfect first layer', 'glass. absolute glass.', 'saving this as my wallpaper', 'teach me'],
-  bad: ['hmm that layer though', 'bold of you to keep going', 'I give it twenty layers', 'live Z says hello'],
-  fault: ['uh oh', 'chat did you hear that', 'FIX IT FIX IT', 'it is happening', 'tick tick tick', 'nobody panic'],
-  fixed: ['SAVED', 'clutch', 'that was so calm', 'okay that was impressive', 'clip that'],
-  missed: ['oof', 'it adds character', 'we do not talk about that layer', 'rip'],
-  swap: ['the tool change is so smooth', 'CLACK', 'colour!!', 'wait how many swaps', 'no purge tower? in this economy?'],
-  lapse: ['timelapse time', 'number go up', 'growing like a mushroom'],
-  spag: ['SPAGHETTI', 'dinner is served', 'press F', 'we have all been there', 'the plate, was it clean?'],
-  done: ['no way it is done', 'peel peel peel', 'do the flex', 'ASMR incoming'],
-  pop: ['THAT SOUND', 'pop!', 'I felt that', 'best part of the stream'],
-};
-const PROMPTS = [
-  { q: 'why do you wipe the plate every time?', a: ['Skin oil stops it sticking', 'Habit'], r: 0 }, { q: 'my grid infill ticks at the crossings?', a: ['Try gyroid, its lines never cross', 'Print it faster'], r: 0 }, { q: 'is infill 100 stronger?', a: ['Walls matter more', 'Always go 100'], r: 0 },
-  { q: 'why does it start with a loop around the part?', a: ['To prime the nozzle', 'It is decoration'], r: 0 }, { q: 'what is the brass bit called', a: ['The nozzle', 'The squirter'], r: 0 },
-  { q: 'can you print it in one hour instead', a: ['Thicker layers would do it', 'No'], r: 0 }, { q: 'my prints pull up at the corners', a: ['Try a brim', 'Try shouting'], r: 0 },
-];
-
 // ---- photos of failed prints: the real sliced tug, extruded with a real fault
 const shots = {};
 export function defectPhoto(G, d) {
@@ -157,17 +136,18 @@ ${this.achTab()}`;
     this.modal(`<div class="chatq"><h3>#print-help</h3><img src="${img}" alt=""><p><b style="color:#07635f">${A.who}</b><br>${ok ? pick([this.save.name ? `That was it. ${this.nm()}, you are a hero.` : 'That was it. You are a hero.', 'Fixed! Printing another one now.', 'It worked first time, thank you.']) : `Tried it, no change. Someone else said: ${esc(A.o[0][0].toLowerCase() + A.o[0].slice(1))}.`}</p><p>${esc(A.y)}</p></div><p class="${ok ? 'good' : ''}">${ok ? '+3 reputation' : '+1 reputation for trying'}</p><div class="foot" style="padding:0;border:0"><button data-a="commu">Done</button>${this.save.asks ? '<button class="go" data-a="ask">Next question</button>' : ''}</div>`);
   },
   // ---- streaming
-  golive() { if (this.live) return this.endLive(); this.live = { v: 2, peak: 2, hype: 0, tips: 0, t: 0, next: .6, pq: 14 + random() * 10, seen: [], ok: 0 }; $L().hidden = false; $L().innerHTML = `<div class="lh"><b>Live</b><span id="lv"></span>${this.save.sponsor ? `<small>with ${SPONSORS.find(b => b.id === this.save.sponsor).name}</small>` : ''}<span id="lt"></span></div><div id="lg"></div><div id="lp"></div>`; document.body.classList.add('live'); this.snd.play('beep'); this.hud(); for (let i = 0; i < 2; i++) this.line('hi'); this.layout(); },
+  golive() { if (this.live) return this.endLive(); this.live = { v: 2, peak: 2, hype: 0, tips: 0, t: 0, next: .6, pq: 14 + random() * 10, ok: 0 }; $L().hidden = false; $L().innerHTML = `<div class="lh"><b>Live</b><span id="lv"></span>${this.save.sponsor ? `<small>with ${SPONSORS.find(b => b.id === this.save.sponsor).name}</small>` : ''}<span id="lt"></span></div><div id="lg"></div><div id="lp"></div>`; document.body.classList.add('live'); this.snd.play('beep'); this.hud(); for (let i = 0; i < 2; i++) this.line('hi'); this.layout(); },
   endLive(q) { const l = this.live; if (!l) return; this.live = null; $L().hidden = true; document.body.classList.remove('live'); const rep = min(6, round(l.peak / 40) + l.ok + 1); l.rep = rep; this.save.peak = max(this.save.peak || 0, l.peak); this.addRep(rep); this.lastLive = l; if (!q) { this.toast(`Stream over. Peak ${l.peak} viewers, $${l.tips} in tips, +${rep} reputation.`, 5); if (['first', 'printing'].includes(this.state)) this.hud(); } },
-  line(kind, txt, who) { const l = this.live; if (!l) return; let m = txt; if (!m) { const p = SAY[kind]; let g = 0; do m = pick(p); while (l.seen.includes(m) && g++ < 6); l.seen.push(m); if (l.seen.length > 12) l.seen.shift(); } const g = document.getElementById('lg'); if (!g) return; const w = who || pick(NAMES), p = document.createElement('p'); p.innerHTML = `<b style="color:${TINT[w.length % 6]}">${esc(w)}</b> ${esc(m)}`; g.append(p); while (g.children.length > 9) g.firstChild.remove(); },
+  line(kind, txt, who) { const l = this.live, g = document.getElementById('lg'); if (!l || !g) return; let m = txt; if (!m) { const q = kind ? speak(SAY[kind]) : chatter(this, l.t); who = q[0] || who; m = q[1]; } const w = who || someone(), p = document.createElement('p'); p.innerHTML = `<b style="color:${tint(w)}">${esc(w)}</b> ${esc(m)}`; g.append(p); while (g.children.length > 9) g.firstChild.remove(); return w; },
+  talk() { const l = this.live, T = TALK.filter((_, i) => !(l.told ||= []).includes(i)); if (!T.length) return this.line(); const q = pick(T), a = someone(), b = someone(a); l.told.push(TALK.indexOf(q)); q.forEach((m, i) => setTimeout(() => { if (this.live === l && !this.fault) this.line('', m, i ? i % 2 ? b : i === 2 && q.length === 3 ? someone(b) : a : a); }, i * 1700)); l.next = q.length * 1.7 + 1; },
   hypeUp(kind, h = 10, n = 2) { const l = this.live; if (!l) return; l.hype += h; for (let i = 0; i < n; i++) setTimeout(() => this.line(kind), 150 + i * 500 + random() * 500); },
   liveTick(dt) {
     const l = this.live; if (!l) return; l.t += dt; const want = (5 + this.save.rep * .55 + l.hype * (1 + this.save.rep / 90)) * (this.save.sponsor === 'biscuit' ? 1.33 : 1); l.v += (want - l.v) * (1 - Math.exp(-dt * .22)); l.hype *= Math.exp(-dt * .035); l.peak = max(l.peak, round(l.v)); const e = document.getElementById('lv'); if (e && (l.et = (l.et || 0) - dt) < 0) { l.et = .7; e.textContent = `${max(1, round(l.v + sin(l.t) * 1.2))} watching`; document.getElementById('lt').textContent = `$${l.tips}`; }
-    if ((l.next -= dt) < 0) { l.next = clamp(5.5 - l.v / 40, 1.3, 5) * (.6 + random() * .8); this.line(this.speed === 0 && random() < .4 ? 'lapse' : l.t < 8 ? 'hi' : 'idle'); if (random() < .10 + l.hype * .004 && l.tips < 6 + l.v * .2) { const a = (1 + (random() * (1 + l.v / 45) | 0)) * (this.save.sponsor === 'biscuit' ? 2 : 1); l.tips += a; this.save.money += a; this.purse(); this.line('', `tipped $${a}`); this.snd.play('knob'); } }
-    if (!l.ask && (l.pq -= dt) < 0) { l.ask = pick(PROMPTS); l.left = 14; const w = pick(NAMES), f = random() < .5; document.getElementById('lp').innerHTML = `<p><b>${w}</b> ${l.ask.q}</p><div>${(f ? [0, 1] : [1, 0]).map(i => `<button data-a="chat" data-v="${i}">${l.ask.a[i]}</button>`).join('')}</div>`; this.layout(); }
+    if ((l.next -= dt) < 0) { l.next = clamp(5.5 - l.v / 40, 1.3, 5) * (.6 + random() * .8); if (l.t > 12 && !this.fault && !this.pz && this.state === 'printing' && random() < .09) this.talk(); else if (!this.fault || random() < .3) this.line(this.fault && !this.pz ? 'fault' : ''); const ho = [25, 50, 100, 200, 400].find(n => l.v >= n && !(l.big >= n)); if (ho) { l.big = ho; this.line('', `${ho} people in here, hello!`); } if (random() < .10 + l.hype * .004 && l.tips < 6 + l.v * .2) { const a = (1 + (random() * (1 + l.v / 45) | 0)) * (this.save.sponsor === 'biscuit' ? 2 : 1); l.tips += a; this.save.money += a; this.purse(); this.line('', `tipped $${a}: ${speak(SAY.tip)[1]}`); this.snd.play('knob'); } }
+    if (!l.ask && (l.pq -= dt) < 0) { { const n = PROMPTS.filter(q => !(this.asked ||= []).includes(q)); l.ask = pick(n.length ? n : PROMPTS); this.asked.push(l.ask); if (this.asked.length > 16) this.asked.shift(); } l.left = 14; const w = someone(), f = random() < .5; document.getElementById('lp').innerHTML = `<p><b>${w}</b> ${l.ask.q}</p><div>${(f ? [0, 1] : [1, 0]).map(i => `<button data-a="chat" data-v="${i}">${l.ask.a[i]}</button>`).join('')}</div>`; this.layout(); }
     if (l.ask && (l.left -= dt) < 0) { l.ask = null; l.pq = 24 + random() * 16; document.getElementById('lp').innerHTML = ''; }
   },
-  chatReply(i) { const l = this.live; if (!l?.ask) return; const ok = i === l.ask.r; this.line('', l.ask.a[i], 'you'); setTimeout(() => this.line('', ok ? pick(['oh that makes sense', 'thank you!!', 'learned something today']) : pick(['lol', 'fair enough', 'ok...'])), 900); l.hype += ok ? 9 : 3; if (ok) l.ok++; l.ask = null; l.pq = 24 + random() * 16; document.getElementById('lp').innerHTML = ''; },
+  chatReply(i) { const l = this.live; if (!l?.ask) return; const ok = i === l.ask.r; this.line('', l.ask.a[i], 'you'); setTimeout(() => this.line('', speak(ok ? SAY.yes : SAY.no)[1]), 900); l.hype += ok ? 9 : 3; if (ok) l.ok++; l.ask = null; l.pq = 24 + random() * 16; document.getElementById('lp').innerHTML = ''; },
   // ---- fest
   async fest(id) {
     const f = this.ff = FESTS.find(q => q.id === id); if (this.save.money < f.fee) return; this.save.money -= f.fee; this.store(); this.modal(`<h2>Loading the car</h2><p>${f.where}.</p>`); this.busy = true; await new Promise(r => setTimeout(r, 60)); this.clearPart(); this.hall = buildHall(this, f); this.hall.scene.add(this.pr.root); this.pr.root.position.x = -230; this.pr.door(false); this.busy = false; this.last = 0; document.getElementById('modal').hidden = true;
