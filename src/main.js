@@ -26,6 +26,30 @@ const mins = s => { const m = round(s / 60); return m < 60 ? m + ' min' : `${m /
 const KEY = 'perfect-squish-1';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Sliders under a finger. The browser moves the knob as soon as it is touched, so scrolling past one changes it.
+// On touch screens they only follow a sideways drag or a clean tap; anything else scrolls the page.
+function touchSliders(root) {
+  if (!matchMedia('(pointer: coarse)').matches) return; let g = null, scrolled = 0;
+  root.classList.add('ts'); root.addEventListener('scroll', () => { scrolled = performance.now(); g = null; }, { capture: true, passive: true });
+  const set = (el, v) => { const o = el.value; el.value = v; if (el.value !== o) el.dispatchEvent(new Event('input', { bubbles: true })); };
+  root.addEventListener('pointerdown', e => {
+    g = null; let n = e.target, el = null; while (n && n !== root && !(el = n.querySelector?.(':scope > input[type=range]'))) n = n.parentElement;
+    if (!el || el.disabled || !e.isPrimary) return; const r = el.getBoundingClientRect(); if (e.clientY < r.top - 2 || e.clientY > r.bottom + 2) return;
+    g = { el, r, id: e.pointerId, x: e.clientX, y: e.clientY, v: +el.value, v0: el.value, t: performance.now(), on: false };
+  });
+  root.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, lo = +g.el.min || 0, hi = +g.el.max || 100;
+    if (!g.on) { if (abs(dy) > 9 && abs(dy) >= abs(dx)) { g = null; return; } if (abs(dx) < 7 || abs(dx) < abs(dy) * 1.3) return; g.on = true; g.x = e.clientX; try { e.target.setPointerCapture(e.pointerId); } catch { } return; }
+    set(g.el, g.v + dx / max(60, g.r.width - 24) * (hi - lo));
+  });
+  const end = e => {
+    const q = g; g = null; if (!q || e.pointerId !== q.id) return; const now = performance.now();
+    if (!q.on && e.type === 'pointerup' && now - q.t < 350 && now - scrolled > 350 && hypot(e.clientX - q.x, e.clientY - q.y) < 7) { const lo = +q.el.min || 0, hi = +q.el.max || 100; set(q.el, lo + clamp((e.clientX - q.r.left - 12) / max(60, q.r.width - 24)) * (hi - lo)); }
+    if (q.el.value !== q.v0) q.el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+}
+
 class Rig { // orbit camera with damping
   constructor(cam) { this.cam = cam; this.g = { x: 0, y: 190, z: 0, d: 880, a: -.42, p: .2, f: 30 }; this.c = { ...this.g }; this.pad = { l: 0, r: 0, t: 0, b: 0 }; this.pc = { x: 0, y: 0 }; this.k = 4; this.fit = 1; this.moved = 9; this.min = 60; this.max = 1500; this.amax = 9; }
   go(o, snap) { Object.assign(this.g, o); this.k = 3.2; this.moved = 0; if (snap) { Object.assign(this.c, this.g); this.snap = true; } }
@@ -339,10 +363,12 @@ class Game {
     ui.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) this.act(b.dataset.a, b.dataset.v); });
     ui.addEventListener('input', e => { const k = e.target.dataset.s; if (!k) return; const el = e.target, v = +el.value; el.style.setProperty('--p', (v - el.min) / (el.max - el.min) * 100 + '%'); if (k === 'layer') { this.pl = v; $('v_layer').textContent = v; this.preview(); return; } this.cfg[k] = k === 'lh' ? +v.toFixed(2) : v; $('v_' + k).textContent = (k === 'lh' ? v.toFixed(2) : v) + { noz: ' °C', bed: ' °C', lh: ' mm', speed: ' mm/s', infill: '%', walls: '', copies: '' }[k]; this.checks(); });
     ui.addEventListener('change', e => { const k = e.target.dataset.s; if (['lh', 'speed', 'infill', 'walls', 'copies'].includes(k)) this.reslice(); });
-    const tool = () => this.state === 'prep' || this.state === 'pop' || (this.state === 'inspect' && this.supN <= 0 && this.strs?.live > 3);
-    c.addEventListener('pointerdown', e => { this.snd.start(); try { c.setPointerCapture(e.pointerId); } catch { } P.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: this.t }); this.flx = e.clientX; if (P.size === 1 && tool()) this.toolAt(e.clientX, e.clientY, 0, 0, true); });
+    touchSliders(ui); const tool = () => this.state === 'prep' || this.state === 'pop' || (this.state === 'inspect' && this.supN <= 0 && this.strs?.live > 3);
+    c.addEventListener('pointerdown', e => { this.snd.start(); try { c.setPointerCapture(e.pointerId); } catch { } P.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: this.t, st: tool() ? this.state : '', off: this.t < (this.handsOff || 0) }); this.flx = e.clientX; if (P.size === 1 && tool()) this.toolAt(e.clientX, e.clientY, 0, 0, true); });
     c.addEventListener('pointermove', e => {
       const p = P.get(e.pointerId); if (!p) { if (this.state === 'inspect' && tool() && e.pointerType === 'mouse') this.hotAir(e.clientX, e.clientY); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      // the job under the cloth or the fingers just finished: the rest of this rub, and one straight after it, must not grab the camera
+      if (p.st && p.st !== this.state && !p.off) { p.off = true; this.handsOff = this.t + 1.2; } if (p.off) return;
       if (P.size === 2) { const [a, b] = [...P.values()], d = hypot(a.x - b.x, a.y - b.y); if (pinch) this.rig.zoom(clamp(pinch / d, .8, 1.25)); pinch = d; this.rig.drag(dx * .5, dy * .5); return; } if (P.size > 2) return;
       if (tool() && !(this.state === 'inspect' && e.pointerType === 'mouse')) this.toolAt(e.clientX, e.clientY, e.clientX - p.sx, dy); if (!tool() || (this.state === 'inspect')) this.rig.drag(dx, dy);
     });
@@ -354,7 +380,7 @@ class Game {
   toolAt(x, y, tx, dy, down) {
     if (this.state === 'pop') { if (!down) this.flexTo(this.bendG + (x - this.flx) / clamp(this.w * .13, 52, 150)); this.flx = x; return; } if (this.state === 'inspect') { this.hotAir(x, y); return; }
     this.v2.set(x / this.w * 2 - 1, 1 - y / this.h * 2); this.ray.setFromCamera(this.v2, this.st.cam); const o = this.ray.ray, k = (this.pr.surf() - o.origin.y) / o.direction.y; if (k < 0) return; const px = o.origin.x + o.direction.x * k, pz = o.origin.z + o.direction.z * k - this.pr.plateZ(); if (abs(px) > 150 || abs(pz) > 145) return; const cl = this.cloth, q = this.wp || { x: px, z: pz }; const d = hypot(px - q.x, pz - q.z); this.pr.wipe(px, pz, q.x, q.z); this.wp = { x: px, z: pz }; cl.position.set(px, this.pr.surf() - 1.5, pz + this.pr.plateZ()); cl.scale.set(.62, .8, .62); cl.rotation.y += (px - q.x) * .004; this.snd.rub(d * .012);
-    if (this.pr.dirt0) { this.clean = clamp(1 - this.pr.dirtLeft() / this.pr.dirt0); $('wB').style.width = min(1, this.clean / .95) * 100 + '%'; if (this.clean > .95) { this.pr.fadeDirt(1); this.clean = 1; this.heat(); } else if (this.clean > .75) this.pr.fadeDirt(.05); }
+    if (this.pr.dirt0) { this.clean = clamp(1 - this.pr.dirtLeft() / this.pr.dirt0); $('wB').style.width = min(1, this.clean / .95) * 100 + '%'; if (this.clean > .95) { this.pr.fadeDirt(1); this.clean = 1; this.handsOff = this.t + 1.2; this.heat(); } else if (this.clean > .75) this.pr.fadeDirt(.05); }
   }
 
   // ---- frame ------------------------------------------------------------------------

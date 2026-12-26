@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.3.1', name: 'Better on phones', date: '26 December 2026', fixed: [
+    'Scrolling past a slider no longer changes it. Drag it sideways or tap it instead',
+    'Rubbing on after the plate is clean no longer swings the camera around',
+  ] },
   { v: '0.3', name: 'Rope and drawers', date: '26 December 2026', added: [
     'Rope Dragon by Built_under_Bot, a wiggly dragon that prints in one go',
     'PODULITH Drawers by Verrari3d, three drawers that print inside their case',
