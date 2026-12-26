@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.4', name: 'Skip the first layer', date: '26 December 2026', added: [
+    'Happy with the squish? Finish this layer lays the rest at the height you set and moves on',
+  ] },
   { v: '0.3.3', name: 'A proper probe and a better pause', date: '26 December 2026', fixed: [
     'The print goes back to timelapse after a problem, even one you miss, and when you leave the close-up',
     'Pausing puts your prints in the middle of the picture, and fixing something moves to that exact spot',
