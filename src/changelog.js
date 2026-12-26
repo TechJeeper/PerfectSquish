@@ -1,6 +1,11 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.8.1', name: 'Mind the toolheads', date: '26 December 2026', fixed: [
+    'Tool changers no longer pass through their parked toolheads. The carriage now reaches in from the front, locks on with a lever and backs straight out',
+    'Eight-tool heads no longer jump up when they are picked up, and the induction coil is open at the back so a tool can slide in',
+    'Bed rods in the enclosed printers stop below the moving parts',
+  ] },
   { v: '0.8', name: 'Pocket size', date: '26 December 2026', added: [
     'On phones and tablets, a note on the title screen shows how to install the game like an app. Dismiss it once and it stays gone',
   ], fixed: [

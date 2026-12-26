@@ -16,10 +16,11 @@ export class BoxPrinter extends Printer {
   assemble(tex) {
     const o = this.o = BoxPrinter.o; this.st = { r1: { fr: 'shell', in: 'inside', name: 'RATTAN  R1', acc: '#9fd8c9' }, cube: { fr: 'coat', in: 'inside', name: 'KESTREL CUBE', acc: '#23b8ae' }, q4: { fr: 'shellW', in: 'shell', name: 'Clackmaker Q4', acc: '#e6ab08' }, mag: { fr: 'blackp', in: 'inside', name: 'MAGPIE', acc: o.accent } }[o.kind]; this.kind = o.kind === 'mag' ? 'cube' : o.kind; this.isMag = o.kind === 'mag';
     if (this.isMag) { const b = this.M.petg, m = b.clone(); m.onBeforeCompile = b.onBeforeCompile; m.customProgramCacheKey = b.customProgramCacheKey; m.userData = { ...b.userData }; m.color.set(o.accent); this.M = { ...this.M, petg: m, coat: this.M.blackp, shell: this.M.blackp }; } this.extra = []; this.ports = [];
-    this.tools = o.tools || 1; this.dockY = 146; this.doorA = 1.9; this.doorT = 1.9;
+    this.tools = o.tools || 1; this.dockY = 146; this.mt = this.tools > 1; this.rz = !this.mt ? ROD_Z : this.kind === 'q4' ? 24 : 22; // a tool changer carries its beam and carriage in front of the tool, so it can reach the row at the back without crossing it
+    this.doorA = 1.9; this.doorT = 1.9;
     this.shell(); this.bedBox(tex); this.beam(); this.heads(); this.spools(); this.front(); this.dynamicBox();
     this.mount = { touch: [this.root, o.kind === 'q4' ? 118 : -118, H + 40, D - 24, o.kind === 'q4' ? -.12 : .12, 1], jet: [this.car, 26, 58, 8], claw: [this.car, o.kind === 'cube' && this.tools < 2 ? 6 : 0, o.kind === 'cube' && this.tools < 2 ? 108 : 74, o.kind === 'cube' && this.tools < 2 ? 25 : 32], bar: [this.root, 0, H - 48, D - 32, 270], barI: 26000, halo: [this.root, 0, 36, D + 5, 210], breath: [this.root, -112, 96, -164] };
-    if (this.tg.length > 1 && o.kind === 'q4') { this.mount.jets = this.tg.map(g => [g, 22, 54, 10]); this.mount.claws = this.tg.map(g => [g, 0, 74, 33, .72]); } else if (o.kind !== 'cube' && !(this.isMag && this.tools > 1)) { this.mount.jets = [[this.tg[0], 28, 56, 8]]; this.mount.claws = [[this.tg[0], 0, 74, 33.5, .8]]; }
+    if (this.mt && o.kind === 'q4') { this.mount.jets = this.tg.map(g => [g, 22, 54, -9]); this.mount.claw = [this.car, -9, 60, 37, .72]; } else if (this.mt) { this.mount.jet = [this.car, 20, 58, 47, -1.15]; this.mount.claw = [this.car, 8, 62, 43]; } else if (o.kind !== 'cube' && !(this.isMag && this.tools > 1)) { this.mount.jets = [[this.tg[0], 28, 56, 8]]; this.mount.claws = [[this.tg[0], 0, 74, 33.5, .8]]; }
   }
   shell() {
     const k = new Kit(), s = this.st, q4 = this.kind === 'q4', cube = this.kind === 'cube', mg = this.isMag, A = s.fr, r = cube ? 4 : q4 ? 26 : 12;
@@ -41,11 +42,13 @@ export class BoxPrinter extends Printer {
     k.add(rbox(110, 74, 6, 3), 'black', 88, 150, -D + 12); for (let i = 0; i < 9; i++) k.add(rbox(94, 3.2, 2, .8), 'dark', 88, 120 + i * 7.4, -D + 15.4);
     k.add(rbox(60, 180, 10, 3), 'blackp', -8, 200, -D + 12); for (const y of [120, 280]) for (const x of [-30, 14]) screw(k, x, y, -D + 17, 'z', 2.2);
     // Z: three lead screws and four rods, motors under the floor
-    this.scr = [[-150, 128], [150, 128], [0, -150]]; for (const [x, z] of this.scr) { k.add(ring(11, 4.4, 16, 28, 1.4), 'alu', x, 54, z); k.add(rbox(30, 10, 30, 3), s.in, x, H - 62, z); }
-    for (const [x, z] of [[-150, 104], [150, 104], [-26, -152], [26, -152]]) { k.add(cyl(4, 340, 24), 'chrome', x, 222, z); k.add(ring(8, 4, 8, 24, .8), 'black', x, 52, z); }
+    this.scr = [[-150, 128], [150, 128], [0, -150]]; for (const [x, z] of this.scr) { k.add(ring(11, 4.4, 16, 28, 1.4), 'alu', x, 54, z); }
+    { // rods and screws end just above the bed's highest point, below the beam and the docked nozzles
+      for (const x of [-1, 1]) { k.add(rbox(28, 4, 44, 1), s.in, x * 170, 319, 116); for (const z of [104, 128]) k.add(ring(5.5, 3.9, 4, 24, .5), 'alu', x * 150, 319, z); } k.add(rbox(66, 4, 17, 1), s.in, 0, 319, -166.5); for (const [x, z] of [[-26, -152], [0, -150], [26, -152]]) k.add(ring(5.5, 3.9, 4, 24, .5), 'alu', x, 319, z); }
+    for (const [x, z] of [[-150, 104], [150, 104], [-26, -152], [26, -152]]) { const L = 268; k.add(cyl(4, L, 24), 'chrome', x, 52 + L / 2, z); k.add(ring(8, 4, 8, 24, .8), 'black', x, 52, z); }
     // CoreXY drive: two motors at the back, belts down both sides, idlers in front
     for (const x of [-1, 1]) {
-      nema(k, x * 158, NOZ + 78, -160, '-y', 40, 26); k.add(rbox(52, 5, 52, 2), 'alu', x * 158, NOZ + 80, -160);
+      nema(k, x * 158, NOZ + 78, -160, '-y', 40, 26); k.add(rbox(52, 5, this.mt ? 44 : 52, 2), 'alu', x * 158, NOZ + 80, this.mt ? -163 : -160);
       for (const dx of [-15.5, 15.5]) for (const dz of [-15.5, 15.5]) screw(k, x * 158 + dx, NOZ + 77, -160 + dz, '-y', 2.6);
       for (const y of [56, 66]) { k.add(rbox(1.4, 6, 326, .5), 'rubber', x * 179, NOZ + y, 2); k.add(rbox(1.4, 6, 326, .5), 'rubber', x * 165.6, NOZ + y, 2); k.add(ring(6.6, 2, 7.4, 24, .7), 'alu', x * 172.4, NOZ + y, 166); }
       k.add(rbox(24, 40, 18, 3), 'black', x * 171, NOZ + 61, 173); screw(k, x * 172.4, NOZ + 82, 166, 'y', 2.8); k.add(ring(6.6, 2, 18, 24, .7), 'alu', x * 158, NOZ + 61, -160);
@@ -96,13 +99,13 @@ export class BoxPrinter extends Printer {
     k.add(rbox(78, 14, 36, 3), 'alu', 0, -21, -140); k.add(ring(10, 4.4, 24, 28, 1), 'brass', 0, -16, -150); k.add(rbox(38, 10, 16, 3), 'blackp', 70, -18, -130);
     for (const x of [-1, 1]) k.add(rbox(4, 3, 8, .8), 'steel', x * 60, 1.2, -118);
     this.bedParts = k.build(this.M, this.bed); this.makeSheet(tex, this.st.name);
-    for (const [x, z] of this.scr) { const g = cyl(4, 340, 24); g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(.8), 1)); const m = new THREE.Mesh(g, this.M.thread); m.position.set(x, 222, z); m.castShadow = m.receiveShadow = true; this.root.add(m); (this.threads = this.threads || []).push(m); }
+    for (const [x, z] of this.scr) { const L = 268, g = cyl(4, L, 24); g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(.8), 1)); const m = new THREE.Mesh(g, this.M.thread); m.position.set(x, 52 + L / 2, z); m.castShadow = m.receiveShadow = true; this.root.add(m); (this.threads = this.threads || []).push(m); }
   }
   beam() { // the X beam, riding on the side rails
-    const k = new Kit(), cube = this.kind === 'cube', rod = cube ? 'chrome' : 'carbon';
-    for (const y of [40, 86]) k.add(cyl(rod === 'carbon' ? 4.6 : 4, 330, 28), rod, 0, y, ROD_Z, 0, 0, PI / 2);
-    for (const x of [-1, 1]) { k.add(rbox(28, 66, 40, 4), cube ? 'petg' : this.kind === 'q4' ? 'shell' : 'black', x * 170, 63, ROD_Z); k.add(rbox(20, 18, 52, 3), 'alu', x * 172, 36, ROD_Z); for (const dy of [-14, 24]) for (const dz of [-13, 13]) screw(k, x * 184, 63 + dy, ROD_Z + dz, x > 0 ? 'x' : '-x', 2.4); k.add(ring(6.4, 2, 7, 24, .7), 'alu', x * 164, 56, ROD_Z - 22); k.add(ring(6.4, 2, 7, 24, .7), 'alu', x * 164, 66, ROD_Z - 22); }
-    for (const y of [56, 66]) k.add(rbox(326, 6, 1.4, .5), 'rubber', 0, y, ROD_Z - 28); this.gParts = k.build(this.M, this.gantry);
+    const k = new Kit(), cube = this.kind === 'cube', rod = cube ? 'chrome' : 'carbon', Z = this.rz, mt = this.mt, B = mt ? 0 : -28, dz0 = mt ? 8 : 13, px = mt ? 154 : 164, P = mt ? Z : Z - 22;
+    for (const y of [40, 86]) k.add(cyl(rod === 'carbon' ? 4.6 : 4, 330, 28), rod, 0, y, Z, 0, 0, PI / 2);
+    for (const x of [-1, 1]) { k.add(rbox(mt ? 26 : 28, mt ? 62 : 66, mt ? 24 : 40, 4), cube ? 'petg' : this.kind === 'q4' ? 'shell' : 'black', x * (mt ? 169 : 170), mt ? 62 : 63, Z); k.add(rbox(20, 18, 52, 3), 'alu', x * 172, 36, Z); for (const dy of [-14, 24]) for (const dz of [-dz0, dz0]) screw(k, x * (mt ? 182 : 184), 63 + dy, Z + dz, x > 0 ? 'x' : '-x', 2.4); k.add(ring(6.4, 2, 7, 24, .7), 'alu', x * px, 56, P); k.add(ring(6.4, 2, 7, 24, .7), 'alu', x * px, 66, P); }
+    for (const y of [56, 66]) k.add(rbox(mt ? 306 : 326, 6, 1.4, .5), 'rubber', 0, y, Z + B); this.gParts = k.build(this.M, this.gantry);
   }
   nozzleKit(k, sock = 'black') { k.add(cyl(4.1, 3, 6), 'brass', 0, 5.9, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.9, 3.4], [3.05, 4.5]].map(p => new THREE.Vector2(...p)), 28), 'brass', 0, 0, 0); k.add(rbox(16, 10, 14, 2), sock, 0, 12.4, 0); k.add(rbox(14, 3, 12, 1), 'alu', 0, 18.4, 0); }
   makeFan(r, mat = 'black') { const f = new Kit(), hub = r * .42; f.add(bcyl(hub, 5, 1), mat, 0, 0, 0, PI / 2); for (let i = 0; i < 9; i++) { const b = new THREE.BoxGeometry(r - hub, 4.4, .8, 5, 1, 1); b.translate((r + hub) / 2, 0, 0); b.rotateX(.6); f.add(b, mat, 0, 0, 0, 0, 0, i / 9 * 2 * PI); } const g = new THREE.Group(); this.extra.push(f.build(this.M, g)); return g; }
@@ -117,27 +120,32 @@ export class BoxPrinter extends Printer {
       k.add(ring(5, 2.2, 9, 24, .8), 'alu', 6, 101, 0); k.add(rbox(20, 9, 26, 3), 'black', -10, 101, -4); this.extra.push(k.build(this.M, g)); const f = this.makeFan(12.8); f.position.set(0, 56, 26.6); g.add(f); this.fans.push(f); const l = label(256, 96, x => { x.font = F(700, 64); if (mg) return; x.fillText('R1', 18, 50); x.fillStyle = '#9fd8c9'; x.fillRect(104, 28, 120, 9); x.fillRect(104, 52, 74, 9); }, 21, 8); l.position.set(2, 80, 30.3); g.add(l); this.tg.push(g);
     }
     if (kind === 'q4') {
-      this.dockX = [-105, -35, 35, 105]; this.dockX.forEach((dx, i) => { const g = new THREE.Group(), k = new Kit(); this.root.add(g); this.nozzleKit(k, 'black'); cover(k, 'black', 44, 11, 36);
-        k.add(shapeGeo(rrect(-14, 34, 14, 62, 4), [circ(0, 48, 11.8)], 4, .8, 18), 'shell', 0, 0, 30); k.add(rbox(12, 7, 5, 2), 'yel', 0, 94, 30); k.add(rbox(4, 40, 3, 1), 'yel', -20, 62, 28.6); k.add(rbox(28, 12, 24, 3), 'shell', 0, 102, 6); k.add(ring(4.6, 2.2, 8, 20, .7), 'yel', 6, 111, 4);
-        for (const [x, y] of [[-14, 92], [14, 92], [0, 26]]) k.add(new THREE.SphereGeometry(3.2, 18, 12), 'steel', x, y, -8.4); this.extra.push(k.build(this.M, g)); const f = this.makeFan(11); f.position.set(0, 48, 29.4); g.add(f); this.fans.push(f); const l = label(128, 128, x => { x.font = F(700, 104); x.textAlign = 'center'; x.fillText(i + 1, 64, 68); }, 13, 13); l.position.set(0, 76, 29.7); g.add(l); this.tg.push(g); void dx; });
-      const k = new Kit(); k.add(shapeGeo(rrect(-25, 26, 25, 98, 5), [circ(-14, 92, 3.4), circ(14, 92, 3.4)], 20, 1.4), 'shell', 0, 0, -21); for (const y of [40, 86]) k.add(ring(10, 4.7, 50, 28, 1), 'alu', 0, y, ROD_Z, 0, 0, PI / 2); k.add(rbox(20, 12, 18, 3), 'yel', 0, 104, -20); this.cParts = k.build(this.M, c);
+      // Tools hang on two pins at the back and show their coupling to the front: three steel balls for the carriage to seat on.
+      this.dockX = [-105, -35, 35, 105]; this.dockX.forEach((dx, i) => { const g = new THREE.Group(), k = new Kit(); this.root.add(g); this.nozzleKit(k, 'black'); cover(k, 'black', 44, -8, 30);
+        k.add(shapeGeo(rrect(-14, 48, 14, 76, 4), [circ(0, 62, 11.8)], 4, .8, 18), 'shell', 0, 0, 7.4); for (const x of [-1, 1]) k.add(rbox(3, 30, 3, 1), 'yel', x * 19, 62, 6.6); k.add(rbox(32, 17, 24, 3), 'shell', 0, 105, -6); k.add(ring(4.6, 2.2, 8, 20, .7), 'yel', 0, 117, -8);
+        for (const [x, y] of [[-15, 87], [15, 87], [0, 36]]) { k.add(ring(5, 2.6, 3, 24, .6), 'alu', x, y, 7.6, PI / 2); k.add(new THREE.SphereGeometry(3.2, 18, 12), 'steel', x, y, 9.4); } this.extra.push(k.build(this.M, g)); const f = this.makeFan(11); f.position.set(0, 62, 6.6); g.add(f); this.fans.push(f); const l = label(128, 128, x => { x.font = F(700, 112); x.textAlign = 'center'; x.fillText(i + 1, 64, 68); }, 15, 15); l.position.set(0, 105, 6.2); g.add(l); this.tg.push(g); void dx; });
+      const k = new Kit(), z = this.rz; k.add(shapeGeo(poly([[-20, 27], [20, 27], [25, 33], [25, 90], [21, 94], [-21, 94], [-25, 90], [-25, 33]]), [], 19, 1.6), 'shell', 0, 0, z); for (const y of [40, 86]) k.add(ring(7.9, 4.7, 54, 28, 1), 'alu', 0, y, z, 0, 0, PI / 2);
+      k.add(shapeGeo(rrect(-21, 47, 21, 79, 4), [], 3, .8), 'black', 0, 0, z + 10); for (const x of [-1, 1]) { screw(k, x * 20.5, 86, z + 9.4, 'z', 2.2); screw(k, x * 17, 34, z + 9.4, 'z', 2.2); } k.add(ring(7, 3, 3, 28, .6), 'alu', 12, 63, z + 12.4, PI / 2);
+      const l = label(256, 128, x => { x.fillStyle = '#e6ab08'; x.font = F(700, 110); x.textAlign = 'center'; x.fillText('Q4', 128, 70); }, 20, 10); l.position.set(-8, 63, z + 11.8); c.add(l); this.lever(12, 63, z + 15, 17, 'yel'); this.cParts = k.build(this.M, c);
     }
     if (kind === 'cube' && this.tools > 1) { // induction head with slim passive tools
-      this.dockX = Array.from({ length: 8 }, (_, i) => (i - 3.5) * 33 + (i > 3 ? 7 : -7)); this.dockX.forEach((dx, i) => { const g = new THREE.Group(), k = new Kit(); this.root.add(g); k.add(cyl(3.6, 3, 6), 'brass', 0, 5.4, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.6, 3.2], [2.8, 4]].map(p => new THREE.Vector2(...p)), 24), 'brass'); k.add(cyl(2.7, 15, 18), 'steel', 0, 14, 0); k.add(cyl(1.7, 10, 14), 'alu', 0, 25, 0); for (let j = 0; j < 4; j++) k.add(ring(6, 1.6, 1.4, 24, .3), 'alu', 0, 31 + j * 3.2, 0);
+      this.dockX = Array.from({ length: 8 }, (_, i) => (i - 3.5) * 31); this.dockX.forEach((dx, i) => { const g = new THREE.Group(), k = new Kit(); this.root.add(g); k.add(cyl(3.6, 3, 6), 'brass', 0, 5.4, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.6, 3.2], [2.8, 4]].map(p => new THREE.Vector2(...p)), 24), 'brass'); k.add(cyl(2.7, 15, 18), 'steel', 0, 14, 0); k.add(cyl(1.7, 10, 14), 'alu', 0, 25, 0); for (let j = 0; j < 4; j++) k.add(ring(6, 1.6, 1.4, 24, .3), 'alu', 0, 31 + j * 3.2, 0);
         k.add(rbox(17, 48, 11, 3), 'blackp', 0, 70, 2); k.add(rbox(11, 10, 12, 2), 'blackp', 0, 43, 1); k.add(rbox(13, 4, 12, 1.4), 'petg', 0, 91, 2); k.add(ring(4, 2.1, 12, 20, .7), 'black', 0, 98, 1); this.extra.push(k.build(this.M, g)); const l = label(96, 96, x => { x.fillStyle = '#25c3b8'; x.font = F(700, 84); x.textAlign = 'center'; x.fillText(i + 1, 48, 52); }, 10, 10); l.position.set(0, 74, 7.7); g.add(l); this.tg.push(g); });
-      const k = new Kit(); k.add(shapeGeo(rrect(-27, 22, 27, 100, 5), [], 20, 1.4), 'blackp', 0, 0, -20); for (const y of [40, 86]) k.add(ring(9.5, 4.1, 54, 28, 1), 'blackp', 0, y, ROD_Z, 0, 0, PI / 2);
-      k.add(shapeGeo(poly([[10, 28], [27, 28], [30, 34], [30, 92], [25, 98], [10, 98]]), [], 26, 1.4), 'white', 0, 0, 3); k.add(shapeGeo(poly([[-10, 40], [-24, 40], [-27, 46], [-27, 84], [-23, 90], [-10, 90]]), [], 22, 1.4), 'white', 0, 0, 1); for (const [x, y] of [[20, 80], [20, 54]]) { k.add(ring(8.4, 2, 6, 30, .8), 'brass', x, y, 18, PI / 2); k.add(bcyl(2.6, 9, .6), 'steel', x, y, 18, PI / 2); } k.add(rbox(8, 30, 9, 2.5), 'orange', -22, 62, 14);
-      for (const s of [-1, 1]) k.add(rbox(4, 17, 6, 1.5), 'white', s * 11.6, 23, -4); for (let i = 0; i < 4; i++) k.add(new THREE.TorusGeometry(7.6, 1.15, 10, 40), 'coil', 0, 10.6 + i * 2.7, 0, PI / 2); for (const s of [-1, 1]) k.add(tube([[s * 5.4, 11.6 + (s > 0 ? 7 : 0), -5.4], [s * 7, 20, -9], [s * 7, 30, -11]], 1.1, 16, 8), 'coil');
+      const k = new Kit(), z = this.rz; k.add(shapeGeo(rrect(-27, 24, 27, 97, 5), [], 18, 1.4), 'blackp', 0, 0, z); for (const y of [40, 86]) k.add(ring(8.6, 4.1, 58, 28, 1), 'blackp', 0, y, z, 0, 0, PI / 2);
+      for (const s of [-1, 1]) k.add(shapeGeo(poly([[10, 48], [20, 48], [21, 52], [21, 86], [18, 90], [10, 90]].map(p => [p[0] * s, p[1]])), [], 18, 1), 'white', 0, 0, 5); // cheeks that guide the tool in
+      k.add(shapeGeo(poly([[-1, 34], [22, 34], [25, 39], [25, 90], [21, 94], [-1, 94]]), [], 8, 1.4), 'white', 0, 0, z + 11.5); for (const [x, y] of [[12, 80], [12, 55]]) { k.add(ring(8.4, 2, 6, 30, .8), 'brass', x, y, z + 18, PI / 2); k.add(bcyl(2.6, 9, .6), 'steel', x, y, z + 18, PI / 2); } k.add(rbox(15, 34, 5, 2), 'dark', -14, 70, z + 10); this.lever(-14, 45, z + 13, 14, 'orange');
+      for (const s of [-1, 1]) k.add(rbox(4, 17, 12, 1.5), 'white', s * 11.8, 23, 9); for (let i = 0; i < 4; i++) { const g = new THREE.TorusGeometry(7.6, 1.15, 10, 36, 2 * PI - 1.6); g.rotateZ(-PI / 2 + .8); k.add(g, 'coil', 0, 10.6 + i * 2.7, 0, PI / 2); } for (const s of [-1, 1]) k.add(tube([[s * 5.4, 11.6 + (s > 0 ? 7 : 0), 5.4], [s * 7, 20, 9], [s * 7, 30, 14]], 1.1, 16, 8), 'coil'); // the coil is open at the back, where the tool comes in
       const coil = this.coil = this.M.brass.clone(); coil.onBeforeCompile = this.M.brass.onBeforeCompile; coil.customProgramCacheKey = this.M.brass.customProgramCacheKey; coil.userData = { ...this.M.brass.userData }; coil.color.set(0xb8683a); coil.emissive.set(0xff5a14); coil.emissiveIntensity = 0; this.cParts = k.build({ ...this.M, coil }, c);
     }
     if (this.dockX.length) { // dock rail across the back
-      const k = new Kit(), z = -this.dockY, y = NOZ, n = this.dockX.length; k.add(rbox(300, 46, 6, 2), this.kind === 'q4' ? 'shell' : 'coat', 0, y + 122, z - 26); k.add(rbox(300, 8, 40, 2), this.kind === 'q4' ? 'shell' : 'coat', 0, y + 116, z - 10);
-      this.dockX.forEach(x => { k.add(rbox(n > 4 ? 14 : 30, 6, 20, 1.5), this.kind === 'q4' ? 'yel' : 'petg', x, y + 111, z + 2); screw(k, x, y + 134, z - 23, 'z', 2.4); screw(k, x, y + 124, z - 23, 'z', 2.4); });
+      const k = new Kit(), q4 = this.kind === 'q4', back = -this.dockY - (q4 ? 30 : 24), y0 = NOZ + 68, y1 = H - 8; k.add(rbox(q4 ? 264 : 252, y1 - y0, 6, 2), q4 ? 'shell' : 'coat', 0, (y0 + y1) / 2, back);
+      this.dockX.forEach(x => { if (q4) for (const s of [-14, 14]) { k.add(cyl(2.4, 22, 18), 'steel', x + s, NOZ + 82, back + 12, PI / 2); k.add(ring(5, 2.4, 3, 24, .6), 'yel', x + s, NOZ + 82, back + 4, PI / 2); } else { k.add(rbox(13, 14, 14.5, 2), 'petg', x, NOZ + 80, back + 9.8); } screw(k, x, NOZ + (q4 ? 96 : 95), back + 3, 'z', 2.4); });
       this.extra.push(k.build(this.M, this.root)); this.home(0);
     }
   }
   home(i) { this.active = i; this.tg.forEach((g, j) => { if (j !== i) this.dock(j); }); }
-  dock(j) { if (this.dockX.length) this.tg[j].position.set(this.dockX[j], NOZ + (this.kind === 'q4' ? 0 : 6), -this.dockY); }
+  dock(j) { if (this.dockX.length) this.tg[j].position.set(this.dockX[j], NOZ, -this.dockY); }
+  lever(x, y, z, len, mat) { const g = this.latch = new THREE.Group(), k = new Kit(); g.position.set(x, y, z); this.car.add(g); k.add(bcyl(4.2, 4, .8), 'steel', 0, 0, 0, PI / 2); k.add(rbox(5, len, 3, 1.4), mat, 0, len / 2, .4); this.extra.push(k.build(this.M, g)); } // upright is locked, sideways is open
   spools() {
     const k = new Kit(), n = this.o.spools || 1; this.slots = []; this.lines = [];
     const at = n === 1 ? [[1, 268, 14]] : [[-1, 330, 30], [-1, 126, 30], [1, 330, 30], [1, 126, 30]];
@@ -168,16 +176,16 @@ export class BoxPrinter extends Printer {
     this.set(0, 0, 40); for (let i = 0; i < n; i++) this.tubeFor(i);
   }
   tubeFor(i) {
-    const t = this.ptfe[i]; if (!t || !this.tg[i]) return; const p = this.tg[i].position, q4 = this.kind === 'q4', ty = p.y + (q4 ? 108 : this.kind === 'cube' && this.tools < 2 ? 142 : 103);
+    const t = this.ptfe[i]; if (!t || !this.tg[i]) return; const p = this.tg[i].position, q4 = this.kind === 'q4', ty = p.y + (q4 ? 119 : this.kind === 'cube' && this.tools < 2 ? 142 : 103);
     if (this.kind === 'cube' && this.tools > 1) { const s = i < 4 ? -1 : 1, e = i < 4 ? i : 7 - i; this.bendTube(t, [[p.x, ty, p.z + 1], [p.x, ty + 34, p.z], [lerp(p.x, s * 80, .4), H + 62 + e * 7, p.z * .5 - 20], [s * 118, H + 88 - e * 5, -58], [s * 152, H + 66 - e * 9, -64], [s * 190, H + 30, -60 - e * 6]]); return; }
-    if (q4) { const ax = this.dockX[i], far = abs(p.z + this.dockY); this.bendTube(t, [[p.x + 2, ty, p.z + 4], [p.x + 2, ty + 34, p.z + 2], [lerp(p.x, ax, .5), H + 112 - far * .16, lerp(p.z, -150, .55)], [ax, H + 60, -164], [ax, NOZ + 140, -168]]); return; }
+    if (q4) { const ax = this.dockX[i], far = abs(p.z + this.dockY); this.bendTube(t, [[p.x, ty, p.z - 8], [p.x, ty + 30, p.z - 8], [lerp(p.x, ax, .5), H + 112 - far * .16, lerp(p.z, -140, .55)], [ax + 18, H + 60, -152], [ax + 26, H - 6, -160]]); return; }
     this.bendTube(t, [[p.x + 6, ty, p.z], [p.x + 6, ty + 14, p.z - 6], [p.x * .5 + 40, min(H - 8, ty + 22), lerp(p.z, -160, .55)], [120, H - 34, -168], [130, H - 48, -180]]);
   }
   set(x, y, z, sway = 0) {
     this.pos.x = x; this.pos.y = y; this.pos.z = z; this.car.position.x = x; this.gantry.position.set(0, NOZ, -y); this.bed.position.set(0, NOZ - z, 0); this.M.thread.userData.uniforms.uRot.value = 0; if (this.threads) for (const t of this.threads) t.rotation.y = z / 8 * 2 * PI;
     if (this.active >= 0 && this.tg[this.active]) this.tg[this.active].position.set(x, NOZ, -y); if (!this.ptfe) return;
     this.tubeFor(this.active >= 0 ? this.active : 0);
-    if (this.kind !== 'q4') { const y0 = NOZ + (this.kind === 'cube' && this.tools < 2 ? 146 : 100), top = this.kind === 'cube' && this.tools > 1 ? H + 40 : min(H - 12, y0 + 30); this.bendTube(this.cable, [[x - 12, y0, -y - 26], [x - 14, y0 + 16, -y - 34], [x * .6 - 20, top, lerp(-y, -170, .55)], [-60, top - 6, -168], [-70, H - 60, -178]]); }
+    if (this.kind !== 'q4') { const y0 = NOZ + (this.kind === 'cube' && this.tools < 2 ? 146 : 100), top = this.kind === 'cube' && this.tools > 1 ? H + 40 : min(H - 12, y0 + 30); const cz = this.mt ? this.rz : -26; this.bendTube(this.cable, [[x - 12, y0 - (this.mt ? 5 : 0), -y + cz], [x - 14, y0 + 16, -y + cz - 8], [x * .6 - 20, top, lerp(-y, -170, .55)], [-60, top - 6, -168], [-70, H - 60, -178]]); }
     void sway;
   }
   // full tool change, driven by the print clock so scrubbing and fast forward stay in step
@@ -188,10 +196,11 @@ export class BoxPrinter extends Printer {
     }
     const f = this.dockX[from], t = this.dockX[to], A = 92, B = this.dockY, K = [[0, px, py], [.16, f, A], [.28, f, B], [.35, f, B], [.44, f, A], [.55, t, A], [.65, t, B], [.72, t, B], [.83, t, A], [1, px, py]]; let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], v = sm((u - a[0]) / (b[0] - a[0])); const act = u < .315 ? from : u < .685 ? -1 : to;
     if (act !== this.active) { const old = this.active; this.active = act; if (old >= 0) { this.dock(old); this.tubeFor(old); } }
+    if (this.latch) this.latch.rotation.z = -PI / 2 * (u < .5 ? sm((u - .285) / .03) : 1 - sm((u - .685) / .03));
     if (this.coil) this.coil.emissiveIntensity = u > .685 ? 2.6 * Math.exp(-90 * (u - .8) * (u - .8)) : 0;
     return { x: lerp(a[1], b[1], v), y: lerp(a[2], b[2], v), ev: act === from ? 0 : act < 0 ? 1 : 2 };
   }
-  setTool(i) { if (!this.dockX.length || this.active === i || !this.tg[i]) return; const o = this.active; this.active = i; if (o >= 0) { this.dock(o); this.tubeFor(o); } }
+  setTool(i) { if (this.latch) this.latch.rotation.z = 0; if (!this.dockX.length || this.active === i || !this.tg[i]) return; const o = this.active; this.active = i; if (o >= 0) { this.dock(o); this.tubeFor(o); } }
   door(open) { this.doorT = open ? 1.9 : 0; }
   update(dt, st) { for (const f of this.fans) f.rotation.z += dt * (st.fan ? 44 : 18); if (this.fan1) { this.fan1.rotation.z += dt * 47; this.fan2.rotation.z += dt * (st.fan ? 39 : 0); } this.doorA += (this.doorT - this.doorA) * (1 - Math.exp(-dt * 3)); this.doorG.rotation.y = this.doorA; }
   surf() { return NOZ - this.pos.z; }
@@ -199,10 +208,10 @@ export class BoxPrinter extends Printer {
   tip(v) { return v.set(this.pos.x, NOZ, -this.pos.y); }
   views() { return { menu: { x: -120, y: 262, z: 0, d: 1120, a: -.36, p: .15, f: 30 }, board: { x: 20, y: 268, z: 0, d: 1230, a: -.34, p: .15, f: 30 }, wipe: { x: 0, y: 176, z: 10, d: 560, a: -.10, p: .50, f: 30 }, heat: { x: -20, y: 292, z: 20, d: 520, a: -.34, p: .10, f: 30 } }; }
   wide(h) { return { x: 0, y: NOZ - 6 - h * .34, z: 0, d: 340 + h * 1.8, a: -.20, p: .13, f: 30 }; }
-  park(h) { return { x: -118, y: 98, z: h }; }
+  park(h) { return { x: -118, y: this.mt ? 90 : 98, z: h }; }
   popPose(e, v) { return v.set(0, 24 * e, 350 * e); }
   popView(h) { return { x: 0, y: this.surf() + 30, z: 360, d: 520 + h, a: -.14, p: .22, f: 30 }; }
-  poses() { return { idle: { x: -104, y: 100, z: 110 }, wipe: { x: -112, y: 112, z: 176 }, heat: { x: -110, y: -92, z: 32 }, cool: h => ({ x: -112, y: 112, z: min(250, h + 90) }) }; }
+  poses() { const y = this.mt ? 92 : 112; return { idle: { x: -104, y: min(y, 100), z: 110 }, wipe: { x: -112, y, z: 176 }, heat: { x: -110, y: -92, z: 32 }, cool: h => ({ x: -112, y, z: min(250, h + 90) }) }; }
   spot(t, v, b) { return t === 'tangle' ? v.set(this.spool.position.x + (this.o.feeder ? 0 : 36), this.spool.position.y + 10, this.spool.position.z + 70) : t === 'blob' ? v.set(this.pos.x + 2, NOZ + 5, -this.pos.y + 4) : t === 'belt' ? v.set(-172, NOZ + 60, 120) : v.set(b[0], this.surf() + 1, -b[2]); }
   faultView(t) { const s = this.spool.position; return { tangle: { x: s.x * .8, y: s.y, z: s.z, d: 560, a: s.x > 50 ? .55 : -.4, p: .14 }, blob: { d: 130, a: -.2, p: .08 }, belt: { x: -130, y: NOZ + 40, z: 90, d: 400, a: -.22, p: .16 }, lift: { d: 170, a: .4, p: .16 }, loose: { x: 0, y: NOZ - 20, z: 0, d: 380, a: -.3, p: .16 } }[t]; }
   motorSpeeds(vx, vy) { return [vx + vy, vx - vy]; } // CoreXY: both motors share every move
