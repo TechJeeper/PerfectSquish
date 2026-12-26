@@ -13,7 +13,7 @@ export const LIB = {
   cube: { by: 'calib_ration', lic: 'pd', price: 4 }, hook: { by: 'hangry_hanna', lic: 'by', price: 6 }, gear: { by: 'toothfully_yours', lic: 'by', price: 8 },
   tug: { by: 'dry_dock_dana', lic: 'by', price: 9 }, rocket: { by: 'ada_and_dad', lic: 'by', price: 10 }, gyroid: { by: 'minimal_surface', lic: 'by', price: 12 },
   vase: { by: 'cinder.and.slip', lic: 'nc', fee: 30, price: 14 }, toadstool: { by: 'mossworks', lic: 'nc', fee: 45, price: 16 }, fisher: { by: 'studio_halcyon', lic: 'nc', fee: 80, price: 26 },
-  dragon: { by: 'Built_under_Bot', lic: 'nc', fee: 60, price: 22 }, pod: { by: 'Verrari3d', lic: 'by', price: 24 },
+  dragon: { by: 'Built_under_Bot', lic: 'nc', fee: 60, price: 22 }, pod: { by: 'Verrari3d', lic: 'by', price: 24 }, heep: { by: 'Wreckemdude', lic: 'nc', fee: 55, price: 20 },
 };
 const LIC = { pd: 'Public domain. Sell away.', by: 'Free to sell if you credit the designer.', nc: 'Free for personal use. Selling needs a commercial licence.' };
 const TERMS = {

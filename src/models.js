@@ -320,8 +320,41 @@ function pod(x, y, z) { // [case and drawer bodies, faces, icons, which drawer]
   return [body, face, ico, n];
 }
 const drawers = (x, y, z) => { const r = pod(x, y, z); return max(min(r[0], r[1], r[2]), -z); };
+// ---- little off-roader ----------------------------------------------------------
+// Print in place: each axle is one piece with its two wheels, trapped in a tunnel through the body. The belly and the
+// flats on the tyres share the plate. Pick it up and the wheels drop by the gap in the tunnels, and then it rolls.
+const HEEP = { ax: 15.5, zc: 8, R: 8.5, gap: .5 };
+const axleR = ay => 2.3 + clamp(ay - 6.4, 0, 3.6) * .8;
+function heep(x, y, z) { // [body, wheels, which body colour]
+  const { ax, zc, R, gap } = HEEP, ay = abs(y), wx = abs(x) - ax, wz = z - zc, wr = hypot(wx, wz), dia = (abs(wx) + abs(wz)) * .707; // axles are square on edge, so nothing under them is flat
+  const a = atan2(wz, wx), tread = z < 3.4 ? .3 : ay > 11 ? .55 * clamp(cos(a * 16) * 3 + (ay > 13.6 ? -1 : 1), 0, 1) : .3;
+  let w = smax(wr - R + tread, abs(ay - 12.9) - 3.4, .9); w = max(w, -max(wr - 5.4 + (16.3 - ay) * .9, 13.6 - ay) * .75, -max(wr - 1.5, 13 - ay)); // tyre and dished hub
+  w = min(w, max(dia - axleR(ay), ay - 12));
+  // tub: widens at 45 degrees from the belly, so it needs no supports
+  const slab = max(ay - min(14.4, 8.6 + z), (abs(x + 1.2) - min(25.4, 21.5 + z)) , z - 20.2);
+  const nose = x > 6 ? max(ay - 14.4 + (x - 6) * .13, z - 20.4 + (x - 6) * .06) : -1e3; let b = max(slab, nose);
+  const u = x - (7.4 - (z - 20) * .42), cab = max(box2(x + 9.6, y, 16.8, 14.4 - max(0, z - 20) * .09, 1.2), u * .92, z - 33.6, 18 - z); b = min(b, smax(cab, max(abs(x + 9.6) - 17.4, ay - 14) + z - 32.6, .8));
+  const fl = max(abs(wr - 11.5) - 1.0, abs(ay - 14) - 2.2, 9.5 - z + max(0, ay - 14.4) * 1.1, abs(x + 1.2) - 25.2); // flares over the tyres
+  b = max(b, -max(wr - R - 1.6, 8.9 - ay)); b = min(b, fl);
+  const f2 = x - 23.8; b = min(b, max(ay - 14.5 + max(0, f2 - 2) * .7, f2 - 4.4, -f2 - 2, z - 8.4, (max(ay - 8.8, x - 20.4) - z) * .7)); // bumpers
+  const r2 = -26.4 - x; b = min(b, max(ay - 14, r2 - 2.6, -r2 - 2, z - 7.6, (max(ay - 8.8, -22.8 - x) - z) * .7));
+  const sr = hypot(y, z - 21.5), spare = smax(sr - 8.2 + max(0, r2) * .75, max(r2 - 4.6, -r2 - 1), .5); b = min(b, spare); b = max(b, -max(wr - R - 1, 8.9 - ay)); // nothing reaches the tyres
+  // engraving: windows, doors, grille, lights, roof ribs
+  let cut = 1e9, col = z > 31 || z > 20.4 && r2 < 0 && x < -30 ? 2 : 0; const side = ay - (14.4 - max(0, z - 20) * .09);
+  const win = min(box2(x + 19.2, z - 26, 4.9, 3.9, 1), max(box2(x + 5.4, z - 26, 7.2, 3.9, 1), (x - 3.4 + (z - 22) * .42) * .92)); cut = min(cut, max(win, -.9 - side));
+  const door = max(abs(max(box2(x + 5.2, z - 20.6, 8.0, 10.6, 1.6), (x - 5.0 + (z - 20) * .42) * .92, -(wr - 14.8))) - .32, -.5 - side); cut = min(cut, door);
+  const ws = max(box2(y, z - 26, 11.6, 4, 1), -.9 - u * .92); cut = min(cut, ws);
+  const nx = x > 6 ? x - 24.2 : -9; const gr = max(abs(y - 2.6 * clamp(round(y / 2.6), -2, 2)) - .62, abs(z - 14.4) - 3.6, -nx - 1.4, nx - 3), lamp = hypot(ay - 9.2, z - 15.2); cut = min(cut, gr, max(abs(lamp - 2.5) - .36, -nx - .8, nx - 3));
+  if (z > 31) cut = min(cut, max(abs(y - 3.6 * clamp(round(y / 3.6), -3, 3)) - .5, abs(x + 9.8) - 12.5, 33 - z));
+  cut = min(cut, max(abs(sr - 4.6) - .4, 3.8 - r2)); b = max(b, -cut * .9);
+  if (win < .1 && side > -1.3 || ws < .1 && z > 21 || spare < .1 && r2 > .4 || gr < .15) col = 1; else if (lamp < 2.2 && nx > -1) col = 2;
+  b = max(b, -(dia - axleR(max(6.4, min(ay, 9.2))) - gap)); // tunnels
+  return [b, w, col];
+}
+const offroader = (x, y, z) => { const r = heep(x, y, z); return max(min(r[0], r[1]) * .9, -z); };
 // colour regions return a tool number for a point on or in the model
 const COL = {
+  heep: (x, y, z) => { const r = heep(x, y, z); return r[1] < r[0] ? 1 : r[2]; },
   dragon: (x, y, z) => { const r = rope(x, y, z); return r[2] < .05 && r[2] < r[0] + 1.2 ? 2 : r[1] < .05 && r[0] > -.5 ? 1 : 0; },
   pod: (x, y, z) => { const r = pod(x, y, z); return r[2] < .1 && z > POD.D - .3 ? 3 : r[1] < .1 && z > POD.D - 1.7 && r[3] < 4 ? r[3] : 0; },
   tug: (x, y, z) => { if (z > 23.5) return z > 32.3 && hypot(x + 2.6, y) < 4.4 ? 1 : 2; if (z > 6.3 && box2(x - 1.5, y, 7.5, 7.3) < 0) return 3; if (z > 6.3 && x < -10.6 && box2(x + 15.5, y, 4.8, 5.2) < 0) return 2; if (hypot(x - 17.5, y) < 2.5 && z > 9) return 2; if (z > sheer(x) - 2.3 && z < sheer(x) + 1 && abs(y) > hullHalf(x > 0 ? x * 26 / (24 + z * .24) : x, z) - 1) return 3; return z < 4.4 ? 0 : 1; },
@@ -341,6 +374,7 @@ export const MODELS = {
   rocket:   { name: 'Toy rocket', f: rocket, col: COL.rocket, colours: ['white', 'red', 'ocean'], b: [-20, 20, -20, 20, 66.2], infill: 12, blurb: 'Tall, narrow, three small feet.' },
   dragon:   { name: 'Rope Dragon', f: dragon, col: COL.dragon, colours: ['teal', 'white', 'galaxy'], b: [-28, 29, -35.5, 37, 16.8], infill: 12, blurb: 'Fourteen pieces that must never fuse.' },
   pod:      { name: 'PODULITH Drawers', f: drawers, col: COL.pod, colours: ['galaxy', 'orange', 'teal', 'white'], b: [-27.7, 27.7, -24.2, 22.3, 30.6], infill: 12, blurb: 'Three drawers, already in their case.' },
+  heep:     { name: 'PIP Heep 4x4', f: offroader, col: COL.heep, colours: ['ocean', 'galaxy', 'white'], b: [-31.6, 28.6, -16.8, 16.8, 33.6], infill: 12, blurb: 'Prints in place. Rolls off the plate.' },
   hook:     { name: 'Coat hook', f: hook, b: [-17, 19.5, -25, 25, 16], infill: 40, blurb: 'Someone will hang a wet coat on this.' },
 };
 

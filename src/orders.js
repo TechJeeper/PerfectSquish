@@ -6,13 +6,13 @@ import { register, LIB } from './studio.js';
 const { round, max, min } = Math;
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return (s >>> 8) / 16777216; };
 // default print time in minutes and weight in grams on the Kestrel i3, measured with the slicer
-export const BASE = { cube: [11, 3.2], tug: [27, 7], hook: [14, 3.3], vase: [37, 10], toadstool: [39, 8], gear: [54, 12], gyroid: [40, 8], rocket: [26, 6], fisher: [48, 6], dragon: [40, 9], pod: [91, 28.5] };
+export const BASE = { cube: [11, 3.2], tug: [27, 7], hook: [14, 3.3], vase: [37, 10], toadstool: [39, 8], gear: [54, 12], gyroid: [40, 8], rocket: [26, 6], fisher: [48, 6], dragon: [40, 9], pod: [91, 28.5], heep: [51, 15.9] };
 const WHO = ['Imani, school makerspace', 'Tomas, model harbour', 'Bea, corner café', 'Noor, florist', 'Pip, puppet theatre', 'Ruth, clock repair', 'Leo, maths teacher', 'Ada, age nine', 'Wren, river trust', 'Gus, allotment society', 'Marit, night bus driver', 'Oskar, chess club', 'Fern, vet', 'Dev, quiz host', 'Sister Agnes, bell ringer', 'Yusuf, bike workshop', 'Hattie, retired welder', 'Kofi, radio station', 'Lena, escape room', 'Bram, cheese stall'];
 const lc = s => /^([A-Z]{2}|Rope)/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 // k: kind, from: reputation at which it starts turning up, m: models, x: pay factor, t: words, n: the hard requirement
 const TWIST = [
   { k: 'mat', from: 25, m: ['hook', 'gear', 'tug', 'vase'], x: 1.4, n: { mat: 'PETG' }, t: m => `The PLA ${m} drooped on a sunny windowsill. Same again in PETG, please.` },
-  { k: 'fine', from: 15, m: ['tug', 'vase', 'rocket', 'toadstool', 'fisher', 'dragon'], x: 1.4, n: { lh: .16 }, t: m => `This ${m} goes in a lit display case. 0.16 mm layers or finer.` },
+  { k: 'fine', from: 15, m: ['tug', 'vase', 'rocket', 'toadstool', 'fisher', 'dragon', 'heep'], x: 1.4, n: { lh: .16 }, t: m => `This ${m} goes in a lit display case. 0.16 mm layers or finer.` },
   { k: 'rush', from: 0, m: ['cube', 'hook', 'tug', 'rocket', 'gear'], x: 1.35, rush: .74, t: m => `I need a ${m} before the shop shuts. Fast beats pretty.` },
   { k: 'strong', from: 0, m: ['hook', 'gear', 'cube'], x: 1.25, n: { walls: 3 }, t: m => `Somebody will drop this ${m}. Three walls at least.` },
   { k: 'batch', from: 5, m: ['cube', 'hook', 'rocket', 'tug'], x: 2.3, n: { copies: 3 }, t: m => `Three of the ${m}, all alike. Same plate, same day, please. They are raffle prizes.` },
@@ -20,7 +20,7 @@ const TWIST = [
   { k: 'cubic', from: 50, m: ['hook', 'gear'], x: 1.35, n: { pat: 'cubic', inf: 30 }, t: m => `This ${m} gets pulled in every direction. Cubic infill, 30% or more.` },
   { k: 'prop', from: 30, m: ['tug', 'rocket', 'toadstool'], x: 1.25, n: { pat: 'lightning' }, t: m => `The ${m} sits on a stage and nobody touches it. Lightning infill, no wasted plastic.` },
   { k: 'light', from: 40, m: ['rocket', 'tug', 'toadstool'], x: 1.4, light: .84, t: (m, g) => `It hangs from a balloon, so the ${m} cannot weigh more than ${g} g.` },
-  { k: 'colour', from: 10, m: ['cube', 'hook', 'tug', 'gear', 'rocket', 'gyroid', 'dragon'], x: 1.2, colour: 1, t: (m, g, c) => `A ${m}, and it has to be ${c}. Club rules.` },
+  { k: 'colour', from: 10, m: ['cube', 'hook', 'tug', 'gear', 'rocket', 'gyroid', 'dragon', 'heep'], x: 1.2, colour: 1, t: (m, g, c) => `A ${m}, and it has to be ${c}. Club rules.` },
   { k: 'pair', from: 60, m: ['gear', 'hook', 'cube'], x: 1.55, n: { score: 85 }, t: m => `It has to match a ${m} I already own. 85 points or better, or it goes back.` },
   { k: 'asa', from: 110, m: ['hook', 'gear', 'cube'], x: 1.9, n: { mat: 'ASA' }, t: m => `This ${m} lives on a dashboard in July. ASA, please.` },
 ];
@@ -48,7 +48,7 @@ export const Orders = {
   },
   // people who know you own a fast printer expect it sooner
   due(j) {
-    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92 }[j.model] || j.mins) * (M.id === 'r1' ? 2.9 : M.id === 'q4' ? 1 : 1.3)) };
+    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 80 }[j.model] || j.mins) * (M.id === 'r1' ? 2.9 : M.id === 'q4' ? 1 : 1.3)) };
     return M.box ? { ...j, mins: max(9, round(j.mins * .55)) } : j;
   },
   // ---- a second bench: spare printers that work while you do

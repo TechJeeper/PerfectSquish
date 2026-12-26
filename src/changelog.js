@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.7', name: 'Off the plate, off the desk', date: '26 December 2026', added: [
+    'PIP Heep 4x4 by Wreckemdude, a little off-roader that prints in one go with wheels that turn',
+    'Two new orders for it from Marit the night bus driver, one of them in three colours',
+  ] },
   { v: '0.6', name: 'Chatty chat', date: '26 December 2026', added: [
     'Stream chat has far more to say, about your model, filament, printer and settings',
     'Dozens of new viewers, regulars with their own habits, and little conversations between them',
