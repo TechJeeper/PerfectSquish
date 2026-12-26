@@ -36,6 +36,13 @@ export const UPGRADES = [
   { id: 'hiflow', name: 'E4D high-flow nozzle', price: 95, text: 'Quick-swap, 60 W. Melts half as much plastic again each second.' },
   { id: 'cam', name: 'Obi-Cam spaghetti camera', price: 80, text: 'Stops the printer by itself when a print comes loose.' },
 ];
+// infill patterns. ridge: chance that the nozzle starts clipping crossings, str: how much of the infill counts as strength
+export const INFILL = {
+  grid: { name: 'Grid', ridge: .30, str: 1, d: 'M3 13 13 3M3 21 21 3M11 21 21 11M3 11 13 21M3 3 21 21M11 3 21 13', text: 'Fast and stiff. Its lines cross on every layer, so ridges can build up, catch the nozzle and scar the top.' },
+  gyroid: { name: 'Gyroid', ridge: 0, str: 1, d: 'M3 7c3-5 6 5 9 0s6 5 9 0M3 13c3-5 6 5 9 0s6 5 9 0M3 19c3-5 6 5 9 0s6 5 9 0', text: 'Never crosses itself, so nothing to hit and a kinder base for the roof. Dense curves take a little longer.' },
+  cubic: { name: 'Cubic', ridge: .05, str: 1.15, d: 'M3 8h18M3 17h18M4 21 14 3M12 21 21 6M20 21 10 3M12 21 3 6', text: 'Stacked cubes, strong from every side. Lines still cross, but somewhere new on each layer.' },
+  lightning: { name: 'Lightning', ridge: 0, str: .1, d: 'M3 12h5l4-5h4M8 12l4 5h9M16 7l3-4M12 17l-3 4M16 7l5 3', text: 'Thin branches that only hold up the roof. Quick and light, and no help at all with strength.' },
+};
 // wants: weights for the final grade
 export const JOBS = [
   { id: 'j1', model: 'cube', fil: 'orange', who: 'Imani, school makerspace', text: 'Our printer is off by something. Can you print me a cube that measures a true 20 mm?', pay: 18, wants: { first: 3, accuracy: 4, surface: 2 }, mins: 16, tip: 'Leave the settings as they are for this one. Just nail the first layer.' },

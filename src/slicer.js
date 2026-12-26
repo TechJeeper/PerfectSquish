@@ -175,6 +175,46 @@ export function* slice(key, p) {
     for (const c of order) for (const [q, type, cl] of bucket.get(c)) emit(q, type, k, cl, c); bucket.clear();
   };
 
+  // how far outside the neighbouring layers above and below are: positive means this spot needs solid skin
+  const nt = max(3, ceil(0.8 / lh)), nb = max(3, ceil(0.6 / lh)), inner = -LW * p.walls, thr = -LW * 0.6;
+  const skin = (k, Sk) => {
+    const d = D[k]; let hasIn = false;
+    for (let q = 0; q < NN; q++) {
+      if (d[q] > inner + 0.4) { Sk[q] = 9; continue; }
+      hasIn = true; let s = -50;
+      if (k < nb || k > nL - 1 - nt) s = 9;
+      else { for (let j = 1; j <= nt; j++) { const v = D[k + j][q]; if (v > s) s = v; } for (let j = 1; j <= nb; j++) { const v = D[k - j][q]; if (v > s) s = v; } }
+      Sk[q] = s;
+    }
+    return hasIn;
+  };
+  const pat = p.pat || 'grid', dens = p.infill / 100, GX = x0 + nx * G / 2, GY = y0 + ny * G / 2;
+  // lightning: branches grow down from every roof, lean 45 degrees at most, and end on a wall
+  let trees = null;
+  if (pat === 'lightning' && dens > 0) {
+    trees = new Array(nL); let live = [], up = null; const reach = LW / dens, sk = new Float32Array(NN), st = max(1, Math.round(reach / G / 1.5));
+    const wallward = (d, x, y) => { for (let n = 0; n < 160; n++) { if (samp(d, x, y) > inner) break; const e = 0.45; let gx = samp(d, x + e, y) - samp(d, x - e, y), gy = samp(d, x, y + e) - samp(d, x, y - e); const l = hypot(gx, gy); if (l < 1e-4) { gx = 1; gy = 0; } else { gx /= l; gy /= l; } x += gx * 0.4; y += gy * 0.4; } return [x, y]; };
+    for (let k = nL - 1; k >= 0; k--) {
+      skin(k, sk); const d = D[k], add = [];
+      // shorten the tips by one layer height, keep whatever still carries a branch
+      for (const b of live) if (!b.kids) { const l = hypot(b.bx - b.ax, b.by - b.ay), n = l - lh; if (n < 0.3) { b.dead = 1; if (b.up) b.up.kids--; } else { b.bx = b.ax + (b.bx - b.ax) * n / l; b.by = b.ay + (b.by - b.ay) * n / l; } }
+      live = live.filter(b => !b.dead);
+      if (up) {
+        const pts = []; for (let j = st; j < ny - st; j += st) for (let i = st; i < nx - st; i += st) { const q = j * nx + i; if (sk[q] <= thr && up[q] > thr && d[q] < inner - reach * 0.5) pts.push([x0 + i * G, y0 + j * G, d[q]]); }
+        pts.sort((a, b) => b[2] - a[2]);
+        for (const [x, y] of pts) {
+          let best = null, bd = 1e9, bx = 0, by = 0;
+          for (const b of live) { const ux = b.bx - b.ax, uy = b.by - b.ay, t = min(1, max(0, ((x - b.ax) * ux + (y - b.ay) * uy) / (ux * ux + uy * uy + 1e-9))), px = b.ax + ux * t, py = b.ay + uy * t, q = hypot(px - x, py - y); if (q < bd) { bd = q; best = b; bx = px; by = py; } }
+          if (bd < reach * 0.75) continue;
+          const w = -samp(d, x, y) + inner; if (w < bd) { const [wx, wy] = wallward(d, x, y); live.push({ ax: wx, ay: wy, bx: x, by: y, kids: 0, up: null }); } else { best.kids++; live.push({ ax: bx, ay: by, bx: x, by: y, kids: 0, up: best }); }
+        }
+      }
+      // walls move from layer to layer: keep each root touching one
+      for (const b of live) { let ax = b.ax, ay = b.ay; if (!b.up) { const l = hypot(b.bx - ax, b.by - ay) || 1, ux = (ax - b.bx) / l, uy = (ay - b.by) / l; for (let n = 0; n < 40 && samp(d, ax, ay) < inner; n++) { ax += ux * 0.3; ay += uy * 0.3; } } add.push([ax, ay, b.bx, b.by]); }
+      trees[k] = add; up = up || new Float32Array(NN); up.set(sk);
+    }
+  }
+
   const label = new Int32Array(NN), stack = new Int32Array(NN);
   const contour = makeContour(nx, ny, x0, y0);
   let grams = 0;
@@ -213,17 +253,7 @@ export function* slice(key, p) {
     const walls = p.walls;
     for (let w = 0; w < walls; w++) for (const c of contour(d, -LW * (0.5 + w * 0.98))) isl[labAt(c[0], c[1])][w ? 'inner' : 'outer'].push(c);
 
-    // skins: how far outside are the neighbouring layers above and below
-    const nt = max(3, ceil(0.8 / lh)), nb = max(3, ceil(0.6 / lh));
-    const inner = -LW * walls;
-    const Sk = F; let hasIn = false;
-    for (let q = 0; q < NN; q++) {
-      if (d[q] > inner + 0.4) { Sk[q] = 9; continue; }
-      hasIn = true; let s = -50;
-      if (k < nb || k > nL - 1 - nt) s = 9;
-      else { for (let j = 1; j <= nt; j++) { const v = D[k + j][q]; if (v > s) s = v; } for (let j = 1; j <= nb; j++) { const v = D[k - j][q]; if (v > s) s = v; } }
-      Sk[q] = s;
-    }
+    const Sk = F, hasIn = skin(k, Sk);
     if (hasIn) {
       const fillLines = (ang, sp, off, want) => {
         const ca = Math.cos(ang), sa = Math.sin(ang), R = hypot(nx * G, ny * G) / 2, cx = x0 + nx * G / 2, cy = y0 + ny * G / 2, rows = [];
@@ -244,14 +274,30 @@ export function* slice(key, p) {
         }
         return rows;
       };
-      const thr = -LW * 0.6;
       const a0 = (k & 1 ? 1 : -1) * PI / 4;
       for (const c of zigzag(fillLines(a0, LW, 0, s => s > thr), LW * 2.6)) isl[labAt(c[0], c[1])].solid.push(c);
       if (p.infill > 0) {
-        const sp = 2 * LW / (p.infill / 100);
-        for (const a of [PI / 4, -PI / 4]) for (const c of zigzag(fillLines(a, sp, sp * 0.37, s => s <= thr), 0)) isl[labAt(c[0], c[1])].sparse.push(c);
+        const keep = c => isl[labAt(c[0], c[1])].sparse.push(c), open = s => s <= thr, z = layerZ(k);
+        // follow any curve and keep the stretches that run through open infill
+        const trace = (n, at) => { let cur = []; const end = () => { if (cur.length > 4) keep(cur); cur = []; }; for (let i = 0; i <= n; i++) { const [x, y] = at(i), a = (x - x0) / G, b = (y - y0) / G; if (a >= 1 && b >= 1 && a < nx - 2 && b < ny - 2 && samp(d, x, y) < inner + 0.02 && near(Sk, x, y) <= thr) cur.push(x, y); else end(); } end(); };
+        if (pat === 'gyroid') {
+          // one slice through sin x cos y + sin y cos z + sin z cos x = 0, solved line by line
+          const u = LW / (dens * 2.44), cz = Math.cos(z / u), sz = Math.sin(z / u), flat = abs(cz) >= abs(sz), LA = (flat ? nx : ny) * G / u, LB = (flat ? ny : nx) * G / u, n = ceil(LA * u / 0.55);
+          for (let m = -2; m * 2 * PI < LB + 2 * PI; m++) for (const o of [0, 1]) trace(n, i => {
+            const t = LA * i / n; let a, ph;
+            if (flat) { const sx = Math.sin(t); a = -sz * Math.cos(t) / hypot(sx, cz); ph = Math.atan2(sx, cz); if (cz < 0 && ph < 0) ph += 2 * PI; }
+            else { const cy = Math.cos(t); a = -Math.sin(t) * cz / hypot(cy, sz); ph = Math.atan2(sz, cy); }
+            a = Math.asin(max(-1, min(1, a))); const v = (o ? PI - a : a) - ph + 2 * PI * m; return flat ? [x0 + t * u, y0 + v * u] : [x0 + v * u, y0 + t * u];
+          });
+        } else if (pat === 'cubic') {
+          // cubes standing on a corner: three sets of lines that slide with height
+          const sp = 3 * LW / dens, dx = z * Math.SQRT1_2; for (const [a, o] of [[0, dx], [PI / 3, -dx], [2 * PI / 3, dx]]) for (const c of zigzag(fillLines(a, sp, ((o % sp) + sp) % sp, open), 0)) keep(c);
+        } else if (pat === 'lightning') {
+          for (const [ax, ay, bx, by] of trees[k]) { const n = max(2, ceil(hypot(bx - ax, by - ay) / 0.3)); trace(n, i => [ax + (bx - ax) * i / n, ay + (by - ay) * i / n]); }
+        } else { const sp = 2 * LW / dens; for (const a of [PI / 4, -PI / 4]) for (const c of zigzag(fillLines(a, sp, sp * 0.37, open), 0)) keep(c); }
       }
     }
+    const fine = p.scar && k > nb; // short steps, so marks in the top can follow the infill underneath
     // print islands nearest first: inner walls, outer walls, then fill
     const mx = curX, my = curY;
     const todo = isl.filter(o => o.outer.length || o.solid.length);
@@ -261,7 +307,7 @@ export function* slice(key, p) {
       const o = todo.splice(bi, 1)[0];
       const go = (list, type, closed) => { while (list.length) { let b = 0, bd = 1e9, rev = false;
         for (let i = 0; i < list.length; i++) { const c = list[i], q = hypot(c[0] - curX, c[1] - curY); if (q < bd) { bd = q; b = i; rev = false; } if (!closed) { const m = c.length, r = hypot(c[m - 2] - curX, c[m - 1] - curY); if (r < bd) { bd = r; b = i; rev = true; } } }
-        let c = list.splice(b, 1)[0]; if (closed) c = prep(c, curX, curY, type === T.OUTER ? 2.5 : 4, type === T.OUTER); else { if (rev) c = reverse(c); c = split(c, 5); } if (c.length >= 4) put(c, type, k, closed); } };
+        let c = list.splice(b, 1)[0]; if (closed) c = prep(c, curX, curY, type === T.OUTER ? 2.5 : 4, type === T.OUTER); else { if (rev) c = reverse(c); if (type === T.SPARSE && c.length > 8) c = thinOut(c, 0.03); c = split(c, type === T.SOLID && fine ? 1.5 : 5); } if (c.length >= 4) put(c, type, k, closed); } };
       go(o.inner, T.INNER, true); go(o.outer, T.OUTER, true); go(o.sparse, T.SPARSE, false); go(o.solid, T.SOLID, false);
     }
     if (col) { curX = mx; curY = my; flush(k); }
@@ -276,13 +322,19 @@ export function* slice(key, p) {
   for (const q of paths) { const h = layers[q.k].h; for (let i = q.s + 1; i < q.e; i++) vol += hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) * W[i] * h * 0.93; }
   grams = vol * 1.24e-3;
   const foot = D[0].reduce((a, v) => a + (v < 0 ? 1 : 0), 0) * G * G;
-  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX: NXa.done(), NY: NYa.done(), NZ: NZa.done(), paths, layers, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, swaps, multi: !!col, bounds: [bx0 * S, bx1 * S, by0 * S, by1 * S] } };
+  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX: NXa.done(), NY: NYa.done(), NZ: NZa.done(), paths, layers, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: [bx0 * S, bx1 * S, by0 * S, by1 * S] } };
 }
 
 function dilate(a, d, nx, ny) {
   const b = new Uint8Array(a);
   for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const q = j * nx + i; if (!a[q] && d[q] > 0.55 && (a[q - 1] || a[q + 1] || a[q - nx] || a[q + nx] || a[q - 2] || a[q + 2])) b[q] = 1; }
   return b;
+}
+// drop points that sit on a straight run
+function thinOut(c, eps) {
+  const r = [c[0], c[1]]; let a = 0; const n = c.length / 2;
+  for (let i = 2; i < n; i++) { const ax = c[2 * a], ay = c[2 * a + 1], dx = c[2 * i] - ax, dy = c[2 * i + 1] - ay, l = hypot(dx, dy) || 1e-9; let bad = false; for (let q = a + 1; q < i && !bad; q++) bad = abs((c[2 * q] - ax) * dy - (c[2 * q + 1] - ay) * dx) / l > eps; if (bad) { a = i - 1; r.push(c[2 * a], c[2 * a + 1]); } }
+  r.push(c[2 * n - 2], c[2 * n - 1]); return r;
 }
 const reverse = c => { const r = []; for (let i = c.length - 2; i >= 0; i -= 2) r.push(c[i], c[i + 1]); return r; };
 function split(c, m) {

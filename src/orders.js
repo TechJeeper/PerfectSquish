@@ -15,6 +15,9 @@ const TWIST = [
   { k: 'fine', from: 15, m: ['tug', 'vase', 'rocket', 'toadstool', 'fisher'], x: 1.4, n: { lh: .16 }, t: m => `This ${m} goes in a lit display case. 0.16 mm layers or finer.` },
   { k: 'rush', from: 0, m: ['cube', 'hook', 'tug', 'rocket', 'gear'], x: 1.35, rush: .74, t: m => `I need a ${m} before the shop shuts. Fast beats pretty.` },
   { k: 'strong', from: 0, m: ['hook', 'gear', 'cube'], x: 1.25, n: { walls: 3 }, t: m => `Somebody will drop this ${m}. Three walls at least.` },
+  { k: 'cut', from: 20, m: ['cube', 'gear', 'hook'], x: 1.3, n: { pat: 'gyroid', inf: 15 }, t: m => `I am sawing this ${m} in half for class. Gyroid inside, please, 15% or more, so there is something to see.` },
+  { k: 'cubic', from: 50, m: ['hook', 'gear'], x: 1.35, n: { pat: 'cubic', inf: 30 }, t: m => `This ${m} gets pulled in every direction. Cubic infill, 30% or more.` },
+  { k: 'prop', from: 30, m: ['tug', 'rocket', 'toadstool'], x: 1.25, n: { pat: 'lightning' }, t: m => `The ${m} sits on a stage and nobody touches it. Lightning infill, no wasted plastic.` },
   { k: 'light', from: 40, m: ['rocket', 'tug', 'toadstool'], x: 1.4, light: .84, t: (m, g) => `It hangs from a balloon, so the ${m} cannot weigh more than ${g} g.` },
   { k: 'colour', from: 10, m: ['cube', 'hook', 'tug', 'gear', 'rocket', 'gyroid'], x: 1.2, colour: 1, t: (m, g, c) => `A ${m}, and it has to be ${c}. Club rules.` },
   { k: 'pair', from: 60, m: ['gear', 'hook', 'cube'], x: 1.55, n: { score: 85 }, t: m => `It has to match a ${m} I already own. 85 points or better, or it goes back.` },
@@ -36,7 +39,7 @@ export const Orders = {
     }
     if (this.tools() > 1 && r > .72 && n % 3 === 0) { const j = pick(JOBS.filter(q => q.multi)); return { ...j, id, pay: round(j.pay * (1.1 + .2 * R()) * up), who: j.who.split(',')[0] + ', repeat order', rep: 1 }; }
     const T = pick(TWIST.filter(t => t.from <= rp)), m = pick(T.m), J = JOBS.find(j => j.model === m && !j.multi) || JOBS.find(j => j.model === m), [min0, g0] = BASE[m], c = T.colour ? pick(own) : null, g = Math.ceil(g0 * (T.light || 1) * 2) / 2, name = lc(MODELS[m].name);
-    return { id, rep: 1, model: m, fil: c ? c.id : 'any', who: pick(WHO), text: T.t(name, g, c && lc(c.name.replace(/^PLA( matte)?, /, ''))), pay: round(J.pay * T.x * up), wants: T.k === 'rush' ? { time: 5, first: 2, strength: 1 } : { ...J.wants }, mins: T.rush ? max(10, round(min0 * T.rush)) : T.k === 'mat' || T.k === 'asa' ? J.mins * 2 : T.k === 'fine' ? round(J.mins * 1.45) : J.mins, needs: J.needs, tip: T.rush ? 'Thicker layers and fewer walls save the most time. A faster printer saves more.' : T.light ? 'One wall less or less infill. Weigh it in the slicer first.' : J.tip, need: { ...T.n, ...(T.light ? { g } : {}), ...(c ? { col: c.id } : {}) } };
+    return { id, rep: 1, model: m, fil: c ? c.id : 'any', who: pick(WHO), text: T.t(name, g, c && lc(c.name.replace(/^PLA( matte)?, /, ''))), pay: round(J.pay * T.x * up), wants: T.k === 'rush' ? { time: 5, first: 2, strength: 1 } : { ...J.wants }, mins: T.rush ? max(10, round(min0 * T.rush)) : T.k === 'mat' || T.k === 'asa' ? J.mins * 2 : T.k === 'fine' ? round(J.mins * 1.45) : J.mins, needs: J.needs, tip: T.rush ? 'Thicker layers and fewer walls save the most time. A faster printer saves more.' : T.light ? 'One wall less, less infill, or lightning infill. Weigh it in the slicer first.' : J.tip, need: { ...T.n, ...(T.light ? { g } : {}), ...(c ? { col: c.id } : {}) } };
   },
   offers() {
     const s = this.save, can = this.tools() > 1, open = JOBS.filter(j => !s.done[j.id]), one = open.filter(j => !j.multi), mu = open.filter(j => j.multi), n = s.n, out = [];
@@ -62,7 +65,7 @@ export const Orders = {
   },
   // what the customer insisted on and is not getting
   unmet(j, tot) {
-    const q = j.need, c = this.cfg, R = this.SR || this.R; if (!q) return ''; if (q.mat && this.fsel.mat !== q.mat) return `They asked for ${q.mat}, and this is ${this.fsel.mat}.`; if (q.lh && c.lh > q.lh + .001) return `They asked for ${q.lh} mm layers or finer.`; if (q.walls && c.walls < q.walls) return `They asked for ${q.walls} walls.`; if (q.col && this.fsel.id !== q.col) return 'They asked for a different colour.'; if (q.g && R && R.grams > q.g + .04) return `It weighs ${R.grams.toFixed(1)} g, and ${q.g} g is the limit.`; if (q.score && tot !== undefined && tot < q.score) return `They needed ${q.score} points.`; return '';
+    const q = j.need, c = this.cfg, R = this.SR || this.R; if (!q) return ''; if (q.mat && this.fsel.mat !== q.mat) return `They asked for ${q.mat}, and this is ${this.fsel.mat}.`; if (q.lh && c.lh > q.lh + .001) return `They asked for ${q.lh} mm layers or finer.`; if (q.walls && c.walls < q.walls) return `They asked for ${q.walls} walls.`; if (q.pat && (c.pat !== q.pat || !c.infill)) return `They asked for ${q.pat} infill.`; if (q.inf && c.infill < q.inf) return `They asked for ${q.inf}% infill or more.`; if (q.col && this.fsel.id !== q.col) return 'They asked for a different colour.'; if (q.g && R && R.grams > q.g + .04) return `It weighs ${R.grams.toFixed(1)} g, and ${q.g} g is the limit.`; if (q.score && tot !== undefined && tot < q.score) return `They needed ${q.score} points.`; return '';
   },
   needMat(j) { const m = j.need?.mat; return m && !this.save.owned.some(f => this.fil(f).mat === m) ? m : ''; },
   licNote(j) { return !j.own && LIB[j.model]?.lic === 'nc' ? ' Their licence covers it.' : ''; },

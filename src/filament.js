@@ -132,7 +132,7 @@ export class FilamentMesh {
     o.top = max(o.h, o.top - s * (1.1 + 1.5 * a * a + deep)); o.dx += s * (a * .5 + b * .9); o.w = o.w * (1 - .15 * s); o.h = min(.42, o.h * (1 + s));
   }
   bead(i, p, L, st, o) {
-    const R = this.R, w0 = R.W[i], h0 = L.h, z1 = L.z; let w = w0, h = h0, top = z1, ridge = 0, dx = 0, sag = 0;
+    o.tx = o.ty = 0; const R = this.R, w0 = R.W[i], h0 = L.h, z1 = L.z; let w = w0, h = h0, top = z1, ridge = 0, dx = 0, sag = 0;
     if (p.k === 0) {
       const gap = max(0.05, h0 + st.dz), area = w0 * h0, dia = sqrt(area * 4 / PI);
       h = min(gap, dia); w = min(area / h, w0 * 1.55); top = h;
@@ -151,7 +151,18 @@ export class FilamentMesh {
       w = w * (1 - 0.18 * q); h = max(h, min(0.36, h * (1 + 0.5 * q)));
     }
     if (st.cool) sag *= 1 - st.cool; if (st.hot > 0) w *= 1 + 0.05 * st.hot * noise1(i * 0.23 + p.k);
-    o.w = w; o.h = h * 1.03; o.top = max(h * 0.5, top - sag); o.ridge = ridge; o.dx = dx; return o;
+    o.w = w; o.h = h * 1.03; o.top = max(h * 0.5, top - sag); o.ridge = ridge; o.dx = dx;
+    if ((st.scar || st.pillow) && p.type === T.SOLID && R.E[i] === 1 && p.k > 4) this.roof(i, p, st, o); return o;
+  }
+  // a roof shows what is under it: bumps dragged off crossing infill lines, or skin sunk between lines too far apart
+  roof(i, p, st, o) {
+    const W = this.R.web, r = Math.SQRT1_2, a = this.R.X[i] - W.x, b = this.R.Y[i] - W.y, s = W.sp, u = (r * (b - a) - s * .37) / s, v = (r * (a + b) - s * .37) / s, fu = u - Math.round(u), fv = v - Math.round(v), du = fu * s, dv = fv * s;
+    if (st.scar) {
+      const lu = Math.exp(-du * du * 1.5), lv = Math.exp(-dv * dv * 1.5), g = 2.6 * min(1, s / 5.5), cell = .35 + .65 * h1(Math.round(u) * 7.3 + Math.round(v) * 3.1), k = st.scar * cell, x = Math.exp(-(du * du + dv * dv) * .55);
+      o.top += k * (.05 * (lu + lv) + .13 * x); o.dx += k * x * .26 * noise1(i * .9 + p.id); if (x > .2 && h1(i * 1.7 + p.id) < .7 * k * min(1, s / 5.5)) { o.w *= .55; o.top -= .10; }
+      o.tx += k * r * (-du * lu + dv * lv) * g; o.ty += k * r * (du * lu + dv * lv) * g;
+    }
+    if (st.pillow) { const m = Math.cos(PI * fu) * Math.cos(PI * fv), q = st.pillow * (1 - m) ; o.top -= q * .22; o.w *= 1 - .22 * q * h1(i * 2.3 + p.id); o.tx += st.pillow * r * (-fu + fv) * 1.1; o.ty += st.pillow * r * (fu + fv) * 1.1; }
   }
   writeRing(P, N, v, x, y, top, w, h, sx, sy, m, ridge, scale, nScale, ends) {
     // sx,sy: unit side vector in plate space, m: miter scale
@@ -185,7 +196,7 @@ export class FilamentMesh {
         const sx = -ty, sy = tx;
         this.bead(i, p, L, st, o); if (sg) this.sagBead(sg, X[i], Y[i], i, p, st, o);
         const x = X[i] + jx + sx * o.dx, y = Y[i] + jy + sy * o.dx, rj = 118 + noise1(p.k * 2.3) * 110;
-        const nMac = R.E[i] === 1 && p.type === T.OUTER ? [NX[i], NZ[i], -NY[i]] : [0, R.E[i] === 2 ? -1 : 1, 0];
+        const nMac = R.E[i] === 1 && p.type === T.OUTER ? [NX[i], NZ[i], -NY[i]] : o.tx || o.ty ? (l => [o.tx / l, 1 / l, -o.ty / l])(hypot(o.tx, 1, o.ty)) : [0, R.E[i] === 2 ? -1 : 1, 0];
         const info = (v, ex) => { for (let k = 0; k < RV; k++) { const q = (v + k) * 4; this.mac[q] = nMac[0] * 127; this.mac[q + 1] = nMac[1] * 127; this.mac[q + 2] = nMac[2] * 127; this.mac[q + 3] = (nMac[1] ? FLATV : WALLV)[k]; this.inf[q] = p.type; this.inf[q + 1] = ex ? 255 : 0; this.inf[q + 2] = rj; this.inf[q + 3] = p.tool || 0; this.tt[v + k] = R.tm[i] / 1; } };
         const ex = this.listOf(p, i) !== 1;
         if (f) { const v = this.ring++ * RV; this.writeRing(this.pos, this.nor, v, x - ax * o.w * 0.32, y - ay * o.w * 0.32, o.top, o.w, o.h, sx, sy, 1, o.ridge * 0.5, 0.52, 4, [-ax, -ay]); info(v, ex); }

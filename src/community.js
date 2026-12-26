@@ -65,7 +65,7 @@ const SAY = {
   pop: ['THAT SOUND', 'pop!', 'I felt that', 'best part of the stream'],
 };
 const PROMPTS = [
-  { q: 'why do you wipe the plate every time?', a: ['Skin oil stops it sticking', 'Habit'], r: 0 }, { q: 'is infill 100 stronger?', a: ['Walls matter more', 'Always go 100'], r: 0 },
+  { q: 'why do you wipe the plate every time?', a: ['Skin oil stops it sticking', 'Habit'], r: 0 }, { q: 'my grid infill ticks at the crossings?', a: ['Try gyroid, its lines never cross', 'Print it faster'], r: 0 }, { q: 'is infill 100 stronger?', a: ['Walls matter more', 'Always go 100'], r: 0 },
   { q: 'why does it start with a loop around the part?', a: ['To prime the nozzle', 'It is decoration'], r: 0 }, { q: 'what is the brass bit called', a: ['The nozzle', 'The squirter'], r: 0 },
   { q: 'can you print it in one hour instead', a: ['Thicker layers would do it', 'No'], r: 0 }, { q: 'my prints pull up at the corners', a: ['Try a brim', 'Try shouting'], r: 0 },
 ];
