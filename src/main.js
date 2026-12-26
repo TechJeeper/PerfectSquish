@@ -382,9 +382,11 @@ class Game {
     this.photoN = 0; pipe.render(scene, st.cam, this.t);
   }
   frame(now) {
-    if (!this.manual) requestAnimationFrame(n => this.frame(n)); const raw = this.last ? now - this.last : 16; this.last = now; const dt = clamp(raw / 1000, .001, .05); if (document.hidden || this.busy) return; this.rig.update(dt, this.w, this.h); this.tick(dt); this.draw();
+    if (!this.manual) requestAnimationFrame(n => this.frame(n)); const raw = this.last ? now - this.last : 16; this.last = now; const dt = clamp(raw / 1000, .001, .05); if (document.hidden || this.busy) return;
+    if (this.rescale) { this.rescale = 0; this.photoN = 0; this.st.resize(this.w, this.h); } // resizing wipes the canvas, so only ever do it right before drawing
+    this.rig.update(dt, this.w, this.h); this.tick(dt); this.draw();
     // hold frame rate by trading resolution, slowly and only when it is clearly needed
-    if (raw < 200) this.ft = lerp(this.ft, raw, .04); if ((this.adT = (this.adT || 0) + dt) > 2.5 && this.photoN === 0) { this.adT = 0; const z = this.st; if (this.ft > 24 && z.scale > .55) { z.scale = max(.55, z.scale * .86); z.resize(this.w, this.h); } else if (this.ft < 14.5 && z.scale < 1 && !this.upd) { z.scale = min(1, z.scale * 1.07); this.upd = this.ups = (this.ups || 0) + 1; setTimeout(() => { this.upd = 0; }, 12000 * this.ups); z.resize(this.w, this.h); } }
+    if (raw < 200) this.ft = lerp(this.ft, raw, .04); if ((this.adT = (this.adT || 0) + dt) > 2.5 && this.photoN === 0) { this.adT = 0; const z = this.st; if (this.ft > 24 && z.scale > .55) { z.scale = max(.55, z.scale * .86); this.rescale = 1; } else if (this.ft < 14.5 && z.scale < 1 && !this.upd) { z.scale = min(1, z.scale * 1.07); this.upd = this.ups = (this.ups || 0) + 1; setTimeout(() => { this.upd = 0; }, 12000 * this.ups); this.rescale = 1; } }
   }
 }
 Object.assign(Game.prototype, Community, Studio, Build, Share, Orders, Faults);

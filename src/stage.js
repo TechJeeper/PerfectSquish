@@ -56,6 +56,6 @@ export class Stage {
   }
   resize(w, h) {
     let d = Math.min(devicePixelRatio || 1, this.q.dpr) * this.scale; const px = w * h * d * d; if (px > this.q.max) d *= Math.sqrt(this.q.max / px);
-    const W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); this.r.setSize(W, H, false); this.pipe.size(W, H); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    const W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); if (this.r.domElement.width !== W || this.r.domElement.height !== H) this.r.setSize(W, H, false); this.pipe.size(W, H); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
 }
