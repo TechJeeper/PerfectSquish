@@ -277,15 +277,15 @@ export class Printer {
     k.add(cyl(4.1, 3.0, 6), 'brass', 0, 5.9, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.9, 3.4], [3.05, 4.5]].map(p => new THREE.Vector2(...p)), 28), 'brass', 0, 0, 0);
     k.add(tube([[14, 14, 3], [21, 15, 4], [25, 24, 0], [24, 44, -9], [22, 60, -14]], 1.05, 60, 12), 'red', 0, 0, 0); k.add(tube([[14, 12, -3], [22, 12, -3], [27, 23, -5], [25, 44, -11], [22, 60, -14]], 1.05, 60, 12), 'red', 0, 0, 0); k.add(tube([[-9, 15, -5], [-15, 17, -6], [-17, 28, -9], [-15, 46, -12]], .6, 24), 'white', 0, 0, 0);
     // part cooling: side blower with a duct sweeping to the nozzle, open so the print stays visible
-    k.add(shapeGeo(poly([[-20, 20], [-20, -8], [-13, -20], [13, -20], [20, -12], [20, 14], [13, 20]]), [circ(0, 1, 13.5)], 14, 1.2, 20), 'blackp', -16.5, 62, 6, 0, -PI / 2, 0);
-    k.add(ring(14.4, 12.6, 1.4, 36, .3), 'petg', -30.6, 63, 6, 0, 0, PI / 2);
-    const duct = [[-24, 45, 6, 13, 13], [-23.5, 34, 6, 12, 13], [-21, 22, 5.5, 9.5, 14], [-16.5, 11.5, 4, 5.6, 14], [-11.5, 7.0, 3, 3.6, 13]];
+    k.add(shapeGeo(poly([[-20, 20], [-20, -8], [-13, -20], [13, -20], [20, -12], [20, 14], [13, 20]]), [circ(0, 1, 13.5)], 13, 1.2, 28), 'blackp', -20.8, 62, 10, 0, -PI / 2, 0); k.add(cyl(14.2, 1.6, 36), 'black', -15.4, 63, 10, 0, 0, PI / 2); for (const [z, y] of [[26, 75], [24.5, 50]]) screw(k, -27.1, y, z, '-x', 2);
+    k.add(ring(15.4, 13.1, 1.6, 48, .35), 'petg', -27.3, 63, 10, 0, 0, PI / 2);
+    const duct = [[-20.8, 45, 9, 12, 13], [-20.8, 34, 8.6, 11.4, 13], [-19.4, 22, 6.8, 9.4, 14], [-16, 11.5, 4, 5.6, 14], [-11.5, 7.0, 3, 3.6, 13]];
     k.add(loft(duct), 'blackp', 0, 0, 0);
     this.cParts = k.build(this.M, c);
     // spinning fans
     const fan = (r, n, hub, mat) => { const f = new Kit(); f.add(bcyl(hub, 7, 1), mat, 0, 0, 0, PI / 2); for (let i = 0; i < n; i++) { const b = new THREE.BoxGeometry(r - hub, 6.5, .9, 6, 1, 1); const p = b.attributes.position; b.translate((r + hub) / 2 - .4, 0, 0); for (let j = 0; j < p.count; j++) { const t = (p.getX(j) - hub) / (r - hub); const z = p.getZ(j), y = p.getY(j); p.setZ(j, y * .75 + z); p.setY(j, (y * .65) + t * t * 6); } b.computeVertexNormals(); f.add(b, mat, 0, 0, 0, 0, 0, i / n * 2 * PI); } const g = new THREE.Group(); f.build(this.M, g); return g; };
     this.fan1 = fan(17.6, 7, 8, 'black'); this.fan1.position.set(6, 64, 16); c.add(this.fan1);
-    this.fan2 = fan(13, 15, 8.8, 'black'); this.fan2.scale.z = .8; const h = new THREE.Group(); h.position.set(-24.5, 63, 6); h.rotation.y = -PI / 2; h.add(this.fan2); c.add(h);
+    this.fan2 = fan(13, 15, 8.8, 'black'); this.fan2.scale.z = .8; const h = new THREE.Group(); h.position.set(-21.6, 63, 10); h.rotation.y = -PI / 2; h.add(this.fan2); c.add(h);
     // badge
     const bt = canvasTex(256, 256, (x, w) => { x.fillStyle = '#101112'; x.fillRect(0, 0, w, w); x.fillStyle = '#e9ecec'; x.font = '700 58px "Barlow Condensed"'; x.fillText('KESTREL', 24, 116); x.fillStyle = '#25c3b8'; x.font = '700 84px "Barlow Condensed"'; x.fillText('i3', 24, 194); x.fillStyle = '#8a9090'; x.font = '500 27px "Barlow Condensed"'; x.fillText('0.4 HF', 150, 192); });
     const b = new THREE.Mesh(new THREE.PlaneGeometry(27, 27), new THREE.MeshStandardMaterial({ map: bt, roughness: .42 })); b.position.set(6, 108, 20.12); c.add(b);
