@@ -128,7 +128,7 @@ export class FilamentMesh {
   // which of the last few layers had nothing under them here
   sagRows(k) { const N = this.R.sag.need, out = []; for (let j = 0; j < 9 && k - j > 0; j++) if (N[k - j]) out.push([N[k - j], (1 - j / 9) ** 2]); return out.length ? out : null; }
   sagBead(rows, x, y, i, p, st, o) {
-    const { x0, y0, nx, ny, G } = this.R.sag, H = (a, b) => { const c = Math.round((a - x0) / G), d = Math.round((b - y0) / G); if (c < 0 || d < 0 || c >= nx || d >= ny) return 0; const q = d * nx + c; let m = 0; for (const [n, w] of rows) if (n[q] && w > m) m = w; return m; };
+    const { x0, y0, nx, ny, G } = this.R.sag, H = (a, b) => { const c = Math.round((a - (p.ox || 0) - x0) / G), d = Math.round((b - (p.oy || 0) - y0) / G); if (c < 0 || d < 0 || c >= nx || d >= ny) return 0; const q = d * nx + c; let m = 0; for (const [n, w] of rows) if (n[q] && w > m) m = w; return m; };
     const s = (H(x, y) + H(x + 1, y) + H(x - 1, y) + H(x, y + 1) + H(x, y - 1)) / 5 * st.droop; if (s < .02) return; const f = p.id * 1.7, a = Math.sin(i * .19 + f), b = Math.sin(i * .083 + f * 2.3), deep = h1(p.id * 3 + 1) > .45 ? 8.5 * max(0, b) ** 3 : 0;
     o.top = max(o.h, o.top - s * (1.1 + 1.5 * a * a + deep)); o.dx += s * (a * .5 + b * .9); o.w = o.w * (1 - .15 * s); o.h = min(.42, o.h * (1 + s));
   }
@@ -158,7 +158,7 @@ export class FilamentMesh {
   }
   // a roof shows what is under it: bumps dragged off crossing infill lines, or skin sunk between lines too far apart
   roof(i, p, st, o) {
-    const W = this.R.web, r = Math.SQRT1_2, a = this.R.X[i] - W.x, b = this.R.Y[i] - W.y, s = W.sp, u = (r * (b - a) - s * .37) / s, v = (r * (a + b) - s * .37) / s, fu = u - Math.round(u), fv = v - Math.round(v), du = fu * s, dv = fv * s;
+    const W = this.R.web, r = Math.SQRT1_2, a = this.R.X[i] - W.x - (p.ox || 0), b = this.R.Y[i] - W.y - (p.oy || 0), s = W.sp, u = (r * (b - a) - s * .37) / s, v = (r * (a + b) - s * .37) / s, fu = u - Math.round(u), fv = v - Math.round(v), du = fu * s, dv = fv * s;
     if (st.scar) {
       const lu = Math.exp(-du * du * 1.5), lv = Math.exp(-dv * dv * 1.5), g = 2.6 * min(1, s / 5.5), cell = .35 + .65 * h1(Math.round(u) * 7.3 + Math.round(v) * 3.1), k = st.scar * cell, x = Math.exp(-(du * du + dv * dv) * .55);
       o.top += k * (.05 * (lu + lv) + .13 * x); o.dx += k * x * .26 * noise1(i * .9 + p.id); if (x > .2 && h1(i * 1.7 + p.id) < .7 * k * min(1, s / 5.5)) { o.w *= .55; o.top -= .10; }

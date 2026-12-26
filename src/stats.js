@@ -13,7 +13,7 @@ export function watch(P) {
   const after = (n, f) => { const o = P[n]; if (!o) return; P[n] = function (...a) { const live = this.live, fault = this.fault, r = o.apply(this, a); try { f.call(this, a, { live, fault }); } catch { } return r; }; };
   after('act', function ([a, v]) {
     if (a === 'open') count('play-open-shop'); else if (a === 'take') count('order-' + kind(this.job)); else if (a === 'retry' || a === 'redo') count('print-try-again');
-    else if (a === 'print' && this.state !== 'slice') { count('print-start-' + kind(this.job)); count('printer-' + this.mc.id); if (this.cfg.infill) count('infill-' + this.cfg.pat); if (this.glue) count('adhesive-' + this.cfg.glue); }
+    else if (a === 'print' && this.state !== 'slice') { count('print-start-' + kind(this.job)); count('printer-' + this.mc.id); if (this.cfg.infill) count('infill-' + this.cfg.pat); if (this.R?.copies > 1) count('copies-' + this.R.copies); if (this.glue) count('adhesive-' + this.cfg.glue); }
     else if (a === 'shnet') count('share-' + NET[+v]); else if (['shnat', 'shcopy', 'shsave', 'shclip', 'shlink'].includes(a)) count('share-' + { shnat: 'phone-menu', shcopy: 'copy-picture', shsave: 'save-picture', shclip: 'clip', shlink: 'copy-link' }[a]);
     else if (a === 'buyG' && this.save.glue?.[v]) count('buy-adhesive-' + v); else if (a === 'pause') count(this.pz ? 'print-pause' : 'print-resume'); else if (a === 'install') count('app-install-prompt'); else if (a === 'reply') count('chat-help-answer');
   });
@@ -21,6 +21,7 @@ export function watch(P) {
   after('failed', () => count('print-spaghetti'));
   after('endFault', function ([ok], b) { if (b.fault) count(`fault-${b.fault.t}-${ok ? 'fixed' : 'missed'}`); });
   after('golive', function (a, b) { if (!b.live && this.live) count('stream-start'); });
+  after('cmSend', () => count('coolmakes-send')); after('cmShip', function () { if (this.cmHit) count('coolmakes-featured'); }); after('cmTalk', function () { if (this.cmCanTalk()) count('coolmakes-interview'); });
   after('publish', () => count('design-publish'));
   after('festTable', function () { if (this.fcount !== this.fp) { this.fcount = this.fp; count('fest-enter-' + this.ff.id); } });
   after('festEnd', function () { count(`fest-${this.ff.id}-${this.save.fests[this.ff.id] === 1 ? 'won' : 'finished'}`); });

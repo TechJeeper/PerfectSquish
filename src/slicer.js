@@ -13,8 +13,37 @@ class Grow {
   done() { return this.a.slice(0, this.n); }
 }
 
+// How many of a model fit on the plate, and where each one goes. Gaps leave room for the nozzle, and for a brim.
+export function layout(key, n = 9, brim = false) {
+  const b = MODELS[key].b, g = brim ? 18 : 9, w = b[1] - b[0], h = b[3] - b[2], cols = max(1, Math.floor((196 + g) / (w + g))), rows = max(1, Math.floor((156 + g) / (h + g))), fit = min(9, cols * rows), N = max(1, min(n, fit));
+  let best = null; for (let c = 1; c <= min(cols, N); c++) { const r = ceil(N / c); if (r > rows) continue; const s = max(c * (w + g), r * (h + g)); if (!best || s < best.s) best = { s, c, r }; }
+  const at = []; for (let i = 0; i < N; i++) { const r = Math.floor(i / best.c), k = i % best.c, inRow = min(best.c, N - r * best.c); at.push([(k - (inRow - 1) / 2) * (w + g), (r - (best.r - 1) / 2) * (h + g)]); }
+  return { fit, at };
+}
+// Lay the finished toolpaths out once per copy, the way a slicer prints several parts at once: layer by layer, part by part.
+function multiply(A, paths, layers, at, box) {
+  const B = A.map(a => new a.constructor(a.length * at.length + 4000)), out = []; let n = 0, prev = paths[0].tool, swaps = 0;
+  const ex = max(...at.map(o => abs(o[0]))), ey = max(...at.map(o => abs(o[1]))), cx = (box[0] + box[1]) / 2, cy = (box[2] + box[3]) / 2;
+  const add = (q, dx, dy, first) => {
+    const s = n; for (let i = 0; i < A.length; i++) B[i].set(A[i].subarray(q.s, q.e), s); n += q.e - q.s; if (dx || dy) for (let i = s; i < n; i++) { B[0][i] += dx; B[1][i] += dy; }
+    const tc = q.tool !== prev ? prev + 1 : 0; if (tc) swaps++; prev = q.tool; out.push({ ...q, s, e: n, id: out.length, tc, ox: dx, oy: dy, air: first && q.k > 1 ? 1 : q.air });
+  };
+  const ring = q => { // stretch the skirt around everything
+    let c = []; for (let i = q.s; i < q.e; i++) c.push(A[0][i] + Math.sign(A[0][i] - cx) * ex, A[1][i] + Math.sign(A[1][i] - cy) * ey); c = split(c, 5); const s = n;
+    for (let i = 0; i < c.length / 2; i++) { for (let j = 0; j < A.length; j++) B[j][n] = A[j][q.s]; B[0][n] = c[2 * i]; B[1][n++] = c[2 * i + 1]; } out.push({ ...q, s, e: n, id: out.length });
+  };
+  layers.forEach((L, k) => {
+    const s = out.length, P = paths.slice(L.s, L.e), runs = []; let sk = 0;
+    for (const q of P) { if (q.type === T.SKIRT) { if (sk++) ring(q); else add(q, 0, 0); continue; } const key = q.type === T.BRIM ? -1 : q.tool, r = runs[runs.length - 1]; if (r && r.key === key) r.P.push(q); else runs.push({ key, P: [q] }); }
+    for (const r of runs) for (const o of k & 1 ? [...at].reverse() : at) r.P.forEach((q, i) => add(q, o[0], o[1], !i));
+    L.s = s; L.e = out.length;
+  });
+  return { A: B.map(b => b.slice(0, n)), paths: out, swaps };
+}
+
 // params: {lh, infill, walls, supports, brim, speed (mm/s), accel, scale}
 export function* slice(key, p) {
+  let copies = 1, box = null;
   const model = MODELS[key], S = p.scale || 1, f0 = model.f;
   const f = S === 1 ? f0 : (x, y, z) => f0(x / S, y / S, z / S) * S;
   const [bx0, bx1, by0, by1, H0] = model.b, H = H0 * S;
@@ -316,13 +345,17 @@ export function* slice(key, p) {
   }
 
   while (layers.length && layers[layers.length - 1].s >= layers[layers.length - 1].e) layers.pop();
-  const X = PX.done(), Y = PY.done(), W = PW.done(), O = PO.done(), E = EX.done();
-  const plan = planMotion(X, Y, W, paths, layers, p);
+  let X = PX.done(), Y = PY.done(), W = PW.done(), O = PO.done(), E = EX.done(), NX = NXa.done(), NY = NYa.done(), NZ = NZa.done(), pathsOut = paths; box = [bx0 * S, bx1 * S, by0 * S, by1 * S]; const one = [box[1] - box[0], box[3] - box[2]];
+  if (p.copies > 1) {
+    const { at } = layout(key, min(p.copies, max(1, Math.floor((p.maxPts || 6e5) / X.length))), p.brim); copies = at.length;
+    if (copies > 1) { const m = multiply([X, Y, W, O, E, NX, NY, NZ], paths, layers, at, box); [X, Y, W, O, E, NX, NY, NZ] = m.A; pathsOut = m.paths; swaps = m.swaps; const xs = at.map(o => o[0]), ys = at.map(o => o[1]), b0 = bad.slice(); bad.length = 0; for (const o of at) for (let i = 0; i < b0.length; i += 3) bad.push(b0[i] + o[0], b0[i + 1] + o[1], b0[i + 2]); box = [box[0] + min(...xs), box[1] + max(...xs), box[2] + min(...ys), box[3] + max(...ys)]; }
+  }
+  const plan = planMotion(X, Y, W, pathsOut, layers, p);
   let vol = 0;
-  for (const q of paths) { const h = layers[q.k].h; for (let i = q.s + 1; i < q.e; i++) vol += hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) * W[i] * h * 0.93; }
+  for (const q of pathsOut) { const h = layers[q.k].h; for (let i = q.s + 1; i < q.e; i++) vol += hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) * W[i] * h * 0.93; }
   grams = vol * 1.24e-3;
   const foot = D[0].reduce((a, v) => a + (v < 0 ? 1 : 0), 0) * G * G;
-  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX: NXa.done(), NY: NYa.done(), NZ: NZa.done(), paths, layers, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: [bx0 * S, bx1 * S, by0 * S, by1 * S] } };
+  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
 }
 
 function dilate(a, d, nx, ny) {
