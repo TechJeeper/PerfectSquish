@@ -19,14 +19,15 @@ export function makeFilamentUniforms() {
   return {
     uNow: { value: 0 }, uTopY: { value: 1000 }, uLh: { value: 0.2 }, uTypeMode: { value: 0 },
     uTypeCol: { value: TYPE_COLORS.map(c => new THREE.Color(c)) },
-    uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uSparkle: { value: 0 }, uTrans: { value: 0.25 }, uCell: { value: 4 },
+    uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uFlex: { value: 0 }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uSparkle: { value: 0 }, uTrans: { value: 0.25 }, uCell: { value: 4 },
     uLightDir: { value: new THREE.Vector3(0.3, 0.9, 0.3) },
   };
 }
 
 const WARP_GLSL = `
-uniform vec4 uWarp;
-vec3 warpPos(vec3 p, float ty){ if (abs(ty * 255. - 5.) < .5) return p; float s = max(0., dot(p.xz, uWarp.xy) - uWarp.z); p.y += uWarp.w * s * s * 0.012 * exp(-p.y*0.012); return p; }`;
+uniform vec4 uWarp; uniform float uFlex;
+// purge line and skirt are stuck to the sheet, so they follow it when it is flexed
+vec3 warpPos(vec3 p, float ty){ if (abs(ty * 255. - 5.) < .5) { if (abs(uFlex) < 1e-5) return p; float R = 1. / uFlex, a = p.x * uFlex; return vec3(sin(a) * (R - p.y), R - cos(a) * (R - p.y), p.z); } float s = max(0., dot(p.xz, uWarp.xy) - uWarp.z); p.y += uWarp.w * s * s * 0.012 * exp(-p.y*0.012); return p; }`;
 
 export function makeFilamentMaterial(spec, U, quality = 1) {
   const m = new THREE.MeshPhysicalMaterial({ color: spec.color, roughness: spec.rough ?? 0.5, metalness: spec.metal ?? 0, specularIntensity: spec.spec ?? 0.8 });
@@ -75,7 +76,7 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
 }
 export function makeFilamentDepth(U) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  m.onBeforeCompile = s => { s.uniforms.uWarp = U.uWarp; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo;\n' + WARP_GLSL).replace('#include <begin_vertex>', 'vec3 transformed = warpPos(position, aInfo.x);'); };
+  m.onBeforeCompile = s => { s.uniforms.uWarp = U.uWarp; s.uniforms.uFlex = U.uFlex; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo;\n' + WARP_GLSL).replace('#include <begin_vertex>', 'vec3 transformed = warpPos(position, aInfo.x);'); };
   return m;
 }
 
@@ -144,6 +145,7 @@ export class FilamentMesh {
     if (st.cold > 0) fl *= 1 - st.cold * (0.22 + 0.30 * max(0, noise1(i * 0.31 + p.k * 3.1)));
     w *= fl; if (fl < 0.75) h *= 0.6 + 0.4 * fl / 0.75;
     w *= 1 + 0.022 * noise1(i * 0.7 + p.k * 11.3) * st.wobble;
+    if (st.line) { w *= .34; h *= .72; } // cold restart after a pause: a thin, sunken layer
     const ov = R.O[i];
     if (ov > 0.30 && p.type !== T.SUPPORT) {
       const q = min(1, (ov - 0.30) / 0.5), n = 0.5 + 0.5 * noise1(i * 0.9 + p.k * 5.7);

@@ -118,6 +118,10 @@ export class Printer {
       const s = new THREE.Mesh(new THREE.PlaneGeometry(118, 66.4), new THREE.MeshPhysicalMaterial({ color: 0x050505, emissive: 0xffffff, emissiveMap: this.tt2(), emissiveIntensity: 1.2, roughness: .14 })); s.position.z = 4.7; g.add(s); out.push(k.build(M, g)); this.touchG = g;
     }
     if (has('glow')) { const [p, x, y, z, w] = mt.bar, g = G(mt.bar), k = new Kit(); k.add(rbox(w + 14, 9, 12, 2), 'alu', 0, 0, 0); out.push(k.build(M, g)); led(g, w, 2.4, 7, 0, -4.4, 1.5, 3.4); const l = new THREE.PointLight(0xfff0dc, mt.barI || 9000, 700, 2); l.position.set(0, -16, 34); g.add(l); void p; void x; void y; void z; }
+    this.pin = null; if (has('pstouch') && this.car && !this.o) { // probe beside the hotend, with a pin that drops to feel the plate
+      const g = new THREE.Group(), k = new Kit(); g.position.set(-24, 0, 9); this.car.add(g); k.add(rbox(15, 26, 13, 2), 'white', 0, 25, 0); k.add(rbox(25, 3, 13, 1), 'white', 0, 39, 0); k.add(cyl(4.6, 5, 24), 'white', 0, 10, 0); k.add(rbox(30, 4, 10, 1), 'petg', 8, 42.5, -4); for (const x of [-9.5, 9.5]) screw(k, x, 41, 0, 'y', 1.8); out.push(k.build(M, g));
+      const q = new Kit(), pin = this.pin = new THREE.Group(); q.add(cyl(1, 14, 16), 'red', 0, 5, 0); g.add(pin); out.push(q.build(M, pin)); pin.position.y = 6;
+    }
     if (has('halo')) { const [, , , , w] = mt.halo, g = G(mt.halo); this.halo = led(g, w, 3.4, 2.2, 0, 0, 0, 3.2, 0x2fd17a); const k = new Kit(); k.add(rbox(w + 8, 7, 3, 1.4), 'black', 0, 0, -1.2); out.push(k.build(M, g)); }
     if (has('jet')) for (const [i, m] of (mt.jets || [mt.jet]).entries()) { const g = G(m), k = new Kit(); k.add(shapeGeo(poly([[-17, 17], [-17, -8], [-11, -17], [11, -17], [17, -10], [17, 12], [11, 17]]), [circ(0, 0, 11.5)], 14, 1.2, 20), 'gold', 6, 2, 2, 0, PI / 2.4, 0); k.add(ring(12, 3.5, 6, 28, 1), 'black', 6.5, 2, 2, PI / 2, 0, PI / 2.4 - PI / 2 + PI / 2); k.add(loft([[8, -13, 1, 13, 13], [3, -26, 0, 12, 13], [-6, -39, -1, 9, 13], [-14.5, -49.5, -2, 5.5, 13], [-19.5, -53.4, -2, 3.2, 12]].map(q => [q[0], q[1], q[2], q[3], q[4]])), 'gold'); out.push(k.build(M, g)); void i; }
     if (has('claw')) for (const m of (mt.claws || [mt.claw])) { const g = G(m), k = new Kit(); const gear = (r, n) => shapeGeo(p => { for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, s = PI / n; p[i ? 'lineTo' : 'moveTo'](cos(a - s * .55) * r, sin(a - s * .55) * r); p.lineTo(cos(a - s * .3) * (r + 1.7), sin(a - s * .3) * (r + 1.7)); p.lineTo(cos(a + s * .3) * (r + 1.7), sin(a + s * .3) * (r + 1.7)); p.lineTo(cos(a + s * .55) * r, sin(a + s * .55) * r); } p.closePath(); }, [circ(0, 0, 2)], 5, .5); const s = m[4] || 1; k.add(gear(12 * s, 26), 'gold', 0, 0, 0); k.add(gear(6.5 * s, 14), 'gold', -14.6 * s, 14.6 * s * .9, 0, 0, 0, .1); k.add(bcyl(4, 7, .8), 'steel', 0, 0, .6, PI / 2); out.push(k.build(M, g)); }
@@ -226,6 +230,10 @@ export class Printer {
     for (let i = 0; i < 3; i++) { c.strokeStyle = 'rgba(140,140,140,.22)'; c.lineWidth = 22 + r() * 20; c.lineCap = 'round'; c.beginPath(); c.moveTo(100 + r() * 300, 80 + r() * 300); c.quadraticCurveTo(r() * 500, r() * 460, 100 + r() * 300, 80 + r() * 300); c.stroke(); }
     c.globalCompositeOperation = 'source-over'; this.smudge.needsUpdate = true; this.dirt0 = this.dirtLeft();
   }
+  film(b, a) { // a coat of adhesive under the part, b = part bounds in mm
+    const c = this.smC.getContext('2d'), u = v => (v / 250 + .5) * 512, w = v => (v / 232 + .5) * 476, x0 = u(b[0] - 9), x1 = u(b[1] + 9), y0 = w(-b[3] - 9), y1 = w(-b[2] + 9); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineWidth = 15; let k = 0;
+    for (let y = y0 + 6; y < y1; y += 12, k++) { c.strokeStyle = `rgba(235,235,235,${a * (.8 + .4 * ((k * 7) % 5) / 5)})`; c.beginPath(); c.moveTo(x0 + (k * 5) % 9, y); c.lineTo(x1 - (k * 11) % 10, y + (k % 2 ? 3 : -3)); c.stroke(); } c.restore(); this.smudge.needsUpdate = true;
+  }
   dirtLeft() { const d = this.smC.getContext('2d').getImageData(80, 80, 350, 316).data; let s = 0; for (let i = 0; i < d.length; i += 16) s += max(0, d[i] - 10); return s; }
   wipe(x, z, px, pz) { const c = this.smC.getContext('2d'); const u = v => (v / 250 + .5) * 512, w = v => (v / 232 + .5) * 476; c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 78; c.lineCap = 'round'; c.beginPath(); c.moveTo(u(px), w(pz)); c.lineTo(u(x) + .1, w(z)); c.stroke(); this.smudge.needsUpdate = true; }
   makeGantry() {
@@ -267,8 +275,6 @@ export class Printer {
     k.add(rbox(23, 12.5, 17, 1.8), 'sock', 2.5, 13.2, 0); k.add(rbox(20, 3, 14, .8), 'alu', 2.5, 20.4, 0);
     k.add(cyl(4.1, 3.0, 6), 'brass', 0, 5.9, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.9, 3.4], [3.05, 4.5]].map(p => new THREE.Vector2(...p)), 28), 'brass', 0, 0, 0);
     k.add(tube([[14, 14, 3], [21, 15, 4], [25, 24, 0], [24, 44, -9], [22, 60, -14]], 1.05, 60, 12), 'red', 0, 0, 0); k.add(tube([[14, 12, -3], [22, 12, -3], [27, 23, -5], [25, 44, -11], [22, 60, -14]], 1.05, 60, 12), 'red', 0, 0, 0); k.add(tube([[-9, 15, -5], [-15, 17, -6], [-17, 28, -9], [-15, 46, -12]], .6, 24), 'white', 0, 0, 0);
-    // probe
-    k.add(cyl(4, 34, 24), 'steel', -21, 24, -16); k.add(cyl(4.05, 5, 24), 'orange', -21, 4.8, -16);
     // part cooling: side blower with a duct sweeping to the nozzle, open so the print stays visible
     k.add(shapeGeo(poly([[-20, 20], [-20, -8], [-13, -20], [13, -20], [20, -12], [20, 14], [13, 20]]), [circ(0, 1, 13.5)], 15, 1.2, 20), 'blackp', -41, 62, 6, 0, -PI / 2.6, 0);
     k.add(ring(14.4, 12.6, 1.4, 36, .3), 'petg', -45.6, 63, 11.6 + .8, PI / 2, 0, PI / 2.6 - PI / 2 + PI / 2);

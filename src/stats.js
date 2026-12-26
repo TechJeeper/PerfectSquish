@@ -13,9 +13,9 @@ export function watch(P) {
   const after = (n, f) => { const o = P[n]; if (!o) return; P[n] = function (...a) { const live = this.live, fault = this.fault, r = o.apply(this, a); try { f.call(this, a, { live, fault }); } catch { } return r; }; };
   after('act', function ([a, v]) {
     if (a === 'open') count('play-open-shop'); else if (a === 'take') count('order-' + kind(this.job)); else if (a === 'retry' || a === 'redo') count('print-try-again');
-    else if (a === 'print' && this.state !== 'slice') { count('print-start-' + kind(this.job)); count('printer-' + this.mc.id); if (this.cfg.infill) count('infill-' + this.cfg.pat); }
+    else if (a === 'print' && this.state !== 'slice') { count('print-start-' + kind(this.job)); count('printer-' + this.mc.id); if (this.cfg.infill) count('infill-' + this.cfg.pat); if (this.glue) count('adhesive-' + this.cfg.glue); }
     else if (a === 'shnet') count('share-' + NET[+v]); else if (['shnat', 'shcopy', 'shsave', 'shclip', 'shlink'].includes(a)) count('share-' + { shnat: 'phone-menu', shcopy: 'copy-picture', shsave: 'save-picture', shclip: 'clip', shlink: 'copy-link' }[a]);
-    else if (a === 'install') count('app-install-prompt'); else if (a === 'reply') count('chat-help-answer');
+    else if (a === 'buyG' && this.save.glue?.[v]) count('buy-adhesive-' + v); else if (a === 'pause') count(this.pz ? 'print-pause' : 'print-resume'); else if (a === 'install') count('app-install-prompt'); else if (a === 'reply') count('chat-help-answer');
   });
   after('ship', function () { const t = this.lastG?.tot || 0; count('print-shipped'); count(`score-${t >= 92 ? 5 : t >= 80 ? 4 : t >= 66 ? 3 : t >= 50 ? 2 : 1}-stars`); });
   after('failed', () => count('print-spaghetti'));

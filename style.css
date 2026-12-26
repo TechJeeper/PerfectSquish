@@ -85,3 +85,5 @@ button.goal{background:none;border:0;padding:4px 0;min-height:40px;text-align:le
 @media (max-width:760px) and (min-height:481px){#ach{top:calc(62px + var(--st))}}
 @media (max-height:480px){#title{isolation:isolate}#ach{top:auto;bottom:calc(8px + var(--sb));left:calc(8px + var(--sl));right:auto;transform:none;max-width:50vw}#title{text-shadow:0 0 3px rgba(0,0,0,.9),0 1px 14px rgba(0,0,0,.95)}#title:before{content:"";position:absolute;inset:-60px -90px -60px -60px;z-index:-1;background:radial-gradient(closest-side,rgba(10,12,13,.72),transparent)}#modal .go[data-a=close]{box-shadow:0 0 0 8px var(--paper)}}
 .pats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pats button{display:grid;justify-items:center;gap:2px;padding:7px 2px 6px;font-size:15px;min-width:0;line-height:1.15}.pats svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.pats .on{background:var(--teal);color:#fff}.patT{font-size:15px;margin:-2px 0 0}
+
+.pats small{font:500 13px/1.1 Barlow;opacity:.85}.glue{display:grid;gap:6px}.glue p{margin:0}

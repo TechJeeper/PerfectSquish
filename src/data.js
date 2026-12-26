@@ -24,6 +24,7 @@ export const MACHINES = [
 export const UPGRADES = [
   { id: 'feeder', only: 'r1', name: 'Rattan four-spool feeder', price: 120, text: 'Four colours through one nozzle. Every swap purges, so it is slow and makes a pile of scrap.' },
   { id: 'thumb', only: 'cube', name: 'Thumb tool changer', price: 220, text: 'One induction head and a rack of slim passive nozzles. Hot in seconds, next to no purge.' },
+  { id: 'pstouch', only: 'k3', name: 'PSTouch', price: 45, text: 'Auto levelling for the Kestrel i3. A little pin taps nine spots before each print, so live Z starts nearly right. The enclosed printers already have their own.' },
   { id: 'touch', name: 'Grizzly Touch', price: 40, text: 'A five inch screen on a magnetic dock. Mid-print fixes take half as long.' },
   { id: 'halo', name: 'Grizzly Halo', price: 25, text: 'Status light bar. Goes red the moment something slips, so you get five more seconds.' },
   { id: 'glow', name: 'Grizzly Glow', price: 20, text: 'LED bar over the plate. Shows the target height while you set live Z.' },
@@ -37,6 +38,12 @@ export const UPGRADES = [
   { id: 'cam', name: 'Obi-Cam spaghetti camera', price: 80, text: 'Stops the printer by itself when a print comes loose.' },
 ];
 // infill patterns. ridge: chance that the nozzle starts clipping crossings, str: how much of the infill counts as strength
+// bed adhesive: hold = how much of a brim's job it does (a brim is .85), grip = extra stick, n = prints per pack
+export const GLUES = [
+  { id: 'stick', name: 'Elbow’s Glue Stick', short: 'Elbow’s', price: 4, n: 4, hold: .58, grip: .05, film: .34, text: 'Purple, from the school aisle, and it washes off. Mostly.' },
+  { id: 'gloop', name: 'MagicGloop', short: 'Gloop', price: 14, n: 12, hold: .74, grip: .09, film: .16, text: 'Dab-on bottle. Grips while the plate is hot, lets go when it cools.' },
+  { id: 'nano', name: 'NanoPolywhatsit', short: 'Nano', price: 32, n: 30, hold: .88, grip: .13, film: .09, text: 'Nobody can say what is nano about it. Holds as well as a brim.' },
+];
 export const INFILL = {
   grid: { name: 'Grid', ridge: .30, str: 1, d: 'M3 13 13 3M3 21 21 3M11 21 21 11M3 11 13 21M3 3 21 21M11 3 21 13', text: 'Fast and stiff. Its lines cross on every layer, so ridges can build up, catch the nozzle and scar the top.' },
   gyroid: { name: 'Gyroid', ridge: 0, str: 1, d: 'M3 7c3-5 6 5 9 0s6 5 9 0M3 13c3-5 6 5 9 0s6 5 9 0M3 19c3-5 6 5 9 0s6 5 9 0', text: 'Never crosses itself, so nothing to hit and a kinder base for the roof. Dense curves take a little longer.' },
