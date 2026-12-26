@@ -1,3 +1,6 @@
+// fancy plastic earns extra points and a little reputation, as long as you pick it yourself
+export const special = f => f.fx === 'rainbow' ? [5, 'Rainbow'] : f.fx === 'shift' ? [5, 'Colour-shifting silk'] : f.fx === 'sprinkles' ? [4, 'Sprinkles'] : f.mat === 'Silk' ? [4, 'Silk'] : f.sparkle ? [3, 'Glitter'] : null;
+export const swatch = f => { const dots = c => c.map((q, i) => `radial-gradient(circle at ${[24, 68, 46, 80, 30][i]}% ${[34, 24, 58, 66, 78][i]}%,${q} 0 7%,transparent 8%)`).join(); return f.fx === 'rainbow' ? 'linear-gradient(#ff7eb0,#ffc95e,#79dd9b,#6fb4ff,#c08bff)' : f.fx === 'shift' ? `linear-gradient(135deg,${f.color} 30%,${f.color2} 75%)` : f.fx === 'sprinkles' ? dots(['#e8447a', '#2f9be0', '#f2b21c', '#3fb56a', '#8a55d8']) + ',' + f.color : f.sparkle ? dots(['#fff', '#fff', '#fff', '#fff', '#fff']) + ',' + f.color : f.mat === 'Silk' ? `linear-gradient(120deg,${f.color} 25%,#ffe9cf 48%,${f.color} 70%)` : f.color; };
 export const FILAMENTS = [
   { id: 'orange', brand: 'Pollywanna', name: 'PLA, signal orange', mat: 'PLA', color: '#f4702c', rough: .46, trans: .30, noz: 215, bed: 60, price: 15 },
   { id: 'white', brand: 'Pollywanna', name: 'PLA matte, chalk', mat: 'PLA', color: '#dcd8ce', rough: .82, trans: .12, noz: 215, bed: 60, price: 15 },
@@ -9,6 +12,13 @@ export const FILAMENTS = [
   { id: 'ocean', brand: 'Pollywanna', name: 'PLA, kingfisher blue', mat: 'PLA', color: '#1567b8', rough: .44, trans: .24, noz: 215, bed: 60, price: 18 },
   { id: 'macaw', brand: 'Pollywanna', name: 'PLA matte, macaw yellow', mat: 'PLA', color: '#e8b21e', rough: .8, trans: .14, noz: 215, bed: 60, price: 20 },
   { id: 'sprinkle', brand: 'Biscuitcad', name: 'PLA, strawberry glitter', mat: 'PLA', color: '#ec86a6', rough: .4, trans: .3, sparkle: .7, noz: 215, bed: 60, price: 26 },
+  { id: 'lime', brand: 'Biscuitcad', name: 'PLA, key lime pie', mat: 'PLA', color: '#a5d62f', rough: .45, trans: .34, noz: 215, bed: 60, price: 20 },
+  { id: 'gum', brand: 'Biscuitcad', name: 'PLA, bubblegum', mat: 'PLA', color: '#f0509b', rough: .45, trans: .3, noz: 215, bed: 60, price: 20 },
+  { id: 'berry', brand: 'Biscuitcad', name: 'PLA, blueberry glitter', mat: 'PLA', color: '#5a3fc0', rough: .4, trans: .24, sparkle: .8, noz: 215, bed: 60, price: 26 },
+  { id: 'funfetti', brand: 'Biscuitcad', name: 'PLA, birthday sprinkles', mat: 'PLA', color: '#f3ead8', rough: .5, trans: .26, fx: 'sprinkles', noz: 215, bed: 60, price: 28 },
+  { id: 'syrup', brand: 'Biscuitcad', name: 'Silk PLA, golden syrup', mat: 'Silk', color: '#dfa02c', rough: .26, metal: .7, trans: .04, noz: 225, bed: 60, price: 32 },
+  { id: 'mermaid', brand: 'Biscuitcad', name: 'Silk PLA, mermaid icing', mat: 'Silk', color: '#18b5a4', color2: '#a03fd6', rough: .28, metal: .5, trans: .05, fx: 'shift', noz: 225, bed: 60, price: 36 },
+  { id: 'unicorn', brand: 'Biscuitcad', name: 'Silk PLA, unicorn swirl', mat: 'Silk', color: '#ff8fc0', rough: .3, metal: .25, trans: .1, fx: 'rainbow', noz: 225, bed: 60, price: 38 },
   { id: 'asaO', brand: 'Pollywanna', name: 'ASA, safety orange', mat: 'ASA', color: '#d9501c', rough: .62, trans: .12, noz: 255, bed: 100, price: 34 },
   { id: 'asaG', brand: 'Kestrelment', name: 'ASA, graphite', mat: 'ASA', color: '#3b3f43', rough: .64, trans: .05, noz: 255, bed: 100, price: 34 },
   { id: 'asaB', brand: 'Matter Snackers', name: 'ASA, workshop blue', mat: 'ASA', color: '#24589c', rough: .62, trans: .1, noz: 255, bed: 100, price: 34 },

@@ -1,5 +1,6 @@
 // Light meshes for finished prints (shelf, order thumbnails): surface nets over the SDF.
 import * as THREE from 'three';
+import { fxColor } from './filament.js';
 import { MODELS, gradient } from './models.js';
 import { material, hookNormalMatrix } from './core.js';
 
@@ -31,7 +32,8 @@ export function sdfGeometry(key, h = 0.9) {
 export function finishedPrint(key, fil, h) {
   const multi = Array.isArray(fil) && MODELS[key].col ? fil : null; if (Array.isArray(fil)) fil = fil[0]; let g = sdfGeometry(key, MODELS[key].thin ? .6 : multi ? min(h, .7) : h);
   if (multi) { g = g.clone(); const p = g.attributes.position, c = new Float32Array(p.count * 3), n = g.attributes.normal, k = multi.map(f => new THREE.Color(f.color)); for (let i = 0; i < p.count; i++) { const q = k[MODELS[key].col(p.getX(i) - n.getX(i) * .1, -p.getZ(i) + n.getZ(i) * .1, p.getY(i) - n.getY(i) * .1)] || k[0]; c[i * 3] = q.r; c[i * 3 + 1] = q.g; c[i * 3 + 2] = q.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-  const m = new THREE.Mesh(g, material({ color: multi ? '#ffffff' : fil.color, vertexColors: !!multi, roughness: fil.rough ?? .5, metalness: fil.metal || 0, layers: .2 })); m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); return m;
+  if (!multi && fil.fx) { g = g.clone(); const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { fxColor(fil, p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), q); c[i * 3] = q.r; c[i * 3 + 1] = q.g; c[i * 3 + 2] = q.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  const vc = !!multi || !!fil.fx, m = new THREE.Mesh(g, material({ color: vc ? '#ffffff' : fil.color, vertexColors: vc, roughness: fil.rough ?? .5, metalness: fil.metal || 0, layers: .2 })); m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); return m;
 }
 export function dropGeometry(key) { for (const k in cache) if (k.startsWith(key + '0') || k.startsWith(key + '1')) { cache[k].dispose(); delete cache[k]; } }
 // small rendered portraits for the order cards

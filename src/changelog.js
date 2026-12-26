@@ -1,6 +1,12 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.5', name: 'Sprinkles', date: '26 December 2026', added: [
+    'Seven new Biscuitcad filaments, from key lime pie to birthday sprinkles, mermaid icing and unicorn swirl',
+    'Glitter, silk and other special filaments earn bonus points and a little extra reputation',
+  ], fixed: [
+    'On phones the live stream no longer covers the message when something goes wrong',
+  ] },
   { v: '0.4', name: 'Skip the first layer', date: '26 December 2026', added: [
     'Happy with the squish? Finish this layer lays the rest at the height you set and moves on',
   ] },
