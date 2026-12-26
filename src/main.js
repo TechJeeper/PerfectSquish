@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Stage, pickTier, TIERS } from './stage.js';
 import { MODELS } from './models.js';
 import { slice, locate, T } from './slicer.js';
+import { watch } from './stats.js';
 import { FilamentMesh, Strings, Noodle, makeFilamentUniforms, makeFilamentMaterial, defaultState, noise1 } from './filament.js';
 import { finishedPrint, thumb } from './props.js';
 import { FILAMENTS, UPGRADES, JOBS, MACHINES, SPONSORS, INFILL } from './data.js';
@@ -298,7 +299,7 @@ class Game {
     const read = j.model === 'cube' ? `<p>Calipers read <b class="num">${(20 + g.err).toFixed(2)} mm</b>.</p>` : '';
     this.panel(`<div class="grade"><span class="big">${g.tot}</span><div>${j.own ? `<h3>${MODELS[j.model].name}</h3><p>Your own print, marked by you.</p>` : `<h3>${g.stars} of 5 stars</h3><p>“${esc(said)}”<br>${esc(j.who.split(',')[0])}</p>`}</div></div>${read}${g.cap ? `<p class="warn cap"><b>${g.cap.n} points lost</b>${esc(g.cap.t)}</p>` : ''}<div class="score">${Object.keys(g.w).sort((a, b) => g.w[b] - g.w[a]).map(k => `<div class="${g.v[k] < 65 ? 'low' : ''}"><span>${N[k]}</span><span class="bar"><i style="width:${g.v[k]}%"></i></span><b>${g.v[k]}</b></div>`).join('')}</div><p>${g.tip}</p><div class="est">${j.own ? '' : `<div><b>$${pay}</b>paid</div>`}<div><b>$${cost}</b>plastic</div><div><b>+${rpG}</b>reputation</div></div>${news}${g.stars < 3 && !j.own ? '<p>The order stays open if you want another go.</p>' : ''}<button data-a="share" data-v="print">Share this print</button>`, `${g.stars < 5 ? '<button data-a="retry">Print again</button>' : ''}${this.save.designs.some(d => d.id === j.model && !d.pub && d.s) ? `<button data-a="board">Back to the shop</button><button class="go" data-a="pub" data-v="${j.model}">Publish it</button>` : `<button class="go" data-a="board">${j.own ? 'Back to the shop' : 'Next order'}</button>`}`);
   }
-  settings() { this.modal(`<h2>Settings</h2><div class="tog"><button data-a="mute" class="${this.snd.on ? 'on' : ''}">Sound ${this.snd.on ? 'on' : 'off'}</button></div><div><h3>Graphics</h3><div class="tog" style="margin-top:8px">${['low', 'mid', 'high'].map((t, i) => `<button data-a="tier" data-v="${t}" class="${this.q.name === t ? 'on' : ''}">${['Light', 'Balanced', 'Full'][i]}</button>`).join('')}</div></div><div class="row"><b>${this.nm('No name yet')}</b><button data-a="name">Change name</button></div><p>Drag to look around, scroll or pinch to zoom.${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? ' To install on iPhone, use Share, then Add to Home Screen.' : ''}</p><div class="tog"><button data-a="wipe">Reset my shop</button>${this.state !== 'menu' ? '<button data-a="title">Title screen</button>' : ''}</div><button class="go" data-a="close">Done</button>${this.credits()}`); }
+  settings() { this.modal(`<h2>Settings</h2><div class="tog"><button data-a="mute" class="${this.snd.on ? 'on' : ''}">Sound ${this.snd.on ? 'on' : 'off'}</button></div><div><h3>Graphics</h3><div class="tog" style="margin-top:8px">${['low', 'mid', 'high'].map((t, i) => `<button data-a="tier" data-v="${t}" class="${this.q.name === t ? 'on' : ''}">${['Light', 'Balanced', 'Full'][i]}</button>`).join('')}</div></div><div class="row"><b>${this.nm('No name yet')}</b><button data-a="name">Change name</button></div><p>Drag to look around, scroll or pinch to zoom.${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? ' To install on iPhone, use Share, then Add to Home Screen.' : ''}</p><div class="tog"><button data-a="wipe">Reset my shop</button>${this.state !== 'menu' ? '<button data-a="title">Title screen</button>' : ''}</div><p class="patT">Visits and actions are counted anonymously with GoatCounter. Your name and designs are never sent.</p><button class="go" data-a="close">Done</button>${this.credits()}`); }
 
   act(a, v) {
     if (this.busy) return;
@@ -397,6 +398,6 @@ class Game {
     if (raw < 200) this.ft = lerp(this.ft, raw, .04); if ((this.adT = (this.adT || 0) + dt) > 2.5 && this.photoN === 0) { this.adT = 0; const z = this.st; if (this.ft > 24 && z.scale > .55) { z.scale = max(.55, z.scale * .86); this.rescale = 1; } else if (this.ft < 14.5 && z.scale < 1 && !this.upd) { z.scale = min(1, z.scale * 1.07); this.upd = this.ups = (this.ups || 0) + 1; setTimeout(() => { this.upd = 0; }, 12000 * this.ups); this.rescale = 1; } }
   }
 }
-Object.assign(Game.prototype, Community, Studio, Build, Share, Orders, Faults);
+Object.assign(Game.prototype, Community, Studio, Build, Share, Orders, Faults); watch(Game.prototype);
 const G = window.__game = new Game();
 G.boot().catch(e => { console.error(e); const m = document.getElementById('bootMsg'); if (m) m.textContent = /webgl|context/i.test(e.message) ? 'This browser could not start WebGL 2. Try updating it, or turn on hardware acceleration.' : 'Something went wrong while loading. Reload to try again.'; });
