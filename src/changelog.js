@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.3.2', name: 'Calmer timelapse', date: '26 December 2026', fixed: [
+    'The printer parks smoothly before a timelapse speeds up, instead of jumping around',
+  ] },
   { v: '0.3.1', name: 'Better on phones', date: '26 December 2026', fixed: [
     'Scrolling past a slider no longer changes it. Drag it sideways or tap it instead',
     'Rubbing on after the plate is clean no longer swings the camera around',
