@@ -1,1 +1,47 @@
-Blank
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Perfect Squish</title>
+<link rel="canonical" href="https://3dpgame.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://3dpgame.com/">
+<meta property="og:title" content="Perfect Squish">
+<meta property="og:description" content="Run a tiny 3D print shop. Slice it, squish it, save it from spaghetti.">
+<meta property="og:image" content="https://3dpgame.com/icons/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A realistic 3D game about running a small 3D print shop. Take an order, slice the model with a real slicer, wipe the plate, tune live Z while the first layer goes down, fix faults mid print, pop the part off and send it. Save up for CoreXY machines and tool changers, stream your prints, help people on the chat server and take your table to RepRap fests. Also called a 3D printing simulator.">
+<meta name="description" content="Run a tiny print shop. Slice it, squish it, save it from spaghetti.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101213">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Perfect Squish">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the print workshop"></canvas>
+<div id="ui">
+  <header id="top" hidden>
+    <div class="purse"><b id="cash">$0</b><span id="stars"></span></div>
+    <div class="tools"><button id="bInstall" class="quiet" data-a="install" hidden>Install</button><button class="quiet" id="bMenu" data-a="settings" aria-label="Settings">Settings</button></div>
+  </header>
+  <div id="marks"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <section id="live" aria-label="Stream chat" hidden></section>
+  <section id="squish" hidden></section>
+  <section id="hud" hidden></section>
+  <section id="panel" hidden></section>
+  <div id="ach" role="status" hidden></div>
+  <div id="modal" hidden></div>
+</div>
+<div id="boot"><div><h1>Perfect Squish</h1><p id="bootMsg">Heating up</p><div class="bar"><i id="bootBar"></i></div></div></div>
+<noscript>This game needs JavaScript and WebGL 2.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

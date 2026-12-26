@@ -1,0 +1,47 @@
+// Light meshes for finished prints (shelf, order thumbnails): surface nets over the SDF.
+import * as THREE from 'three';
+import { MODELS, gradient } from './models.js';
+import { material, hookNormalMatrix } from './core.js';
+
+const cache = {}, min = Math.min;
+export function sdfGeometry(key, h = 0.9) {
+  const id = key + h; if (cache[id]) return cache[id];
+  const { f, b } = MODELS[key], x0 = b[0] - 2 * h, y0 = b[2] - 2 * h, z0 = -1.5 * h;
+  const nx = Math.ceil((b[1] - b[0]) / h) + 5, ny = Math.ceil((b[3] - b[2]) / h) + 5, nz = Math.ceil(b[4] / h) + 4;
+  const F = new Float32Array(nx * ny * nz), id3 = (i, j, k) => (k * ny + j) * nx + i;
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[id3(i, j, k)] = f(x0 + i * h, y0 + j * h, z0 + k * h);
+  const vi = new Int32Array(F.length).fill(-1), P = [], N = [], I = [];
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let m = 0; const v = []; for (let c = 0; c < 8; c++) { const q = F[id3(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]; v.push(q); if (q < 0) m |= 1 << c; }
+    if (m === 0 || m === 255) continue; let sx = 0, sy = 0, sz = 0, n = 0;
+    for (let a = 0; a < 8; a++) for (const d of [1, 2, 4]) { if (a & d) continue; const e = a | d; if ((v[a] < 0) === (v[e] < 0)) continue; const t = v[a] / (v[a] - v[e]); sx += (a & 1) + (d === 1 ? t : 0); sy += (a >> 1 & 1) + (d === 2 ? t : 0); sz += (a >> 2) + (d === 4 ? t : 0); n++; }
+    let x = x0 + (i + sx / n) * h, y = y0 + (j + sy / n) * h, z = z0 + (k + sz / n) * h; const g = gradient(f, x, y, z, h * .4), d = Math.max(-h * .5, Math.min(h * .5, f(x, y, z))); x -= g[0] * d; y -= g[1] * d; z -= g[2] * d;
+    vi[id3(i, j, k)] = P.length / 3; P.push(x, z, -y); N.push(g[0], g[2], -g[1]);
+  }
+  const quad = (a, b, c, d, s) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (s) I.push(a, b, c, a, c, d); else I.push(a, c, b, a, d, c); };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const s = F[id3(i, j, k)] < 0;
+    if (s !== F[id3(i + 1, j, k)] < 0) quad(vi[id3(i, j - 1, k - 1)], vi[id3(i, j, k - 1)], vi[id3(i, j, k)], vi[id3(i, j - 1, k)], s);
+    if (s !== F[id3(i, j + 1, k)] < 0) quad(vi[id3(i - 1, j, k - 1)], vi[id3(i - 1, j, k)], vi[id3(i, j, k)], vi[id3(i, j, k - 1)], s);
+    if (s !== F[id3(i, j, k + 1)] < 0) quad(vi[id3(i - 1, j - 1, k)], vi[id3(i, j - 1, k)], vi[id3(i, j, k)], vi[id3(i - 1, j, k)], s);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
+  g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(P.length / 3).fill(.8), 1)); return cache[id] = g;
+}
+export function finishedPrint(key, fil, h) {
+  const multi = Array.isArray(fil) && MODELS[key].col ? fil : null; if (Array.isArray(fil)) fil = fil[0]; let g = sdfGeometry(key, MODELS[key].thin ? .6 : multi ? min(h, .7) : h);
+  if (multi) { g = g.clone(); const p = g.attributes.position, c = new Float32Array(p.count * 3), n = g.attributes.normal, k = multi.map(f => new THREE.Color(f.color)); for (let i = 0; i < p.count; i++) { const q = k[MODELS[key].col(p.getX(i) - n.getX(i) * .1, -p.getZ(i) + n.getZ(i) * .1, p.getY(i) - n.getY(i) * .1)] || k[0]; c[i * 3] = q.r; c[i * 3 + 1] = q.g; c[i * 3 + 2] = q.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  const m = new THREE.Mesh(g, material({ color: multi ? '#ffffff' : fil.color, vertexColors: !!multi, roughness: fil.rough ?? .5, metalness: fil.metal || 0, layers: .2 })); m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); return m;
+}
+export function dropGeometry(key) { for (const k in cache) if (k.startsWith(key + '0') || k.startsWith(key + '1')) { cache[k].dispose(); delete cache[k]; } }
+// small rendered portraits for the order cards
+const thumbs = {};
+export function thumb(stage, key, fil) {
+  const id = key + [].concat(fil).map(f => f.id).join(); if (thumbs[id]) return thumbs[id];
+  const r = stage.r, W = 280, rt = new THREE.WebGLRenderTarget(W, W, { samples: 4, colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); s.environment = stage.env.texture; s.environmentIntensity = .95;
+  const m = finishedPrint(key, fil, 1.0); s.add(m); const b = MODELS[key].b, c = new THREE.Vector3((b[0] + b[1]) / 2, b[4] / 2, 0), R = Math.hypot(b[1] - b[0], b[3] - b[2], b[4]) / 2;
+  const l = new THREE.DirectionalLight(0xfff0dc, 2.6); l.position.set(-1.2, 2, 1.6); s.add(l); const cam = new THREE.PerspectiveCamera(24, 1, 1, 2000); cam.position.set(key === 'hook' ? .35 : -.62, key === 'hook' ? 1.3 : .52, 1).normalize().multiplyScalar(R / Math.sin(.21) * .94).add(c); cam.lookAt(c);
+  const sm = r.shadowMap.autoUpdate, en = r.shadowMap.enabled; r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(s, cam); const px = new Uint8Array(W * W * 4); r.readRenderTargetPixels(rt, 0, 0, W, W, px); r.setRenderTarget(null); r.shadowMap.enabled = en; r.shadowMap.autoUpdate = sm;
+  const cv = document.createElement('canvas'); cv.width = cv.height = W; const x = cv.getContext('2d'), im = x.createImageData(W, W); for (let y = 0; y < W; y++) for (let i = 0; i < W; i++) { const a = ((W - 1 - y) * W + i) * 4, d = (y * W + i) * 4; const al = px[a + 3] / 255 || 1; for (let c = 0; c < 3; c++) im.data[d + c] = Math.min(255, px[a + c] / al); im.data[d + 3] = px[a + 3]; } x.putImageData(im, 0, 0);
+  rt.dispose(); m.material.dispose(); return thumbs[id] = cv.toDataURL('image/png');
+}
