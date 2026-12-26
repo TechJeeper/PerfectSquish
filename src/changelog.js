@@ -1,6 +1,11 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.8', name: 'Pocket size', date: '26 December 2026', added: [
+    'On phones and tablets, a note on the title screen shows how to install the game like an app. Dismiss it once and it stays gone',
+  ], fixed: [
+    'The Install button no longer goes missing when the browser offers it while the game is loading',
+  ] },
   { v: '0.7.1', name: 'Coffee break', date: '26 December 2026', fixed: [
     'The support link on the title screen and in Settings is now Buy me a coffee',
   ] },

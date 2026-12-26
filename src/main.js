@@ -15,6 +15,7 @@ import { Orders } from './orders.js';
 import { Faults } from './faults.js';
 import { CoolMakes } from './coolmakes.js';
 import { Rolls, ROLL, START } from './rolls.js';
+import { Install } from './install.js';
 import { VERSION } from './changelog.js';
 import { PIN_UP, PIN_DOWN } from './printer.js';
 
@@ -103,7 +104,7 @@ class Game {
   }
   pwa() {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => { });
-    addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.inst = e; $('bInstall').hidden = false; }); addEventListener('appinstalled', () => { $('bInstall').hidden = true; this.toast('Installed. It works offline now.'); });
+    this.installs();
   }
   resize() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.st.resize(w, h); this.layout(); this.photoN = 0; }
   layout() { // tell the camera how much of the view the panels cover
@@ -128,9 +129,9 @@ class Game {
   menu(first) {
     this.state = 'menu'; this.job = null; this.hideAll(); this.mount(this.demo, this.fil('orange'), {}); this.pt = this.demo.time * .52; this.speed = 1; this.tl = 0; this.temp = { n: 215, b: 60, tn: 215, tb: 60 };
     this.fm.deposit(0, this.S); this.pr.sheet.position.set(0, 0, 0); this.pr.sheet.rotation.set(0, 0, 0); this.pr.sheetU.uBend.value = 0; this.rig.min = 90; this.pr.door(false); this.rig.amax = this.pr.o ? 1.2 : 1.35; this.rig.go(this.pr.views().menu, first);
-    const e = document.createElement('div'); e.id = 'title'; e.innerHTML = `<h1>Perfect Squish</h1><p>${this.save.name && this.save.n ? `Welcome back, ${this.nm()}. ` : ''}From a $20 bench to guest of honour at Spoolstock. Slice it, squish it, save it from spaghetti.</p><div><button class="go" data-a="open">${this.save.n ? 'Back to work' : 'Open the shop'}</button><button class="quiet" data-a="settings">Settings</button></div>${this.credits()}`; $('ui').append(e);
+    const e = document.createElement('div'); e.id = 'title'; e.innerHTML = `<h1>Perfect Squish</h1><p>${this.save.name && this.save.n ? `Welcome back, ${this.nm()}. ` : ''}From a $20 bench to guest of honour at Spoolstock. Slice it, squish it, save it from spaghetti.</p><div><button class="go" data-a="open">${this.save.n ? 'Back to work' : 'Open the shop'}</button><button class="quiet" data-a="settings">Settings</button></div>${this.credits()}`; $('ui').append(e); if (this.booted) this.appTip();
   }
-  hideAll() { $('title')?.remove(); for (const i of ['panel', 'hud', 'squish']) $(i).hidden = true; $('toast').classList.remove('on'); $('marks').innerHTML = ''; this.mark = null; $('top').hidden = this.state === 'menu'; this.purse(); this.cv.classList.remove('tool'); this.rig && this.layout(); }
+  hideAll() { $('title')?.remove(); $('app').hidden = true; for (const i of ['panel', 'hud', 'squish']) $(i).hidden = true; $('toast').classList.remove('on'); $('marks').innerHTML = ''; this.mark = null; $('top').hidden = this.state === 'menu'; this.purse(); this.cv.classList.remove('tool'); this.rig && this.layout(); }
   purse() { $('cash').textContent = '$' + this.save.money; const s = this.save.stars; $('stars').textContent = s.length ? `${(s.reduce((a, b) => a + b, 0) / s.length).toFixed(1)} stars, ${this.save.rep} reputation` : `${this.save.rep} reputation`; }
   panel(html, foot = '', cls = '') { const p = $('panel'); p.className = cls; p.innerHTML = `<div class="body">${html}</div>${foot ? `<div class="foot">${foot}</div>` : ''}`; p.hidden = false; this.layout(); }
   toast(m, t = 3.4) { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => e.classList.remove('on'), t * 1000); }
@@ -362,7 +363,7 @@ class Game {
       case 'pause': this.pause(); break; case 'stop': this.stop(); break; case 'restart': if (!this.ownRoll()) this.save.money = max(0, this.save.money - 1); this.restart(); break; case 'abort': $('modal').hidden = true; this.pz = null; this.dry = 0; this.store(); this.clearPart(); this.board(); break; case 'retry': this.clearPart(); this.take(this.job); break; case 'flex': this.autoF = .001; break; case 'ship': this.ship(); break;
       case 'settings': this.settings(); break; case 'close': $('modal').hidden = true; break; case 'mute': this.snd.mute(this.snd.on); this.save.mute = !this.snd.on; this.store(); this.settings(); break; case 'tier': this.save.tier = v; this.store(); location.reload(); break; case 'title': $('modal').hidden = true; this.dropDraft(); this.pv?.dispose(); this.pv = null; this.gen = null; this.endCloth(); this.fault = null; this.menu(); break;
       case 'wipe': this.modal('<h2>Reset the shop?</h2><p>Money, upgrades and your shelf will be cleared.</p><div class="tog"><button data-a="close">Keep it</button><button class="stop" data-a="wipe2">Reset</button></div>'); break; case 'wipe2': try { localStorage.removeItem(KEY); } catch { } location.reload(); break;
-      case 'install': this.inst?.prompt(); break;
+      case 'install': this.install(); break; case 'apptipno': this.appTipNo(); break;
     }
   }
   showEst() { const R = this.SR; if (!R) return; this.swInfo(); $('eT').textContent = mins(R.time); $('eG').textContent = R.grams.toFixed(1) + ' g'; $('eL').textContent = R.layers.length; const s = $('s_layer'); s.max = R.layers.length; s.value = this.pl; $('v_layer').textContent = this.pl; $('bPrint').disabled = false; this.checks(); }
@@ -460,6 +461,6 @@ class Game {
     if (raw < 200) this.ft = lerp(this.ft, raw, .04); if ((this.adT = (this.adT || 0) + dt) > 2.5 && this.photoN === 0) { this.adT = 0; const z = this.st; if (this.ft > 24 && z.scale > .55) { z.scale = max(.55, z.scale * .86); this.rescale = 1; } else if (this.ft < 14.5 && z.scale < 1 && !this.upd) { z.scale = min(1, z.scale * 1.07); this.upd = this.ups = (this.ups || 0) + 1; setTimeout(() => { this.upd = 0; }, 12000 * this.ups); this.rescale = 1; } }
   }
 }
-Object.assign(Game.prototype, Community, Studio, Build, Share, Orders, Faults, CoolMakes, Rolls); watch(Game.prototype);
+Object.assign(Game.prototype, Community, Studio, Build, Share, Orders, Faults, CoolMakes, Rolls, Install); watch(Game.prototype);
 const G = window.__game = new Game();
 G.boot().catch(e => { console.error(e); const m = document.getElementById('bootMsg'); if (m) m.textContent = /webgl|context/i.test(e.message) ? 'This browser could not start WebGL 2. Try updating it, or turn on hardware acceleration.' : 'Something went wrong while loading. Reload to try again.'; });

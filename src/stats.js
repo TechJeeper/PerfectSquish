@@ -15,7 +15,7 @@ export function watch(P) {
     if (a === 'open') count('play-open-shop'); else if (a === 'take') count('order-' + kind(this.job)); else if (a === 'retry' || a === 'redo') count('print-try-again');
     else if (a === 'print' && this.state !== 'slice') { count('print-start-' + kind(this.job)); count('printer-' + this.mc.id); if (this.cfg.infill) count('infill-' + this.cfg.pat); if (this.R?.copies > 1) count('copies-' + this.R.copies); if (this.glue) count('adhesive-' + this.cfg.glue); }
     else if (a === 'shnet') count('share-' + NET[+v]); else if (['shnat', 'shcopy', 'shsave', 'shclip', 'shlink'].includes(a)) count('share-' + { shnat: 'phone-menu', shcopy: 'copy-picture', shsave: 'save-picture', shclip: 'clip', shlink: 'copy-link' }[a]);
-    else if (a === 'buyG' && this.save.glue?.[v]) count('buy-adhesive-' + v); else if (a === 'pause') count(this.pz ? 'print-pause' : 'print-resume'); else if (a === 'install') count('app-install-prompt'); else if (a === 'reply') count('chat-help-answer');
+    else if (a === 'buyG' && this.save.glue?.[v]) count('buy-adhesive-' + v); else if (a === 'pause') count(this.pz ? 'print-pause' : 'print-resume'); else if (a === 'install') count('app-install-prompt'); else if (a === 'apptipno') count('app-tip-dismissed'); else if (a === 'reply') count('chat-help-answer');
   });
   after('ship', function () { const t = this.lastG?.tot || 0; count('print-shipped'); count(`score-${t >= 92 ? 5 : t >= 80 ? 4 : t >= 66 ? 3 : t >= 50 ? 2 : 1}-stars`); });
   after('failed', () => count('print-spaghetti'));
