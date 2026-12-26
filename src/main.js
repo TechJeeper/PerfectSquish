@@ -55,7 +55,7 @@ class Game {
   nm(alt = '') { return esc(this.save.name || alt); }
   askName(first) { this.nmF = first; this.modal(`<h2>${first ? 'What should people call you?' : 'Your name'}</h2><p>Customers, chat and the people at the fests will use it. It stays on this device.</p><label class="row txt"><span>Name</span><input id="nmI" maxlength="16" autocomplete="off" spellcheck="false" value="${this.nm()}" placeholder="First name or nickname"></label><div class="foot" style="padding:0;border:0"><button data-a="nmskip">${first ? 'Skip' : 'Cancel'}</button><button class="go" data-a="nmok">${first ? 'Open the shop' : 'Save'}</button></div>`); const e = $('nmI'); if (matchMedia('(hover:hover)').matches) e.focus(); e.addEventListener('keydown', k => { if (k.key === 'Enter') this.act('nmok'); }); }
   nameDone(ok) { if (ok) this.save.name = $('nmI').value.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); const first = this.nmF; this.save.met = 1; this.store(); $('modal').hidden = true; if (first && this.state === 'menu') { this.board(); if (this.save.name) this.toast(`Welcome, ${this.save.name}. The bench is yours.`); } else if (!first) this.settings(); }
-  credits() { const a = (l, t) => `<a href="${l}" target="_blank" rel="noopener">${t}</a>`; return `<div class="credits">${a('https://techjeeper.com', 'Designed by TechJeeper')}${a('https://techjeeper.com/#projects', 'Support projects')}${a(ISSUES_URL, 'Report issues')}<button type="button" data-log>Version ${VERSION}</button></div>`; }
+  credits() { const a = (l, t) => `<a href="${l}" target="_blank" rel="noopener">${t}</a>`; return `<div class="credits"><a href="about/" target="_blank" rel="noopener">About the game</a>${a('https://techjeeper.com', 'Designed by TechJeeper')}${a('https://techjeeper.com/#projects', 'Support projects')}${a(ISSUES_URL, 'Report issues')}<button type="button" data-log>Version ${VERSION}</button></div>`; }
   async refit(msg, tab) { // rebuild the machine on the bench, then bake its light again
     this.modal(`<h2>${msg}</h2><p>One moment.</p>`); this.busy = true; await new Promise(r => setTimeout(r, 60)); this.clearPart(); this.pr = this.st.swapPrinter(this.machineOpt()); this.pr.dirty(0); this.loadSpools(); this.busy = false; this.last = 0; $('modal').hidden = true; this.board(tab);
   }
@@ -185,7 +185,7 @@ class Game {
   }
   heat() {
     this.endCloth(); const gl = this.glue; if (gl && !this.glued) { this.glued = 1; this.save.glue[gl.id]--; this.store(); this.pr.film(this.R.bounds, gl.film); } this.state = 'heat'; this.hideAll(); this.pp = this.pr.poses().heat; this.pr.door(this.fsel.mat !== 'ASA'); this.rig.go(this.pr.views().heat);
-    this.toast((this.clean > .85 ? 'Spotless. ' : '') + (gl ? `${gl.name} on, ${this.save.glue[gl.id] || 'no'} print${this.save.glue[gl.id] === 1 ? '' : 's'} left.` : 'Heating up.')); this.hud();
+    this.toast((this.clean > .95 ? 'Spotless. ' : '') + (gl ? `${gl.name} on, ${this.save.glue[gl.id] || 'no'} print${this.save.glue[gl.id] === 1 ? '' : 's'} left.` : 'Heating up.')); this.hud();
   }
   endCloth() { if (this.clothHome) { this.cloth.position.copy(this.clothHome.p); this.cloth.rotation.y = this.clothHome.r; this.cloth.scale.setScalar(1); this.clothHome = null; } this.snd.rub(0); this.cv.classList.remove('tool'); }
   get glue() { const g = GLUES.find(q => q.id === this.cfg?.glue); return g && (this.glued || this.save.glue?.[g.id] > 0) ? g : null; }
@@ -354,7 +354,7 @@ class Game {
   toolAt(x, y, tx, dy, down) {
     if (this.state === 'pop') { if (!down) this.flexTo(this.bendG + (x - this.flx) / clamp(this.w * .13, 52, 150)); this.flx = x; return; } if (this.state === 'inspect') { this.hotAir(x, y); return; }
     this.v2.set(x / this.w * 2 - 1, 1 - y / this.h * 2); this.ray.setFromCamera(this.v2, this.st.cam); const o = this.ray.ray, k = (this.pr.surf() - o.origin.y) / o.direction.y; if (k < 0) return; const px = o.origin.x + o.direction.x * k, pz = o.origin.z + o.direction.z * k - this.pr.plateZ(); if (abs(px) > 150 || abs(pz) > 145) return; const cl = this.cloth, q = this.wp || { x: px, z: pz }; const d = hypot(px - q.x, pz - q.z); this.pr.wipe(px, pz, q.x, q.z); this.wp = { x: px, z: pz }; cl.position.set(px, this.pr.surf() - 1.5, pz + this.pr.plateZ()); cl.scale.set(.62, .8, .62); cl.rotation.y += (px - q.x) * .004; this.snd.rub(d * .012);
-    if (this.pr.dirt0) { this.clean = clamp(1 - this.pr.dirtLeft() / this.pr.dirt0); $('wB').style.width = min(1, this.clean / .95) * 100 + '%'; if (this.clean > .95) this.heat(); }
+    if (this.pr.dirt0) { this.clean = clamp(1 - this.pr.dirtLeft() / this.pr.dirt0); $('wB').style.width = min(1, this.clean / .95) * 100 + '%'; if (this.clean > .95) { this.pr.fadeDirt(1); this.clean = 1; this.heat(); } else if (this.clean > .75) this.pr.fadeDirt(.05); }
   }
 
   // ---- frame ------------------------------------------------------------------------

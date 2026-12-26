@@ -228,14 +228,15 @@ export class Printer {
     const c = this.smC.getContext('2d', { willReadFrequently: true }), w = 512, h = 476; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, w, h); let s = 11 + n * 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < n; i++) { const x = 130 + r() * 250, y = 110 + r() * 240, a = r() * 6; for (let f = 0; f < 3; f++) { const px = x + cos(a) * f * 34, py = y + sin(a) * f * 34 + r() * 14; c.save(); c.translate(px, py); c.rotate(a + r()); c.scale(1, 1.38); const g = c.createRadialGradient(0, 0, 3, 0, 0, 16); g.addColorStop(0, 'rgba(190,190,190,.75)'); g.addColorStop(1, 'rgba(120,120,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill(); c.lineWidth = .9; for (let q = 1; q < 14; q += 2.0) { c.strokeStyle = `rgba(255,255,255,${.85 - q * .03})`; c.beginPath(); c.ellipse(r() * .6, r() * .6 + q * .12, q, q * .9, 0, r() * .8, 5 + r() * 1.2); c.stroke(); } c.restore(); } }
-    for (let i = 0; i < 3; i++) { c.strokeStyle = 'rgba(140,140,140,.22)'; c.lineWidth = 22 + r() * 20; c.lineCap = 'round'; c.beginPath(); c.moveTo(100 + r() * 300, 80 + r() * 300); c.quadraticCurveTo(r() * 500, r() * 460, 100 + r() * 300, 80 + r() * 300); c.stroke(); }
+    if (n) for (let i = 0; i < 3; i++) { c.strokeStyle = 'rgba(140,140,140,.22)'; c.lineWidth = 22 + r() * 20; c.lineCap = 'round'; c.beginPath(); c.moveTo(100 + r() * 300, 80 + r() * 300); c.quadraticCurveTo(r() * 500, r() * 460, 100 + r() * 300, 80 + r() * 300); c.stroke(); }
     c.globalCompositeOperation = 'source-over'; this.smudge.needsUpdate = true; this.dirt0 = this.dirtLeft();
   }
   film(b, a) { // a coat of adhesive under the part, b = part bounds in mm
     const c = this.smC.getContext('2d'), u = v => (v / 250 + .5) * 512, w = v => (v / 232 + .5) * 476, x0 = u(b[0] - 9), x1 = u(b[1] + 9), y0 = w(-b[3] - 9), y1 = w(-b[2] + 9); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineWidth = 15; let k = 0;
     for (let y = y0 + 6; y < y1; y += 12, k++) { c.strokeStyle = `rgba(235,235,235,${a * (.8 + .4 * ((k * 7) % 5) / 5)})`; c.beginPath(); c.moveTo(x0 + (k * 5) % 9, y); c.lineTo(x1 - (k * 11) % 10, y + (k % 2 ? 3 : -3)); c.stroke(); } c.restore(); this.smudge.needsUpdate = true;
   }
-  dirtLeft() { const d = this.smC.getContext('2d').getImageData(80, 80, 350, 316).data; let s = 0; for (let i = 0; i < d.length; i += 16) s += max(0, d[i] - 10); return s; }
+  fadeDirt(a) { const c = this.smC.getContext('2d'); c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(0, 0, 512, 476); this.smudge.needsUpdate = true; } // 1 = spotless
+  dirtLeft() { const d = this.smC.getContext('2d').getImageData(0, 0, 512, 476).data; let s = 0; for (let i = 0; i < d.length; i += 20) s += max(0, d[i] - 10); return s; }
   wipe(x, z, px, pz) { const c = this.smC.getContext('2d'); const u = v => (v / 250 + .5) * 512, w = v => (v / 232 + .5) * 476; c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 78; c.lineCap = 'round'; c.beginPath(); c.moveTo(u(px), w(pz)); c.lineTo(u(x) + .1, w(z)); c.stroke(); this.smudge.needsUpdate = true; }
   makeGantry() {
     const k = new Kit(), g = this.gantry; // origin: nozzle tip height, rods at +38 / +84

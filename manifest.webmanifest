@@ -1,19 +1,69 @@
 {
   "name": "Perfect Squish",
   "short_name": "Perfect Squish",
-  "description": "Run a tiny print shop. Slice it, squish it, save it from spaghetti.",
+  "description": "Run a tiny 3D print shop. Slice it, squish it, save it from spaghetti. A free 3D printing game that plays in your browser.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#101213",
   "theme_color": "#101213",
-  "categories": ["games", "simulation"],
+  "categories": [
+    "games",
+    "simulation"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "en",
+  "screenshots": [
+    {
+      "src": "about/wide.jpg",
+      "sizes": "1600x900",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "A print going wrong on the Kestrel i3"
+    },
+    {
+      "src": "about/first.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Tuning the first layer"
+    },
+    {
+      "src": "about/infill.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Checking the infill"
+    },
+    {
+      "src": "about/printer.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "The printer you build yourself"
+    }
   ]
 }

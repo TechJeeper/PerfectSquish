@@ -1,6 +1,12 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.2', name: 'About page', date: '26 December 2026', added: [
+    'An About page with pictures and answers to common questions, linked from the title screen',
+    'A new picture and description when you share the game’s link',
+  ], fixed: [
+    'Wiping the plate all the way now leaves no marks behind',
+  ] },
   { v: '0.1', name: 'Initial Release', date: '26 December 2026', added: [
     'A whole print shop: orders, a real slicer, first layers tuned by hand, faults to fix, and prints to pop off the plate',
     'Five printers, from a squeaky bed slinger to a tool changer, and the Magpie you build yourself',
