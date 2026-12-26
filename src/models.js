@@ -251,8 +251,79 @@ function fisher(x, y, z) {
   d = smin(d, max(q * 0.9, z - 9.2), 1.0); void r;
   return max(d, -z);
 }
+// ---- rope dragon -------------------------------------------------------------
+// Print in place: a head and thirteen lengths of coiled rope, each holding the next by a round tongue in a closed socket.
+const ROPE = (() => {
+  const P = 7.5, D2 = PI / 180, turn = [6, 12, 8, 8, 20, 26, 26, 12, 9, 20, 28, 32, 34], R = [7.0, 7.5, 7.8, 7.8, 7.7, 7.5, 7.3, 7.0, 6.5, 5.9, 5.3, 4.7, 4.2];
+  let a = 205 * D2, x = -7.5, y = -24; const S = [{ x, y, a, R: 8 }]; // the head comes first, facing against the walk
+  for (let i = 0; i < 13; i++) { const st = i ? P : 10; a += turn[i] * D2 / 2; x -= st * cos(a); y -= st * sin(a); a += turn[i] * D2 / 2; S.push({ x, y, a, R: R[i] }); }
+  for (let i = 0; i < S.length; i++) { const s = S[i], n = S[i + 1]; s.c = cos(s.a); s.s = sin(s.a); if (n) { const w = i ? .5 : .62, m = (s.a + n.a) / 2, px = s.x + (n.x - s.x) * w, py = s.y + (n.y - s.y) * w; s.B = { x: px, y: py, c: cos(m), s: sin(m) }; n.F = s.B; } }
+  return S;
+})();
+const cone = (x, y, z, bx, by, bz, nx, ny, nz, r, h) => { x -= bx; y -= by; z -= bz; const t = x * nx + y * ny + z * nz, q = sqrt(max(0, x * x + y * y + z * z - t * t)); return max((q - r * (1 - t / h) - .22) * .92, -t, t - h); };
+const cap3 = (x, y, z, a, b, c, d, e, f, r0, r1) => { const vx = d - a, vy = e - b, vz = f - c, wx = x - a, wy = y - b, wz = z - c, t = clamp((wx * vx + wy * vy + wz * vz) / (vx * vx + vy * vy + vz * vz), 0, 1); return sqrt((wx - vx * t) ** 2 + (wy - vy * t) ** 2 + (wz - vz * t) ** 2) - r0 - (r1 - r0) * t; };
+// one turn of laid rope: v runs across it (0..1), w along it
+const lay = (v, w) => { const c = 2 * v - 1, q = abs(sin(w + c * 1.15)); return 1.25 * (1 - sqrt(max(0, 1 - c * c * .97))) + .42 * (1 - sqrt(q)); };
+function rope(x, y, z) { // [rope, pale parts, eyes]
+  let body = 1e9, pale = 1e9, eye = 1e9;
+  for (let i = 0; i < ROPE.length; i++) {
+    const S = ROPE[i], dx = x - S.x, dy = y - S.y, far = hypot(dx, dy) - (i ? i === 13 ? 18.5 : i === 3 || i === 8 ? 16.5 : S.R + 3.5 : 19.5); if (far > 3.5) { body = min(body, far); continue; } // a safe lower bound is enough out here
+    const u = dx * S.c + dy * S.s, v = -dx * S.s + dy * S.c, av = abs(v), R = S.R; let d, p = 1e9;
+    const db = S.B ? (x - S.B.x) * S.B.c + (y - S.B.y) * S.B.s - .3 : u + P2, df = S.F ? -((x - S.F.x) * S.F.c + (y - S.F.y) * S.F.s) - .3 : 1e9;
+    if (!i) {
+      d = smin(ell(u, v, z - 5.0, 8.6, 8.2, 7.9), ell(u - 9.6, v, z - 3.1, 8.2, 5.4, 5.5), 3.2);
+      const f = clamp((7 - u) / 4, 0, 1), w = (u + 9) / 3.4; if (f > 0 && d < 3) d += f * .8 * lay(w - floor(w), atan2(z - 4, v) * 6.5);
+      d = max(d, -max(abs(z - 3.3 - .012 * (u - 9) ** 2) - .32, 7 - u, -.6 - d), -(hypot(u - 16.2, av - 1.9, z - 6.4) - .8), -db);
+      d = min(d, sqrt((u - 4.6) ** 2 + (av - 6.1) ** 2 + (z - 9.0) ** 2) < 3 ? smin(d, sqrt((u - 4.4) ** 2 + (av - 5.7) ** 2 + (z - 9.2) ** 2) - 2.2, .8) : d);
+      eye = min(eye, sqrt((u - 5.1) ** 2 + (av - 6.6) ** 2 + (z - 9.1) ** 2) - 1.75);
+      p = min(cone(u, av, z, -2.6, 4.0, 10.2, -.35, .22, .91, 2.3, 7.5), cone(u, v, z, 1.8, 0, 12, -.25, 0, .97, 1.9, 5), cone(u, av, z, -3.0, 5.3, 6.6, -.36, .52, .78, 1.9, 7)); p = max(p, -db);
+    } else {
+      const zz = max(0, z - 3.4), q = zz > 0 ? hypot(v, zz) : av, top = 3.4 + R * PI / 2, arc = zz > 0 ? 3.4 + atan2(zz, av) * R : z, w = v > 0 ? arc : 2 * top - arc, L = max(.5, df + (i === 13 ? u + 3.6 : db)), k = clamp((i === 13 ? u + 3.6 : db) / L, 0, .9999) * 2;
+      d = max((q - R + lay(k - floor(k), w * 1.25)) * .8, -df, i === 13 ? -(u + 3.6) : -db);
+      p = cone(u, v, z, -.2, 0, 2.6 + R, -.2, 0, .98, .9 + R * .21, 2.4 + R * .36);
+      if (i === 3 || i === 8) {
+        const o = R - 1.5; const leg = min(cap3(u, av, z, 0, o, 2.3, .8, R + 3.6, 2.4, 2.7, 2.4) + .3 * abs(sin(av * 1.9 + z)), cap3(u, av, z, .8, R + 3.6, 2.4, 4.4, R + 5.4, 1.5, 2.4, 2.1)); d = min(d, av < R + 2.4 ? max(leg, -df, -db) : leg);
+        for (const t of [-2, 0, 2]) p = min(p, cap3(u, av, z, 5.6, R + 5.4 + t, 1.1, 7 - abs(t) * .3, R + 5.4 + t * 1.25, .9, 1.15, .75));
+      }
+      if (i === 13) { d = min(d, sqrt((u + 5.6) ** 2 + v * v + (z - 3.4) ** 2) - 4.1 + .35 * abs(sin((u - v) * 1.5 + z))); for (const t of [-2, -1, 0, 1, 2]) p = min(p, cap3(u, v, z, -8.6, t * .9, 1.3, -16.5 + abs(t), t * 2.6, 1.0, 1.35, 1.1)); }
+    }
+    if (S.B) { const t = (x - S.B.x) * S.B.c + (y - S.B.y) * S.B.s, e = -(x - S.B.x) * S.B.s + (y - S.B.y) * S.B.c, c2 = min(hypot(t - 2.8, e) - 2.3, box2(t - 1.2, e, 1.8, 1.5)); d = max(d, -(c2 + max(0, z - 3.9) * .85) * .8); }
+    if (S.F) { const t = (x - S.F.x) * S.F.c + (y - S.F.y) * S.F.s, e = -(x - S.F.x) * S.F.s + (y - S.F.y) * S.F.c; d = min(d, max(min(hypot(t - 2.8, e) - 1.75, box2(t - .6, e, 2.4, .95)), z - 3.3)); }
+    body = min(body, d); pale = min(pale, p);
+  }
+  return [body, pale, eye];
+}
+const P2 = 9;
+const dragon = (x, y, z) => { const r = rope(x, y, z); return max(min(r[0], r[1], r[2]), -z); };
+
+// ---- modular drawers -----------------------------------------------------------
+// Stands on its back, so the case and all three drawers are plain upright walls and come out already assembled.
+const POD = { W: 26, H: 22, D: 26, bay: [[0, 11.5, 23.5, 8], [-12.5, -9.5, 11, 10], [12.5, -9.5, 11, 10]] };
+const podIcon = [ // what lives in each drawer: a wrench, a nut, a screw
+  (x, y) => min(max(hypot(x + 17, y) - 4.2, -box2(x + 20, y, 3.4, 1.5)), box2(x + 9.5, y, 5, 1.25), max(abs(hypot(x + 2.2, y) - 2.9) - 1.1, -9)),
+  (x, y) => { const a = atan2(y, x + 5.6), s = PI / 3, r = hypot(x + 5.6, y); return max(r * cos(a - s * round(a / s)) - 4.2, 2.1 - r); },
+  (x, y) => min(box2(x + 5.6, y - 4, 3.2, 1.2), box2(x + 5.6, y + 1.2, 1.25, 4.6), box2(x + 5.6, y - .4, 2.3, .55), box2(x + 5.6, y + 2, 2.3, .55), box2(x + 5.6, y + 4.4, 2.0, .55)),
+];
+function pod(x, y, z) { // [case and drawer bodies, faces, icons, which drawer]
+  const { W, H, D, bay } = POD, cut = (abs(x) + abs(y) - W - H + 3.4) * .707; // two clipped corners
+  let c2 = box2(x, y, W, H, .6); if (x * y < 0) c2 = max(c2, cut);
+  const rib = max(abs(abs(y) - 10) - 2.2 + (abs(x) - W) * .6, abs(x) - W - 1.4, W - 1 - abs(x)); c2 = min(c2, rib, max(abs(abs(x) - 17) - 4.4, abs(y + H + .9) - 1.1)); // side rails, two feet
+  let hole = 1e9, body = 1e9, face = 1e9, ico = 1e9, n = 0;
+  for (let i = 0; i < 3; i++) {
+    const [cx, cy, hx, hy] = bay[i], lx = x - cx, ly = y - cy; hole = min(hole, box2(lx, ly, hx + .5, hy + .5, .5)); const o = box2(lx, ly, hx, hy, .4); if (o > 6) { body = min(body, o); continue; }
+    const well = max(abs(lx) - hx + 1.5, -hy + 1.5 - ly, 2 - z, (z - (D - 4.5) + (hy - ly) * .9) * .74); body = min(body, max(o, -well, z - D + 1.6));
+    // the face: flat label on the left, a folded wedge to pull on the right, split along a slant
+    const sl = (lx - (i ? 1.5 : 7) - ly * .55) * .876, up = sl > 0 ? min(sl * .75, 4.6) * clamp(.35 + (ly + hy) / (2 * hy), .35, 1) : 0, f = max(o, D - 1.6 - z, (z - D - up) * .78);
+    if (f < face) { face = f; n = sl > 0 ? i ? 1 : 2 : 4; } ico = min(ico, max(podIcon[i](lx, ly), D - .4 - z, z - D - .9));
+  }
+  body = min(body, max(c2, -hole, z - D + .6));
+  return [body, face, ico, n];
+}
+const drawers = (x, y, z) => { const r = pod(x, y, z); return max(min(r[0], r[1], r[2]), -z); };
 // colour regions return a tool number for a point on or in the model
 const COL = {
+  dragon: (x, y, z) => { const r = rope(x, y, z); return r[2] < .05 && r[2] < r[0] + 1.2 ? 2 : r[1] < .05 && r[0] > -.5 ? 1 : 0; },
+  pod: (x, y, z) => { const r = pod(x, y, z); return r[2] < .1 && z > POD.D - .3 ? 3 : r[1] < .1 && z > POD.D - 1.7 && r[3] < 4 ? r[3] : 0; },
   tug: (x, y, z) => { if (z > 23.5) return z > 32.3 && hypot(x + 2.6, y) < 4.4 ? 1 : 2; if (z > 6.3 && box2(x - 1.5, y, 7.5, 7.3) < 0) return 3; if (z > 6.3 && x < -10.6 && box2(x + 15.5, y, 4.8, 5.2) < 0) return 2; if (hypot(x - 17.5, y) < 2.5 && z > 9) return 2; if (z > sheer(x) - 2.3 && z < sheer(x) + 1 && abs(y) > hullHalf(x > 0 ? x * 26 / (24 + z * .24) : x, z) - 1) return 3; return z < 4.4 ? 0 : 1; },
   toadstool: (x, y, z) => { const r = hypot(x, y), cz = z - 23; if (cz < -1.2 || r < 6.5 && cz < 8 || (sqrt(r * r + (cz * 1.18) ** 2) - 19.5) * 0.86 < -1.5) return 0; for (const [az, el, s] of SPOTS) { const a = x - 19.4 * cos(el) * cos(az), b = y - 19.4 * cos(el) * sin(az), c = cz - 19.4 / 1.18 * sin(el); if (a * a + b * b + c * c < (s + 0.1) ** 2) return 0; } return 1; },
   rocket: (x, y, z) => { const r = hypot(x, y); if (z > 52) return 1; if (abs(z - 45.5) < 0.95) return 2; const zb = z - 9, R = zb < 28 ? 8.4 + 1.5 * sin(clamp(zb / 28, 0, 1) * PI) : 9.2; if (abs(z - 34) < 4.2 && r > 6.4) for (const ph of [0.55, 0.55 + 2 * PI / 3, 0.55 + 4 * PI / 3]) if (hypot(-x * sin(ph) + y * cos(ph), z - 34) < 4.1 && x * cos(ph) + y * sin(ph) > 0) return 2; return r > R + 0.35 || z < 9 ? 1 : 0; },
@@ -268,6 +339,8 @@ export const MODELS = {
   gyroid:   { name: 'Gyroid orb', f: gyroid, b: [-21.5, 21.5, -21.5, 21.5, 39.4], infill: 15, heals: 1, blurb: 'Pure travel moves. Stringing magnet.' },
   toadstool:{ name: 'Toadstool', f: toadstool, col: COL.toadstool, colours: ['white', 'red'], b: [-21, 21, -21, 21, 40.4], infill: 12, supports: true, blurb: 'That cap will not print in mid air.' },
   rocket:   { name: 'Toy rocket', f: rocket, col: COL.rocket, colours: ['white', 'red', 'ocean'], b: [-20, 20, -20, 20, 66.2], infill: 12, blurb: 'Tall, narrow, three small feet.' },
+  dragon:   { name: 'Rope Dragon', f: dragon, col: COL.dragon, colours: ['teal', 'white', 'galaxy'], b: [-28, 29, -35.5, 37, 16.8], infill: 12, blurb: 'Fourteen pieces that must never fuse.' },
+  pod:      { name: 'PODULITH Drawers', f: drawers, col: COL.pod, colours: ['galaxy', 'orange', 'teal', 'white'], b: [-27.7, 27.7, -24.2, 22.3, 30.6], infill: 12, blurb: 'Three drawers, already in their case.' },
   hook:     { name: 'Coat hook', f: hook, b: [-17, 19.5, -25, 25, 16], infill: 40, blurb: 'Someone will hang a wet coat on this.' },
 };
 

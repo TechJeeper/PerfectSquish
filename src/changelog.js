@@ -1,6 +1,11 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.3', name: 'Rope and drawers', date: '26 December 2026', added: [
+    'Rope Dragon by Built_under_Bot, a wiggly dragon that prints in one go',
+    'PODULITH Drawers by Verrari3d, three drawers that print inside their case',
+    'Orders for both, in one colour and in several',
+  ] },
   { v: '0.2', name: 'About page', date: '26 December 2026', added: [
     'An About page with pictures and answers to common questions, linked from the title screen',
     'A new picture and description when you share the game’s link',

@@ -65,7 +65,7 @@ export const Share = {
   shotFrame(asp) { const r = this.rig; if (this.state === 'report') r.g.d = r.c.d = (this.shD ||= r.g.d) * (asp > 1.4 ? .66 : asp > .8 ? .84 : 1.12) / r.fit; },
   share(id) {
     const a = ACH.find(q => q.id === id); this.achDrop(); this.shD = 0; let o; const g = this.lastG, held = this.state === 'report' && g;
-    if (a) o = { id, t: a.t, d: a.id === 'magpie' ? `${a.d}, ${this.save.mag.serial}` : a.d, say: a.say }; else { const m = MODELS[g.model].name; o = { id: 'print', t: m, d: `Printed on a ${this.mc.name}`, score: g.tot, say: `I printed this ${m.toLowerCase()} in Perfect Squish and scored ${g.tot} out of 100.` }; }
+    if (a) o = { id, t: a.t, d: a.id === 'magpie' ? `${a.d}, ${this.save.mag.serial}` : a.d, say: a.say }; else { const m = MODELS[g.model].name; o = { id: 'print', t: m, d: `Printed on a ${this.mc.name}`, score: g.tot, say: `I printed ${/s$/.test(m) ? 'these' : 'this'} ${/^[A-Z]{2}/.test(m) ? m : m.toLowerCase()} in Perfect Squish and scored ${g.tot} out of 100.` }; }
     this.sh = { o, size: innerWidth < innerHeight ? 'square' : 'wide', shots: {}, clip: !!held && !!this.fm && !!window.MediaRecorder && !!HTMLCanvasElement.prototype.captureStream }; this.shareUI(); setTimeout(() => this.shareMake(), 40);
   },
   shareURL() { return SITE + (this.sh.o.id === 'print' ? '' : `a/${this.sh.o.id}/`); },
