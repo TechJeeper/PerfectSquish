@@ -7,6 +7,7 @@ import { canvasTex } from './textures.js';
 
 const { PI, sin, cos, max, min, abs, hypot } = Math;
 export const BED_Y = 88, ROD_Z = -16;
+export const PIN_UP = 4.2, PIN_DOWN = -2.6; // probe tip against the nozzle tip, tucked away and dropped
 export const rbox = (w, h, d, r = 2, s = 3) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
 export const cyl = (r, h, n = 24, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n, h > 60 ? Math.ceil(h / 9) : 1);
 export const tube = (pts, r, seg = 40, rad = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, rad);
@@ -120,8 +121,16 @@ export class Printer {
     }
     if (has('glow')) { const [p, x, y, z, w] = mt.bar, g = G(mt.bar), k = new Kit(); k.add(rbox(w + 14, 9, 12, 2), 'alu', 0, 0, 0); out.push(k.build(M, g)); led(g, w, 2.4, 7, 0, -4.4, 1.5, 3.4); const l = new THREE.PointLight(0xfff0dc, mt.barI || 9000, 700, 2); l.position.set(0, -16, 34); g.add(l); void p; void x; void y; void z; }
     this.pin = null; if (has('pstouch') && this.car && !this.o) { // probe beside the hotend, with a pin that drops to feel the plate
-      const g = new THREE.Group(), k = new Kit(); const back = has('jet'); this.pinX = back ? -21 : 32; g.position.set(this.pinX, 0, back ? -13 : 13); this.car.add(g); k.add(rbox(15, 26, 13, 2), 'white', 0, 25, 0); k.add(rbox(25, 3, 13, 1), 'white', 0, 39, 0); k.add(cyl(4.6, 5, 24), 'white', 0, 10, 0); k.add(rbox(30, 4, 10, 1), 'petg', back ? 4 : -8, 42.5, -4); for (const x of [-9.5, 9.5]) screw(k, x, 41, 0, 'y', 1.8); out.push(k.build(M, g));
-      const q = new Kit(), pin = this.pin = new THREE.Group(); q.add(cyl(1, 14, 16), 'red', 0, 5, 0); g.add(pin); out.push(q.build(M, pin)); pin.position.y = 6;
+      // The cooling ducts need the right side, so then it moves left. Heights are above the nozzle tip. Flange, body, cone, barrel and nose as on the real thing; the pin only shows when it is needed.
+      const g = new THREE.Group(), k = new Kit(), left = has('jet'), f = left ? 1 : -1; this.pinX = left ? -49 : 32; g.position.set(this.pinX, 0, left ? 15 : 13); this.car.add(g);
+      k.add(shapeGeo(p => { p.moveTo(-9, -5); p.lineTo(9, -5); p.absarc(9, 0, 5, -PI / 2, PI / 2, false); p.lineTo(-9, 5); p.absarc(-9, 0, 5, PI / 2, PI * 1.5, false); }, [], 2.6, .4, 14), 'shellW', 0, 41, 0, PI / 2);
+      k.add(rbox(12.6, 17.5, 11, 1.3), 'shellW', 0, 31.4, 0); k.add(rbox(13, .7, 11.4, .3), 'inside', 0, 24.6, 0); k.add(cyl(4.7, 3.4, 32, 5.5), 'shellW', 0, 21.2, 0); k.add(bcyl(4.7, 9, .4, 32), 'shellW', 0, 15.2, 0); k.add(bcyl(5.3, 1.5, .4, 32), 'shellW', 0, 18.6, 0); k.add(cyl(2.5, 2.6, 32, 4.3), 'shellW', 0, 9.5, 0); k.add(cyl(1.45, .3, 20), 'inside', 0, 8.15, 0);
+      for (const x of [-9.4, 9.4]) { screw(k, x, 39.7, 0, '-y', 2.5); k.add(new THREE.CylinderGeometry(2.7, 2.7, 2.2, 6), 'steel', x, 47.2, -1); }
+      k.add(rbox(29, 4, 12, 1.2), 'petg', 0, 44.3, -1); k.add(rbox(20, 4, 9, 1.2), 'petg', f * 15, 44.3, -4); // printed bracket, back to the carriage
+      k.add(rbox(8.5, 5, 4, .6), 'white', 0, 35.5, -7); for (let q = 0; q < 5; q++) k.add(tube([[-2.8 + q * 1.4, 35.5, -8], [-2.8 + q * 1.4, 36.5, -10.5], [f * 3 + q * 1.1, 47, -11], [f * 11 + q * .9, 58, left ? -11.6 : -10], [f * (left ? 17 : 19) + q * .7, left ? 66 : 63, left ? -23 : -7]], .55, 26, 6), ['red', 'yel', 'white', 'black', 'rubber'][q]);
+      out.push(k.build(M, g));
+      const tag = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 5.3), new THREE.MeshStandardMaterial({ transparent: true, roughness: .5, map: canvasTex(256, 128, c => { c.clearRect(0, 0, 256, 128); c.fillStyle = '#23282a'; c.textAlign = 'center'; c.font = '700 66px "Barlow Condensed"'; c.fillText('PSTouch', 128, 68); c.font = '600 27px "Barlow Condensed"'; c.fillText('AUTO LEVEL', 128, 106); }) })); tag.position.set(0, 33.8, 5.56); g.add(tag); this.pinLed = led(g, 3.4, 1.5, .5, 0, 27.6, 5.5, 2.2, 0x3f8cff);
+      const q = new Kit(), pin = this.pin = new THREE.Group(); q.add(cyl(.85, 15, 18), 'white', 0, 8.3, 0); q.add(new THREE.SphereGeometry(.85, 18, 12), 'white', 0, .85, 0); q.add(cyl(.9, 1.1, 18), 'red', 0, 2.6, 0); g.add(pin); out.push(q.build(M, pin)); pin.position.y = PIN_UP;
     }
     if (has('halo')) { const [, , , , w] = mt.halo, g = G(mt.halo); this.halo = led(g, w, 3.4, 2.2, 0, 0, 0, 3.2, 0x2fd17a); const k = new Kit(); k.add(rbox(w + 8, 7, 3, 1.4), 'black', 0, 0, -1.2); out.push(k.build(M, g)); }
     if (has('jet')) for (const [i, m] of (mt.jets || [mt.jet]).entries()) { const g = G(m), k = new Kit(); k.add(shapeGeo(poly([[-17, 17], [-17, -8], [-11, -17], [11, -17], [17, -10], [17, 12], [11, 17]]), [circ(0, 0, 11.5)], 14, 1.2, 20), 'gold', 6, 2, 2, 0, PI / 2.4, 0); k.add(ring(12, 3.5, 6, 28, 1), 'black', 6.5, 2, 2, PI / 2, 0, PI / 2.4 - PI / 2 + PI / 2); k.add(loft([[8, -13, 1, 13, 13], [3, -26, 0, 12, 13], [-6, -39, -1, 9, 13], [-14.5, -49.5, -2, 5.5, 13], [-19.5, -53.4, -2, 3.2, 12]].map(q => [q[0], q[1], q[2], q[3], q[4]])), 'gold'); out.push(k.build(M, g)); void i; }
