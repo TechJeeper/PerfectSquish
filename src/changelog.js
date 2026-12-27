@@ -1,107 +1,112 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
-  { v: '0.14', name: 'Toast of the town', date: '27 December 2026', added: [
-    'Toasty Duck by KarenWowDesigns, a duck in a bobble hat, scarf and mittens with a slice of jam toast. It prints sitting up with no supports',
-    'Two new orders for it from Fern the vet, one of them in four colours',
+  { v: '0.14.1', name: 'Color me consistent', date: 'December 27, 2026', fixed: [
+    'All the text in the game now uses American English spelling',
+    'Orders for models that need a license now say “Commercial license included”, so it is clear you do not have to buy one',
+    'Sharing the “Spaghetti patrol” achievement no longer leads to a missing page',
+  ] },
+  { v: '0.14', name: 'Toast of the town', date: 'December 27, 2026', added: [
+    'Toasty Duck by KarenWowDesigns, a duck in a pom-pom hat, scarf and mittens with a slice of jam toast. It prints sitting up with no supports',
+    'Two new orders for it from Fern the vet, one of them in four colors',
   ], fixed: [
     'Rigid Organizer, WackyStacky Organizer and Vase 007 keep their capital letters in order notes',
   ] },
-  { v: '0.13', name: 'Spaghetti patrol', date: '27 December 2026', added: [
+  { v: '0.13', name: 'Spaghetti patrol', date: 'December 27, 2026', added: [
     'MakerSet, under Community: six makers printing live around the clock. Talk in chat, answer questions, and report spaghetti when you spot it',
     'Helping on MakerSet earns reputation, and the people you meet there join your next stream',
     'A new achievement for reporting ten failed prints',
   ] },
-  { v: '0.12', name: 'Heavens, that is rigid', date: '27 December 2026', added: [
+  { v: '0.12', name: 'Heavens, that is rigid', date: 'December 27, 2026', added: [
     'Rigid Organizer by K2_Heaven, a stepped desk organizer with eight bins, a slot at the back and mesh sides. It prints upright on its flat bottom with no supports',
-    'Two new orders for it from Walt at the repair café, one of them in two colours',
+    'Two new orders for it from Walt at the repair café, one of them in two colors',
   ] },
-  { v: '0.11', name: 'Licence to spill', date: '27 December 2026', added: [
+  { v: '0.11', name: 'License to spill', date: 'December 27, 2026', added: [
     'Vase 007 by StubblePrinter, a thin spiral vase with eighteen swirling ridges, and an order for one from the front desk',
-    'Colours painted on in Bambu Studio, Orca or PrusaSlicer now come through when you add a 3MF. You need a multi-colour printer to print them',
+    'Colors painted on in Bambu Studio, Orca or PrusaSlicer now come through when you add a 3MF. You need a multi-color printer to print them',
   ] },
-  { v: '0.10', name: 'Bring your own', date: '27 December 2026', added: [
+  { v: '0.10', name: 'Bring your own', date: 'December 27, 2026', added: [
     'Print your own STL and 3MF files. Add one under Models, or drop it on the page. Files are read on your device and never sent anywhere',
-    '3MF colours are kept: standard colours, and the filament given to each part in Bambu Studio, Orca or PrusaSlicer. Extra colours are merged to suit your printer',
+    '3MF colors are kept: standard colors, and the filament given to each part in Bambu Studio, Orca or PrusaSlicer. Extra colors are merged to suit your printer',
     'Turn a model, find its best side and set its size before you save it. Your files can go on your stall, to fests and to CoolMakes',
   ], fixed: [
     'Working out supports no longer makes the game stutter on large models',
   ] },
-  { v: '0.9', name: 'A place for everything', date: '26 December 2026', added: [
+  { v: '0.9', name: 'A place for everything', date: 'December 26, 2026', added: [
     'WackyStacky Organizer by ZombieHamster, a little cabinet with eleven bins and a grid top. It prints on its back in one go, then stands up',
-    'Two new orders for it from Gus at the allotment society, one of them with a colour for each row',
+    'Two new orders for it from Gus at the community garden, one of them with a color for each row',
   ] },
-  { v: '0.8.4', name: 'Read the manual', date: '26 December 2026', fixed: [
+  { v: '0.8.4', name: 'Read the manual', date: 'December 26, 2026', fixed: [
     'The About page now explains the objectives, how to play step by step, scoring, how to fix a failing print, and the controls',
   ] },
-  { v: '0.8.3', name: 'Side parked', date: '26 December 2026', fixed: [
+  { v: '0.8.3', name: 'Side parked', date: 'December 26, 2026', fixed: [
     'The PIP Heep 4x4 now prints on its side like a real print-in-place car, with cone axles, open windows and no supports',
     'When it comes off the plate it tips over and lands on its wheels',
   ] },
-  { v: '0.8.2', name: 'Eyes on the plate', date: '26 December 2026', fixed: [
+  { v: '0.8.2', name: 'Eyes on the plate', date: 'December 26, 2026', fixed: [
     'The 3D view no longer goes blank and stays blank when the mouse wheel sends a value the game cannot use, seen by a player on Firefox',
   ] },
-  { v: '0.8.1', name: 'Mind the toolheads', date: '26 December 2026', fixed: [
+  { v: '0.8.1', name: 'Mind the toolheads', date: 'December 26, 2026', fixed: [
     'Tool changers no longer pass through their parked toolheads. The carriage now reaches in from the front, locks on with a lever and backs straight out',
     'Eight-tool heads no longer jump up when they are picked up, and the induction coil is open at the back so a tool can slide in',
     'Bed rods in the enclosed printers stop below the moving parts',
   ] },
-  { v: '0.8', name: 'Pocket size', date: '26 December 2026', added: [
+  { v: '0.8', name: 'Pocket size', date: 'December 26, 2026', added: [
     'On phones and tablets, a note on the title screen shows how to install the game like an app. Dismiss it once and it stays gone',
   ], fixed: [
     'The Install button no longer goes missing when the browser offers it while the game is loading',
   ] },
-  { v: '0.7.1', name: 'Coffee break', date: '26 December 2026', fixed: [
+  { v: '0.7.1', name: 'Coffee break', date: 'December 26, 2026', fixed: [
     'The support link on the title screen and in Settings is now Buy me a coffee',
   ] },
-  { v: '0.7', name: 'Off the plate, off the desk', date: '26 December 2026', added: [
+  { v: '0.7', name: 'Off the plate, off the desk', date: 'December 26, 2026', added: [
     'PIP Heep 4x4 by Wreckemdude, a little off-roader that prints in one go with wheels that turn',
-    'Two new orders for it from Marit the night bus driver, one of them in three colours',
+    'Two new orders for it from Marit the night bus driver, one of them in three colors',
   ] },
-  { v: '0.6', name: 'Chatty chat', date: '26 December 2026', added: [
+  { v: '0.6', name: 'Chatty chat', date: 'December 26, 2026', added: [
     'Stream chat has far more to say, about your model, filament, printer and settings',
     'Dozens of new viewers, regulars with their own habits, and little conversations between them',
     'More questions to answer on stream, and messages with the tips',
   ] },
-  { v: '0.5', name: 'Sprinkles', date: '26 December 2026', added: [
+  { v: '0.5', name: 'Sprinkles', date: 'December 26, 2026', added: [
     'Seven new Biscuitcad filaments, from key lime pie to birthday sprinkles, mermaid icing and unicorn swirl',
     'Glitter, silk and other special filaments earn bonus points and a little extra reputation',
   ], fixed: [
     'On phones the live stream no longer covers the message when something goes wrong',
   ] },
-  { v: '0.4', name: 'Skip the first layer', date: '26 December 2026', added: [
+  { v: '0.4', name: 'Skip the first layer', date: 'December 26, 2026', added: [
     'Happy with the squish? Finish this layer lays the rest at the height you set and moves on',
   ] },
-  { v: '0.3.3', name: 'A proper probe and a better pause', date: '26 December 2026', fixed: [
+  { v: '0.3.3', name: 'A proper probe and a better pause', date: 'December 26, 2026', fixed: [
     'The print goes back to timelapse after a problem, even one you miss, and when you leave the close-up',
     'Pausing puts your prints in the middle of the picture, and fixing something moves to that exact spot',
     'The PSTouch looks like a real probe now, with a stepped body, a cable and a rounded pin',
     'Its pin drops, touches the plate and snaps back up, and stays tucked away while printing',
   ] },
-  { v: '0.3.2', name: 'Calmer timelapse', date: '26 December 2026', fixed: [
+  { v: '0.3.2', name: 'Calmer timelapse', date: 'December 26, 2026', fixed: [
     'The printer parks smoothly before a timelapse speeds up, instead of jumping around',
   ] },
-  { v: '0.3.1', name: 'Better on phones', date: '26 December 2026', fixed: [
+  { v: '0.3.1', name: 'Better on phones', date: 'December 26, 2026', fixed: [
     'Scrolling past a slider no longer changes it. Drag it sideways or tap it instead',
     'Rubbing on after the plate is clean no longer swings the camera around',
   ] },
-  { v: '0.3', name: 'Rope and drawers', date: '26 December 2026', added: [
+  { v: '0.3', name: 'Rope and drawers', date: 'December 26, 2026', added: [
     'Rope Dragon by Built_under_Bot, a wiggly dragon that prints in one go',
     'PODULITH Drawers by Verrari3d, three drawers that print inside their case',
-    'Orders for both, in one colour and in several',
+    'Orders for both, in one color and in several',
   ] },
-  { v: '0.2', name: 'About page', date: '26 December 2026', added: [
+  { v: '0.2', name: 'About page', date: 'December 26, 2026', added: [
     'An About page with pictures and answers to common questions, linked from the title screen',
     'A new picture and description when you share the game’s link',
   ], fixed: [
     'Wiping the plate all the way now leaves no marks behind',
   ] },
-  { v: '0.1', name: 'Initial Release', date: '26 December 2026', added: [
+  { v: '0.1', name: 'Initial Release', date: 'December 26, 2026', added: [
     'A whole print shop: orders, a real slicer, first layers tuned by hand, faults to fix, and prints to pop off the plate',
     'Five printers, from a squeaky bed slinger to a tool changer, and the Magpie you build yourself',
     'Four infill patterns, and grid is not to be trusted',
     'Pause a print to fix it, at the risk of a line',
-    'Bed adhesives, and PSTouch auto levelling for the Kestrel i3',
+    'Bed adhesives, and PSTouch auto leveling for the Kestrel i3',
     'Up to nine copies on one plate, with more that can go wrong',
     'Filament that runs out, and new rolls you can stab or open neatly',
     'Your own designs, streaming, print help, RepRap fests, and a spot on CoolMakes',

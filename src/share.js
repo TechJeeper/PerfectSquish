@@ -13,15 +13,15 @@ export const ACH = [
   { id: 'mesa', t: 'Heat resistant', d: 'Won Mesa Maker Meet', say: 'I won Mesa Maker Meet. Nothing melted.', ok: s => wins(s, 'f5') },
   { id: 'rescue', t: 'Saved from spaghetti', d: 'Five prints rescued mid-air', say: 'Five prints went wrong. I saved every one from spaghetti.', ok: s => s.saved >= 5 },
   { id: 'five', t: 'Five stars, ten times', d: 'Ten perfect reviews', say: 'Ten five-star reviews for my tiny print shop.', ok: s => s.stars.filter(x => x === 5).length >= 10 },
-  { id: 'colour', t: 'No paint needed', d: 'First multi-colour print', say: 'Straight off the printer in full colour. No paint.', ok: s => s.multi >= 1 },
+  { id: 'colour', t: 'No paint needed', d: 'First multi-color print', say: 'Straight off the printer in full color. No paint.', ok: s => s.multi >= 1 },
   { id: 'magpie', t: 'Built, not bought', d: 'A Magpie with its own serial plate', say: 'I built my own printer from a pile of parts, and it has a serial number.', ok: s => !!s.mag?.serial },
   { id: 'design', t: 'Front page designer', d: 'Featured on Thingamabobs', say: 'My 3D model made the front page.', ok: s => s.designs?.some(d => d.feat) },
   { id: 'live', t: 'Chat is watching', d: '100 viewers on one stream', say: '100 people watched my first layer go down. Live.', ok: s => s.peak >= 100 },
   { id: 'makerset', t: 'Spaghetti patrol', d: 'Reported ten failed prints on MakerSet', say: 'Ten strangers’ prints turned to spaghetti on MakerSet. I spotted every one.', ok: s => s.ms?.saved >= 10 },
   { id: 'coolmakes', t: 'As seen on CoolMakes', d: 'Interviewed on the show', say: 'I got interviewed on CoolMakes about my tiny print shop. I brought the spaghetti.', ok: s => s.cm?.iv >= 1 },
   { id: 'prairie', t: 'Best table in the barn', d: 'Won Prairie RepRap Fest', say: 'I won the squish-off at Prairie RepRap Fest.', ok: s => wins(s, 'f1') },
-  { id: 'harbour', t: 'Harbour champion', d: 'Won Harbour Layer Jam', say: 'I won Harbour Layer Jam with a table of my own prints.', ok: s => wins(s, 'f2') },
-  { id: 'spoolstock', t: 'Guest of honour', d: 'Won Spoolstock', say: 'From a $20 bench to guest of honour at Spoolstock.', ok: s => wins(s, 'f3') },
+  { id: 'harbour', t: 'Harbor champion', d: 'Won Harbor Layer Jam', say: 'I won Harbor Layer Jam with a table of my own prints.', ok: s => wins(s, 'f2') },
+  { id: 'spoolstock', t: 'Guest of honor', d: 'Won Spoolstock', say: 'From a $20 bench to guest of honor at Spoolstock.', ok: s => wins(s, 'f3') },
 ];
 export const SIZES = { wide: [1200, 630, 'Wide'], square: [1080, 1080, 'Square'], story: [1080, 1920, 'Story'] };
 const E = encodeURIComponent;

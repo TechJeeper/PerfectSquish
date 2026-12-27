@@ -79,7 +79,7 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
         { vec3 mn = normalize(vMacroN); normal = normalize(mix(normal, mn, fSub * step(0.25, vInfo.y))); }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse *= fAO; reflectedLight.indirectSpecular *= fAO * fAO; reflectedLight.directDiffuse *= mix(1., fAO, .75); reflectedLight.directSpecular *= fAO;
-        // light scattering through the plastic fills the grooves with saturated colour
+        // light scattering through the plastic fills the grooves with saturated color
         reflectedLight.indirectDiffuse += diffuseColor.rgb * mix(diffuseColor.rgb, vec3(1.), .55) * uTrans * (0.18 + 0.16 * fFresh) * mix(1., fAO, .6);`);
   };
   m.customProgramCacheKey = () => 'filament';

@@ -1,4 +1,4 @@
-// Printable models, each defined as a signed distance field in millimetres.
+// Printable models, each defined as a signed distance field in millimeters.
 // x,y lie on the build plate, z is up, negative is inside. z = 0 is the plate.
 
 const { sqrt, abs, min, max, sin, cos, atan2, PI, hypot, floor, round } = Math;
@@ -126,7 +126,7 @@ function rigid(x, y, z) {
   return max(d, -z);
 }
 
-// Toasty Duck: a duck in a bobble hat, scarf and mittens, hugging a slice of toast.
+// Toasty Duck: a duck in a pom-pom hat, scarf and mittens, hugging a slice of toast.
 // Everything that sticks out is a teardrop (round on top, 45 degrees underneath), so it prints sitting up with no supports.
 const drop = (r, w, R) => w < 0 && r < -w ? (r - w - 1.4142 * R) * .70711 : sqrt(r * r + w * w) - R;
 const limb = (x, y, z, a, b, c, d, e, f, r0, r1) => { const vx = d - a, vy = e - b, t = clamp(((x - a) * vx + (y - b) * vy) / (vx * vx + vy * vy), 0, 1); return drop(hypot(x - a - vx * t, y - b - vy * t), z - c - (f - c) * t, r0 + (r1 - r0) * t); };
@@ -387,10 +387,10 @@ const drawers = (x, y, z) => { const r = pod(x, y, z); return max(min(r[0], r[1]
 // up through the body as one piece, an hourglass with 45 degree cones, so neither the wheels nor the wells need supports.
 const HEEP = { ax: 14.5, zc: 8.6, R: 8.6, W: 16, r0: 2.8, gap: .72 };
 const coneR = ay => HEEP.r0 + max(0, ay - 4.3);
-function heep(px, py, pz) { // [body, wheels, which body colour]. Inside, y runs across the car and z is up when it stands on its wheels
+function heep(px, py, pz) { // [body, wheels, which body color]. Inside, y runs across the car and z is up when it stands on its wheels
   const { ax, zc, R, W, gap } = HEEP, x = -px, y = pz - W, z = 17 + py, ay = abs(y), wx = abs(x) - ax, wz = z - zc, wr = hypot(wx, wz);
   const tread = ay > 10.4 ? .6 * clamp(cos(atan2(wz, wx) * 18 + abs(ay - 13) * 1.5) * 3 + .4, 0, 1) : 0;
-  let w = max(wr - R + tread, (wr - coneR(ay)) * .707, ay - W, (wr - R + ay - W + .7) * .707); w = max(w, -max((wr - 5.6 + W - ay) * .707, W - 3.6 - ay)); // tyre, cone and dished hub
+  let w = max(wr - R + tread, (wr - coneR(ay)) * .707, ay - W, (wr - R + ay - W + .7) * .707); w = max(w, -max((wr - 5.6 + W - ay) * .707, W - 3.6 - ay)); // tire, cone and dished hub
   // tub, bonnet and cab. Whatever leans out over the plate leans at 45 degrees
   const f2 = x - 25, r2 = -26.2 - x, u = x - (7.4 - (z - 20) * .42), side = ay - W;
   let b = max(side, (side + 7 - z) * .707, f2, r2, 3.6 - z, z - (x > 6 ? 20.6 - (x - 6) * .06 : 21.2), x > 6 ? (side + z - 16) * .707 : -1e3);
@@ -413,7 +413,7 @@ function heep(px, py, pz) { // [body, wheels, which body colour]. Inside, y runs
 const offroader = (x, y, z) => { const r = heep(x, y, z); return max(min(r[0], r[1]) * .9, -z); };
 // ---- stack of bins ---------------------------------------------------------------
 // Prints on its back with every bin already in its bay, then stands up. Under each front the scoop climbs at 45 degrees, so
-// the only thing holding the bins apart is half a millimetre of air. y is up when it stands, z comes out of the front.
+// the only thing holding the bins apart is half a millimeter of air. y is up when it stands, z comes out of the front.
 const WACK = { W: 23, D: 17, y0: -26, row: 13, in: 21.2, cut: [[-9.4, 8.6], [3.2], [-6.4, 9.8], [-11.6, -1]] }; // cut: where one bin ends and the next starts, bottom row last
 function wacky(x, y, z) { // [case, bins, row counted from the top]
   const { W, D, y0, row, cut } = WACK, I = WACK.in, n = clamp(floor((y - y0) / row), 0, 3), cy = y0 + (n + .5) * row, ly = y - cy, hy = row / 2 - .8, r = 3 - n, top = y0 + 4 * row;
@@ -431,7 +431,7 @@ function wacky(x, y, z) { // [case, bins, row counted from the top]
   return [c, b, r];
 }
 const organizer = (x, y, z) => { const r = wacky(x, y, z); return max(min(r[0], r[1]), -z); };
-// colour regions return a tool number for a point on or in the model
+// color regions return a tool number for a point on or in the model
 const COL = {
   toasty: (x, y, z) => { const r = toastyAt(x, y, z); return r[3] < .1 ? 3 : r[2] < .1 && r[2] <= r[1] + (y < -17 && z < 20 ? .6 : 0) && r[2] <= r[0] + .3 ? 2 : r[1] < .1 && r[1] <= r[0] + .5 ? 1 : 0; },
   wacky: (x, y, z) => { const r = wacky(x, y, z); return r[1] < r[0] && z > WACK.D - 1.7 ? (r[2] + 1) % 4 : 0; },
@@ -445,9 +445,9 @@ const COL = {
 };
 
 export const MODELS = {
-  fisher:   { name: 'Kingfisher', f: fisher, b: [-15.5, 24, -13, 13, 61.6], infill: 12, col: COL.fisher, base: 3, colours: ['ocean', 'orange', 'white', 'galaxy'], blurb: 'Four colours, and the beak is unforgiving.' },
-  cube:     { name: 'Calibration cube', f: cube, b: [-10.6, 10.6, -10.6, 10.6, 20], infill: 15, blurb: 'Twenty millimetres of truth.' },
-  tug:      { name: 'Harbour tug', f: tug, col: COL.tug, colours: ['red', 'galaxy', 'orange', 'white'], b: [-27, 33, -13.8, 13.8, 35.4], infill: 15, blurb: 'Arches, portholes and a raked bow.' },
+  fisher:   { name: 'Kingfisher', f: fisher, b: [-15.5, 24, -13, 13, 61.6], infill: 12, col: COL.fisher, base: 3, colours: ['ocean', 'orange', 'white', 'galaxy'], blurb: 'Four colors, and the beak is unforgiving.' },
+  cube:     { name: 'Calibration cube', f: cube, b: [-10.6, 10.6, -10.6, 10.6, 20], infill: 15, blurb: 'Twenty millimeters of truth.' },
+  tug:      { name: 'Harbor tug', f: tug, col: COL.tug, colours: ['red', 'galaxy', 'orange', 'white'], b: [-27, 33, -13.8, 13.8, 35.4], infill: 15, blurb: 'Arches, portholes and a raked bow.' },
   vase:     { name: 'Twisted vase', f: vase, b: [-28, 28, -28, 28, 72], infill: 0, thin: 1, blurb: 'Thin walls. Every wobble shows.' },
   vase7:    { name: 'Vase 007', f: vase7, b: [-23.5, 23.5, -23.5, 23.5, 74], infill: 0, thin: 1, blurb: 'Shaken by ringing. Not stirred.' },
   rigid:    { name: 'Rigid Organizer', f: rigid, col: (x, y, z) => z < 3.5 || z > 35.1 ? 1 : 0, colours: ['galaxy', 'orange'], b: [-34, 34, -24, 21.5, 44], infill: 12, blurb: 'Eight bins, one card slot, no nonsense.' },

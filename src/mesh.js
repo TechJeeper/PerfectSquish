@@ -34,7 +34,7 @@ const mat = s => { const m = s ? s.trim().split(/\s+/).map(Number) : null; retur
 const mul = (a, b) => { const r = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) r.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j] + (i === 3 ? b[9 + j] : 0)); return r; }; // a first, then b
 class Buf { constructor(C, n = 4096) { this.a = new C(n); this.n = 0; } push(v) { if (this.n === this.a.length) { const b = new this.a.constructor(this.n * 2); b.set(this.a); this.a = b; } this.a[this.n++] = v; } }
 
-// Colours brushed on in a slicer. Each painted triangle carries hex digits, read from the last to the first: the low two
+// Colors brushed on in a slicer. Each painted triangle carries hex digits, read from the last to the first: the low two
 // bits say how many sides were cut (none: the next bits name a filament), and the pieces follow, last piece first.
 const KIDS = [null, [[0, 1, 3], [3, 2, 0]], [[0, 3, 5], [3, 1, 5], [1, 2, 5]], [[0, 3, 5], [3, 1, 4], [4, 2, 5], [3, 4, 5]]]; // corners 0 1 2, then the middles of the cut sides
 function unpaint(code, A, out) { // out(filament, nine numbers); filament 0 is not painted
@@ -67,7 +67,7 @@ function readModel(x, lim) {
   const look = (pid, i, d = 0) => { const c = M.group.get(String(pid))?.c[+i || 0]; if (!c || d > 4) return null; if (typeof c === 'string') return c; if (typeof c[0] === 'string') return look(c[0], c[1], d + 1); for (const q of c) { const r = look(q[0], q[1], d + 1); if (r) return r; } return null; };
   M.look = look; return M;
 }
-// Bambu Studio and Orca, then PrusaSlicer: which filament each part was given, and what colour that filament is
+// Bambu Studio and Orca, then PrusaSlicer: which filament each part was given, and what color that filament is
 async function slicerColours(Z) {
   const S = { fil: [], obj: new Map() }; let x = null; try { x = JSON.parse(await Z.read('Metadata/project_settings.config') || 'null'); } catch (e) { if (e instanceof Bad) throw e; } if (Array.isArray(x?.filament_colour)) S.fil = x.filament_colour.map(hex);
   x = await Z.read('Metadata/model_settings.config'); let o = null, p = null;
@@ -99,7 +99,7 @@ async function read3mf(buf, lim) {
         if (T[i] >= nv || T[i + 1] >= nv || T[i + 2] >= nv) continue; const A = []; for (let j = 0; j < 3; j++) { const s = T[i + j] * 3, x = V[s], y = V[s + 1], z = V[s + 2]; A.push((x * m[0] + y * m[3] + z * m[6] + m[9]) * M.unit, (x * m[1] + y * m[4] + z * m[7] + m[10]) * M.unit, (x * m[2] + y * m[5] + z * m[8] + m[11]) * M.unit); }
         const add = (t, c) => { for (const v of t) P.push(v); C.push(c); I.push(item); }, code = o.paint?.get(n); if (!code) { add(A, c); continue; }
         const L = [], fine = unpaint(code, A, (f, t) => L.push([f ? colour(ink(f)) : c, t])); if (!fine) add(A, c); else if (L.every(q => q[0] === L[0][0])) add(A, L[0][0]); else if (P.n / 9 + L.length + (o.t.n - i) / 3 <= lim) for (const [f, t] of L) add(t, f);
-        else { const w = new Map(); for (const [f, t] of L) w.set(f, (w.get(f) || 0) + area(t, 0)); add(A, [...w].sort((a, b) => b[1] - a[1])[0][0]); } // too many pieces for this device: the colour covering most of it wins
+        else { const w = new Map(); for (const [f, t] of L) w.set(f, (w.get(f) || 0) + area(t, 0)); add(A, [...w].sort((a, b) => b[1] - a[1])[0][0]); } // too many pieces for this device: the color covering most of it wins
       }
     }
     for (const c of o.c) await walk(c.path ? await get(c.path) : M, c.id, mul(c.m, m), set, item, depth + 1, c.id);
@@ -129,7 +129,7 @@ export async function readFile(buf, name, lim) {
   const w = new Float64Array(r.pal.length); for (let i = 0; i < k; i += 9) w[r.col[i / 9]] += area(r.pos, i); const f = fold(r.pal, w, 8); for (let i = 0; i < r.col.length; i++) r.col[i] = f.map[r.col[i]]; r.merged = r.pal.filter((_, i) => w[i] > 0).length > f.pal.length; r.pal = f.pal; r.w = f.w; return r;
 }
 const area = (P, i) => { const ax = P[i + 3] - P[i], ay = P[i + 4] - P[i + 1], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], by = P[i + 7] - P[i + 1], bz = P[i + 8] - P[i + 2]; return hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) / 2; };
-// bring a palette down to n colours: the pair that would be missed least is merged, and the colour covering more wins
+// bring a palette down to n colors: the pair that would be missed least is merged, and the color covering more wins
 export function fold(pal, w, n) {
   const g = pal.map((c, i) => ({ c, w: w[i], m: [i] })).filter(q => q.w > 0); if (!g.length) g.push({ c: pal[0], w: 1, m: [0] });
   for (; ;) { let b = 1e99, x = 0, y = 0; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const d = far(g[i].c, g[j].c), s = d < 12 ? d * 1e-6 : d * sqrt(min(g[i].w, g[j].w)); if (s < b) { b = s; x = i; y = j; } } if (g.length <= n && !(b < 1e-4 && g.length > 1)) break; const [p, q] = g[x].w >= g[y].w ? [x, y] : [y, x]; g[p].w += g[q].w; g[p].m.push(...g[q].m); g.splice(q, 1); }
@@ -139,7 +139,7 @@ export function fold(pal, w, n) {
 // ---- triangles to solid ---------------------------------------------------------
 // Rays along all three axes count how often they enter and leave the surface, then vote. A hole spoils a few rays in
 // one direction, and the other two directions outvote it. Overlapping parts simply join.
-const FAR = 4, Q = 256; // distances are kept to a quarter of a hundredth of a millimetre, and stop growing at 4 mm
+const FAR = 4, Q = 256; // distances are kept to a quarter of a hundredth of a millimeter, and stop growing at 4 mm
 export function solidify(P, col, cells, many) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const a = i % 3; if (P[i] < lo[a]) lo[a] = P[i]; if (P[i] > hi[a]) hi[a] = P[i]; }
   const D = hi.map((v, i) => v - lo[i]); let h = max(.2, Math.cbrt(D[0] * D[1] * D[2] / cells)), nx, ny, nz; for (; ;) { [nx, ny, nz] = D.map(d => ceil(d / h) + 6); if (nx * ny * nz <= cells) break; h *= 1.02; }
@@ -151,7 +151,7 @@ export function solidify(P, col, cells, many) {
       const U = [T[i + u], T[i + 3 + u], T[i + 6 + u]], V = [T[i + v], T[i + 3 + v], T[i + 6 + v]], W = [T[i + a], T[i + 3 + a], T[i + 6 + a]], det = (U[1] - U[0]) * (V[2] - V[0]) - (U[2] - U[0]) * (V[1] - V[0]); if (det === 0) continue;
       const s = det > 0 ? -1 : 1, gu = ((W[1] - W[0]) * (V[2] - V[0]) - (W[2] - W[0]) * (V[1] - V[0])) / det, gv = ((U[1] - U[0]) * (W[2] - W[0]) - (U[2] - U[0]) * (W[1] - W[0])) / det, w0 = min(...W), w1 = max(...W);
       const j1 = ceil(max(...V)); for (let j = ceil(min(...V)); j < j1; j++) {
-        let c = [], k = 0; for (let e = 0; e < 3; e++) { let p = e, q = (e + 1) % 3; if (V[p] > V[q] || V[p] === V[q] && U[p] > U[q]) { const t = p; p = q; q = t; } if (V[p] <= j && j < V[q]) c[k++] = U[p] + (U[q] - U[p]) * ((j - V[p]) / (V[q] - V[p])); } // each edge always the same way round, so neighbours agree
+        let c = [], k = 0; for (let e = 0; e < 3; e++) { let p = e, q = (e + 1) % 3; if (V[p] > V[q] || V[p] === V[q] && U[p] > U[q]) { const t = p; p = q; q = t; } if (V[p] <= j && j < V[q]) c[k++] = U[p] + (U[q] - U[p]) * ((j - V[p]) / (V[q] - V[p])); } // each edge always the same way round, so neighbors agree
         if (k < 2) continue; const a0 = ceil(min(c[0], c[1])), a1 = ceil(max(c[0], c[1])); for (let q = a0; q < a1; q++) { const w = max(w0, min(w1, W[0] + gu * (q - U[0]) + gv * (j - V[0]))), z = min(Na - 1, ceil(w)); diff[q * su + j * sv + z * sa] += s; }
       }
     }
@@ -165,14 +165,14 @@ export function solidify(P, col, cells, many) {
   for (let i = 0; i < n; i += 9) {
     const ax = T[i], ay = T[i + 1], az = T[i + 2], bx = T[i + 3], by = T[i + 4], bz = T[i + 5], cx = T[i + 6], cy = T[i + 7], cz = T[i + 8]; const m = [(by - ay) * (cz - az) - (bz - az) * (cy - ay), (bz - az) * (cx - ax) - (bx - ax) * (cz - az), (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)];
     const a = abs(m[0]) >= abs(m[1]) && abs(m[0]) >= abs(m[2]) ? 0 : abs(m[1]) >= abs(m[2]) ? 1 : 2; if (!m[a]) continue; const u = (a + 1) % 3, v = (a + 2) % 3, gu = -m[u] / m[a], gv = -m[v] / m[a], r = B * sqrt(1 + gu * gu + gv * gv), k = many ? col[i / 9] : 0, q = [0, 0, 0];
-    let ink = !!C; if (ink) { const l = B * 1.2 / hypot(m[0], m[1], m[2]), at = z => { const o = [0, 1, 2].map(e => Math.round((T[i + e] + T[i + 3 + e] + T[i + 6 + e]) / 3 + m[e] * l * z)); return vote[max(0, min(nx - 1, o[0])) + max(0, min(ny - 1, o[1])) * nx + max(0, min(nz - 1, o[2])) * st[2]] > 0; }; ink = !(at(1) && at(-1)); } // a face buried in the solid never shows, so its colour must not either
+    let ink = !!C; if (ink) { const l = B * 1.2 / hypot(m[0], m[1], m[2]), at = z => { const o = [0, 1, 2].map(e => Math.round((T[i + e] + T[i + 3 + e] + T[i + 6 + e]) / 3 + m[e] * l * z)); return vote[max(0, min(nx - 1, o[0])) + max(0, min(ny - 1, o[1])) * nx + max(0, min(nz - 1, o[2])) * st[2]] > 0; }; ink = !(at(1) && at(-1)); } // a face buried in the solid never shows, so its color must not either
     const L = [0, 1, 2].map(e => max(0, ceil(min(T[i + e], T[i + 3 + e], T[i + 6 + e]) - B))), H = [0, 1, 2].map(e => min(N[e] - 1, floor(max(T[i + e], T[i + 3 + e], T[i + 6 + e]) + B)));
     for (q[v] = L[v]; q[v] <= H[v]; q[v]++) for (q[u] = L[u]; q[u] <= H[u]; q[u]++) { const w = T[i + a] + gu * (q[u] - T[i + u]) + gv * (q[v] - T[i + v]), e = min(H[a], floor(w + r)); for (q[a] = max(L[a], ceil(w - r)); q[a] <= e; q[a]++) { const s = q[0] + q[1] * nx + q[2] * st[2], d = near(q[0], q[1], q[2], ax, ay, az, bx, by, bz, cx, cy, cz); if (d < R[s]) R[s] = d; if (ink && d < I[s]) { I[s] = d; C[s] = k; } } }
   }
   // keep that distance only where inside meets outside: surfaces buried in the solid do not count
   const keep = diff.fill(0); let vol = 0;
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) { let s = k * st[2] + j * nx; for (let i = 0; i < nx - 1; i++, s++) { const a = vote[s] > 0; if (a) vol++; if ((vote[s + 1] > 0) !== a || (vote[s + nx] > 0) !== a || (vote[s + nx + 1] > 0) !== a || (vote[s + st[2]] > 0) !== a || (vote[s + st[2] + 1] > 0) !== a || (vote[s + st[2] + nx] > 0) !== a || (vote[s + st[2] + nx + 1] > 0) !== a) { const t = s + st[2]; keep[s] = keep[s + 1] = keep[s + nx] = keep[s + nx + 1] = keep[t] = keep[t + 1] = keep[t + nx] = keep[t + nx + 1] = 1; } } }
-  if (C) { // tidy the edges between colours: each surface cell goes with most of its neighbours
+  if (C) { // tidy the edges between colors: each surface cell goes with most of its neighbors
     const was = C.slice(), n = new Uint8Array(256); for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1, s = k * st[2] + j * nx + 1; i < nx - 1; i++, s++) { if (!keep[s]) continue; let b = was[s], same = 1; for (const o of [1, -1, nx, -nx, st[2], -st[2]]) if (keep[s + o] && was[s + o] !== b) same = 0; if (same) continue; n.fill(0, 0, 9); n[b] = 1; for (let z = -1; z < 2; z++) for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const t = s + x + y * nx + z * st[2]; if (keep[t] && I[t] < 1e8) n[was[t]]++; } for (let q = 0; q < 8; q++) if (n[q] > n[b]) b = q; C[s] = b; }
   }
   for (let s = 0; s < NN; s++) R[s] = keep[s] ? R[s] < 1e8 ? sqrt(R[s]) : 1 : 1e9; const near1 = []; for (let k = -1; k < 1; k++) for (let j = -1; j < (k ? 2 : 1); j++) for (let i = -1; i < 2; i++) if (k || j || i < 0) if (k < 0 || j < 0 || !j && i < 0) near1.push([i + j * nx + k * st[2], hypot(i, j, k)]);

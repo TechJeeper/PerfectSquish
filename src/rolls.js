@@ -27,7 +27,7 @@ export const Rolls = {
   use(id, g) { (this.save.fil ||= {})[id] = max(0, this.left(id) - g); },
   // the fullest roll of a material, or the wanted one if there is anything on it
   bestRoll(mat, want) { const o = this.save.owned.filter(q => !mat || this.fil(q).mat === mat); if (want && o.includes(want) && this.left(want) >= 12) return want; return o.sort((a, b) => this.left(b) - this.left(a))[0]; },
-  // printed straight from your rolls? Colour orders come with their own plastic, billed by the gram
+  // printed straight from your rolls? Color orders come with their own plastic, billed by the gram
   ownRoll() { return !this.csel; },
   rollLow() { const R = this.SR; return this.ownRoll() && R && this.left(this.fsel.id) < max(1, R.grams * .12); },
   rollLine() {

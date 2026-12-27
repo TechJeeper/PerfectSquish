@@ -1,5 +1,5 @@
 // The enclosed machines: CoreXY motion, a bed that drops as the part grows,
-// and on two of them a row of docked tools for clean multi-colour work.
+// and on two of them a row of docked tools for clean multi-color work.
 import * as THREE from 'three';
 import { Kit } from './core.js';
 import { canvasTex } from './textures.js';
@@ -70,7 +70,7 @@ export class BoxPrinter extends Printer {
     // lights inside
     const lm = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff0dc, emissiveIntensity: 4.2 }); const lb = new THREE.Mesh(rbox(6, 6, 150, 1.5), lm); lb.position.set(-W + 24, NOZ + 100, 40); this.root.add(lb); this.ledBar = lm;
   }
-  frame(k, oy1) { // slotted aluminium extrusion, printed joints and a honeycomb skirt
+  frame(k, oy1) { // slotted aluminum extrusion, printed joints and a honeycomb skirt
     const ext = (len, ax, x, y, z) => { const r = ax === 'x' ? [0, 0, PI / 2] : ax === 'z' ? [PI / 2, 0, 0] : [0, 0, 0]; k.add(rbox(20, len, 20, 1.6), 'black', x, y, z, ...r); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const g = rbox(a ? .5 : 6.2, len - 2, a ? 6.2 : .5, .2); g.translate(a * 10, 0, b * 10); k.add(g, 'dark', x, y, z, ...r); } };
     const X = W - 10, Z = D - 2; for (const x of [-X, X]) { for (const z of [-Z, Z]) ext(H - 14, 'y', x, H / 2 + 7, z); for (const y of [54, H - 10]) ext(2 * Z - 20, 'z', x, y, 0); } for (const z of [-Z, Z]) for (const y of [54, H - 10]) ext(2 * X - 20, 'x', 0, y, z); ext(2 * X - 20, 'x', 0, oy1 + 6, Z);
     k.add(rbox(2 * W - 44, H - 72, 3, .6), 'inside', 0, H / 2 + 22, -Z - 9);
@@ -190,7 +190,7 @@ export class BoxPrinter extends Printer {
   }
   // full tool change, driven by the print clock so scrubbing and fast forward stay in step
   swapTo(u, from, to, px, py) {
-    if (!this.dockX.length) { // one nozzle: go to the chute, purge the old colour, wipe, return
+    if (!this.dockX.length) { // one nozzle: go to the chute, purge the old color, wipe, return
       const cx = -128, cy = 118; let x = px, y = py; if (u < .06) { const t = sm(u / .06); x = lerp(px, cx, t); y = lerp(py, cy, t); } else if (u < .94) { x = cx + (u > .8 ? 9 * sin(u * 260) * (1 - abs(u - .87) / .07) : 0); y = cy; } else { const t = sm((u - .94) / .06); x = lerp(cx, px, t); y = lerp(cy, py, t); }
       const b = u > .3 && u < .8 ? (u - .3) * 2 * 6 % 1 : 0; this.blob.scale.set(b * 4.2, b * 3.4, b * 4.2); return { x, y, ev: u < .3 ? 0 : u < .8 ? 1 : 2 };
     }

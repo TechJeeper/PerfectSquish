@@ -1,5 +1,5 @@
-// All sound is synthesised. Stepper pitch follows the real motion: a 200 step
-// motor on a 40 mm belt loop sings at five full steps per millimetre.
+// All sound is synthesized. Stepper pitch follows the real motion: a 200 step
+// motor on a 40 mm belt loop sings at five full steps per millimeter.
 export class Sound {
   constructor() { this.on = true; this.vol = 1; }
   start() {

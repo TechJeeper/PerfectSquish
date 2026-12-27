@@ -22,7 +22,7 @@ const MAKERS = [
 const ON = ['tug', 'hook', 'vase', 'toadstool', 'gear', 'gyroid', 'rocket', 'fisher', 'dragon', 'rigid', 'vase7', 'toasty'], TREES = { toadstool: 1, fisher: 1 };
 // a: the first answer is right (shuffled on screen)
 const ASK = [
-  { q: 'my corners keep lifting off the plate. what do I try first?', a: ['Clean the plate and add a brim', 'Print it faster', 'Turn the fan up'], y: 'Clean plate, brim, no draughts. In that order.' },
+  { q: 'my corners keep lifting off the plate. what do I try first?', a: ['Clean the plate and add a brim', 'Print it faster', 'Turn the fan up'], y: 'Clean plate, brim, no drafts. In that order.' },
   { q: 'can I print ABS in my bedroom with the window shut?', a: ['Vent it outside, or pick PLA', 'Yes, it smells of victory', 'Only at night'], y: 'ABS fumes want an extractor and an open window.' },
   { q: 'what is the difference between a brim and a raft?', a: ['A brim goes round it, a raft goes under it', 'They are the same thing', 'A raft floats'], y: 'Brims are a border. Rafts are a whole floor.' },
   { q: 'brand new roll, and it pops and hisses. is it haunted?', a: ['It is wet, dry it', 'Print it hotter', 'It needs oil'], y: 'The popping is water turning to steam in the nozzle.' },
@@ -31,7 +31,7 @@ const ASK = [
   { q: 'all my circles come out as eggs. what is loose?', a: ['A belt or a pulley', 'The filament', 'The glass'], y: 'One axis is lagging behind the other. Check the belts.' },
   { q: 'PLA in a hot car. what is the worst that could happen?', a: ['It droops. Use PETG or ASA', 'Nothing, plastic is plastic', 'It gets stronger'], y: 'PLA goes soft at about 60 °C. Dashboards get hotter than that.' },
   { q: 'stringing everywhere. hotter or cooler?', a: ['Cooler, and dry the roll', 'Hotter', 'Slower fans'], y: 'Runny plastic oozes on every hop.' },
-  { q: 'what is a purge tower for? it looks like waste', a: ['It clears out the old colour', 'It keeps the printer upright', 'It holds up the model'], y: 'It is waste, and it is why your white is not pink.' },
+  { q: 'what is a purge tower for? it looks like waste', a: ['It clears out the old color', 'It keeps the printer upright', 'It holds up the model'], y: 'It is waste, and it is why your white is not pink.' },
   { q: 'how much infill for a shelf bracket?', a: ['More walls first, then infill', '100% or it is art', '5% is plenty'], y: 'Walls carry most of the load.' },
   { q: 'do I need to level it before every single print?', a: ['No, only if something moved', 'Yes, twice', 'Never, not even once'], y: 'If the first layer still looks good, leave it be.' },
   { q: 'can I put the brass nozzle on glow in the dark filament?', a: ['It wears brass out. Use hardened steel', 'Yes, it polishes it', 'Only in daylight'], y: 'The glow powder is basically sandpaper.' },
@@ -40,7 +40,7 @@ const ASK = [
   { q: 'when is it safe to pull the print off?', a: ['When the plate has cooled', 'Straight away, with a chisel', 'While it is still printing'], y: 'A cool plate lets go by itself. The chisel lets go of your thumb.' },
 ];
 const IDLE = ['which camera is the relaxing one', 'I have been here since layer one of something', 'six printers and still nothing to eat', 'camera three, move your mug', 'this is just television with better plots', 'whose fan is that', 'I came to ask one question in March', 'the time zones in here are wild', 'somebody is always on layer 40', 'I vote we all print the same boat', 'my partner thinks this is a security feed', 'good morning, good evening, and good infill', 'who is still awake', 'I leave this on for the dog'];
-const MINE = ['tea break, nobody touch anything', 'first one of these today, wish me luck', 'I swear it was level this morning', 'that noise is normal. probably', 'I have run out of desk', 'this is the last one tonight. again', 'hello to whoever is new', 'my neighbour just asked what the humming is'];
+const MINE = ['tea break, nobody touch anything', 'first one of these today, wish me luck', 'I swear it was level this morning', 'that noise is normal. probably', 'I have run out of desk', 'this is the last one tonight. again', 'hello to whoever is new', 'my neighbor just asked what the humming is'];
 const HINT = ['um. is that supposed to look like that', 'somebody is making pasta', 'is one of the cameras okay??', 'I do not think that is infill', 'uh oh'];
 const THANKS = ['OH NO. stopping it. thank you!!', 'I looked away for ONE minute. you saved my hotend', 'pulling the plug. I owe you a spool', 'nooo. okay. okay. thank you for shouting'];
 const FINE = ['that is just how it looks at this stage, promise', 'my heart stopped. it is fine!', 'looks healthy from here, but thanks for watching', 'false alarm, stand down everyone'];

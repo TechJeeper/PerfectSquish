@@ -1,4 +1,4 @@
-// The machine: an i3-style bed slinger, modelled in millimetres from real
+// The machine: an i3-style bed slinger, modeled in millimeters from real
 // hardware sizes (NEMA17s, 8 mm rods, T8 lead screws, 3030 extrusion, GT2 belt).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
@@ -197,7 +197,7 @@ export class Printer {
     for (const [x, z] of [[-86, 46], [-86, -46], [86, 0]]) { k.add(bcyl(7.5, 24, .6), 'steel', x, 66 + B, z, PI / 2); k.add(rbox(20, 5, 14, 1.5), 'blackp', x, 60.6 + B, z); }
     for (const x of [-104, 0, 104]) for (const z of [-92, 0, 92]) { if (!x && !z) continue; k.add(cyl(2.9, 6, 14), 'alu', x * .96, 79 + B, z * .96); }
     k.add(rbox(16, 22, 30, 2.5), 'petg', 12, 56 + B, 0);
-    // heated bed with exposed fibreglass edge, steel sheet
+    // heated bed with exposed fiberglass edge, steel sheet
     k.add(shapeGeo(rrect(-126, -121, 126, 119, 4), [], 3, .2), 'fr4', 0, 84.6 + B, 0, PI / 2);
     k.add(shapeGeo(rrect(-124.6, -119.6, 124.6, 117.6, 4), [], .5, .1), 'pcb', 0, 86.3 + B, 0, PI / 2);
     for (const s of [-1, 1]) k.add(rbox(3, 1.6, 9, .5), 'steel', s * 117, 87.2 + B, -114);

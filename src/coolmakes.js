@@ -1,4 +1,4 @@
-// CoolMakes: the community's favourite show. Send in a print, see it on the next episode,
+// CoolMakes: the community's favorite show. Send in a print, see it on the next episode,
 // and get good enough at it and they will want to talk to you.
 import { MODELS } from './models.js';
 import { thumb } from './props.js';
@@ -46,7 +46,7 @@ export const CoolMakes = {
     const c = this.cm(), B = Object.entries(this.save.best).filter(([k]) => MODELS[k.split(':')[0]]).sort((a, b) => b[1].s - a[1].s), nu = B.filter(([k]) => !c.shown.includes(k));
     this.modal(`<h2>Send a print to CoolMakes</h2><p>They like clean work: ${NEED} points or better has a chance, 85 is as good as in. Each print can only be shown once.</p>${nu.length ? nu.slice(0, 6).map(([k, v]) => `<button class="job" data-a="cmsend" data-v="${esc(k)}"><img alt="" src="${this.cmImg(k)}"><h3>${esc(MODELS[k.split(':')[0]].name)}</h3><span class="pay">${v.s}<small>your best score</small></span></button>`).join('') : '<p>They have already shown everything you have made. Print something new.</p>'}<button data-a="close">Not now</button>`);
   },
-  cmSend(k) { if (!this.save.best[k]) return; this.cm().sub = k; this.store(); $('modal').hidden = true; this.snd.play('set'); this.toast('In the post to CoolMakes. The next episode airs when you ship an order.', 4); this.board('community'); },
+  cmSend(k) { if (!this.save.best[k]) return; this.cm().sub = k; this.store(); $('modal').hidden = true; this.snd.play('set'); this.toast('In the mail to CoolMakes. The next episode airs when you ship an order.', 4); this.board('community'); },
   // a shipped order is a week on the show's calendar
   cmShip() {
     this.cmHit = 0; const c = this.cm(), k = c.sub, s = this.save; if (!k) return ''; c.sub = ''; c.ep++; const b = s.best[k], m = k.split(':')[0]; if (!b || !MODELS[m]) return '';

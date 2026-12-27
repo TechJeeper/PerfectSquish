@@ -111,7 +111,7 @@ export function* slice(key, p) {
   // --- supports, top down ---------------------------------------------------
   const sup = new Array(nL); let hasSup = false;
   // What counts as trouble: a region that starts with nothing under it, or a ledge
-  // reaching more than a millimetre past the layer below. A span held on two
+  // reaching more than a millimeter past the layer below. A span held on two
   // opposite sides is a bridge, and short bridges print fine.
   let ovArea = 0, islands = 0, bridge = 0, badZ = 1e9; const bad = [], need = new Array(nL);
   { let tiny = new Uint8Array(NN), tinyN = new Uint8Array(NN); const seen = new Uint8Array(NN), st = [], cells = [], DIR = Array.from({ length: 12 }, (_, i) => [Math.cos(i * PI / 6), Math.sin(i * PI / 6)]);
@@ -179,7 +179,7 @@ export function* slice(key, p) {
     paths.push({ s: start, e: PX.n, type, k, closed: !!closed, air, id: L0, ex: exposedAny, tool, tc });
     curX = pts[2 * n - 2]; curY = pts[2 * n - 1];
   };
-  // multi colour: cut a path wherever the surface colour changes and file the pieces by tool
+  // multi color: cut a path wherever the surface color changes and file the pieces by tool
   const put = (pts, type, k, closed) => {
     if (!col) return emit(pts, type, k, closed);
     const z = layerZ(k) - (k ? lh : fh) * 0.5, n = pts.length / 2, runs = []; let cur = [pts[0], pts[1]], t = col(pts[0], pts[1], z);
@@ -206,7 +206,7 @@ export function* slice(key, p) {
     for (const c of order) for (const [q, type, cl] of bucket.get(c)) emit(q, type, k, cl, c); bucket.clear();
   };
 
-  // how far outside the neighbouring layers above and below are: positive means this spot needs solid skin
+  // how far outside the neighboring layers above and below are: positive means this spot needs solid skin
   const nt = max(3, ceil(0.8 / lh)), nb = max(3, ceil(0.6 / lh)), inner = -LW * p.walls, thr = -LW * 0.6;
   const skin = (k, Sk) => {
     const d = D[k]; let hasIn = false;
@@ -382,7 +382,7 @@ function roundRect(cx, cy, hx, hy, r) {
   for (const [sx, sy, a] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 8; i++) { const t = (a + i / 8) * PI / 2; p.push(cx + sx * (hx - r) + r * Math.cos(t), cy + sy * (hy - r) + r * Math.sin(t)); }
   p.push(p[0], p[1]); return split(p, 5);
 }
-// join neighbouring scan segments into long zigzags
+// join neighboring scan segments into long zigzags
 function zigzag(rows, link) {
   const out = [], used = rows.map(r => r.map(() => false));
   for (let r = 0; r < rows.length; r++) for (let s = 0; s < rows[r].length; s++) {

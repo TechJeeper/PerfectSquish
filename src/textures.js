@@ -36,7 +36,7 @@ export function bake(renderer, name, wmm, hmm, W, H, bump = 1) {
   const mk = (srgb) => { const t = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace }); t.texture.wrapS = t.texture.wrapT = THREE.RepeatWrapping; t.texture.anisotropy = 8; return t; };
   const run = (body, tgt) => { quad.material = new THREE.ShaderMaterial({ uniforms: { S: { value: new THREE.Vector2(wmm, hmm) } }, vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: NOISE + 'uniform vec2 S;' + SURF[name] + body }); const o = renderer.getRenderTarget(); renderer.setRenderTarget(tgt); renderer.render(quad, cam); renderer.setRenderTarget(o); quad.material.dispose(); };
   const a = mk(false), n = mk(false);
-  // colour is stored gamma-encoded so 8 bits are enough, and decoded in the material
+  // color is stored gamma-encoded so 8 bits are enough, and decoded in the material
   run('void main(){ vec3 c;float r,h; surf((vUv-.5)*S,c,r,h); gl_FragColor=vec4(pow(c,vec3(1./2.2)),r); }', a);
   run(`void main(){ vec3 c;float r,h,hx,hy; vec2 p=(vUv-.5)*S; vec2 e=S/vec2(${W}.,${H}.); surf(p,c,r,h); surf(p+vec2(e.x,0.),c,r,hx); surf(p+vec2(0.,e.y),c,r,hy); vec3 n=normalize(vec3((h-hx)/e.x*${bump.toFixed(2)}*.3,(h-hy)/e.y*${bump.toFixed(2)}*.3,1.)); gl_FragColor=vec4(n*.5+.5,1.); }`, n);
   return { map: a.texture, normalMap: n.texture };
