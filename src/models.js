@@ -349,8 +349,29 @@ function heep(px, py, pz) { // [body, wheels, which body colour]. Inside, y runs
   return [b, w, col];
 }
 const offroader = (x, y, z) => { const r = heep(x, y, z); return max(min(r[0], r[1]) * .9, -z); };
+// ---- stack of bins ---------------------------------------------------------------
+// Prints on its back with every bin already in its bay, then stands up. Under each front the scoop climbs at 45 degrees, so
+// the only thing holding the bins apart is half a millimetre of air. y is up when it stands, z comes out of the front.
+const WACK = { W: 23, D: 17, y0: -26, row: 13, in: 21.2, cut: [[-9.4, 8.6], [3.2], [-6.4, 9.8], [-11.6, -1]] }; // cut: where one bin ends and the next starts, bottom row last
+function wacky(x, y, z) { // [case, bins, row counted from the top]
+  const { W, D, y0, row, cut } = WACK, I = WACK.in, n = clamp(floor((y - y0) / row), 0, 3), cy = y0 + (n + .5) * row, ly = y - cy, hy = row / 2 - .8, r = 3 - n, top = y0 + 4 * row;
+  let c = max(abs(x) - W + max(0, .55 - abs(ly - (ly > 0 ? 1 : -1) * row / 2)), y0 - y, y - top, z - D); // a groove where the modules stack
+  c = max(c, -box2(x, ly, I, hy, .5));
+  c = min(c, max(box2(x, y - y0 + 1.1, W + 1, 1.3, .5), z - D - 1)); // foot
+  let tray = max(box2(x, y - top - 1.6, W + 1, 1.9, .5), z - D - 1); // grid top: four by two chamfered pockets
+  const px = x - 11.6 * (clamp(round(x / 11.6 - .5), -2, 1) + .5), pz = z - 9 - 8.6 * (z > 9 ? .5 : -.5), dp = top + 3.5 - y; tray = max(tray, -max((box2(px, pz, 5.4, 3.9, 1) + dp) * .707, dp - 2.3)); c = min(c, tray);
+  const e = cut[r]; let b = 1e9;
+  for (let i = 0; i <= e.length; i++) {
+    const l = i ? e[i - 1] + .28 : -I + .5, h = i < e.length ? e[i] - .28 : I - .5, hx = (h - l) / 2, lx = x - (l + h) / 2, H = hy - .5, o = box2(lx, ly, hx, H, .4); if (o > 6) { b = min(b, o); continue; }
+    const up = clamp((ly - H + 5.4) * .95, 0, 4.6), rib = abs(lx) > hx - 1.3 ? .7 : up > .2 && up < 4.4 ? -.22 * (sin(ly * 5) > 0 ? 1 : 0) : 0; // the lip you pull, ribbed for a thumb
+    const well = max(abs(lx) - hx + 1.3, -H + 1.3 - ly, 1.6 - z, (z - D - 2.7 + (H - ly)) * .707); b = min(b, max(o, -well, (z - D - .4 - up - rib) * .72));
+  }
+  return [c, b, r];
+}
+const organizer = (x, y, z) => { const r = wacky(x, y, z); return max(min(r[0], r[1]), -z); };
 // colour regions return a tool number for a point on or in the model
 const COL = {
+  wacky: (x, y, z) => { const r = wacky(x, y, z); return r[1] < r[0] && z > WACK.D - 1.7 ? (r[2] + 1) % 4 : 0; },
   heep: (x, y, z) => { const r = heep(x, y, z); return r[1] < r[0] ? 1 : r[2]; },
   dragon: (x, y, z) => { const r = rope(x, y, z); return r[2] < .05 && r[2] < r[0] + 1.2 ? 2 : r[1] < .05 && r[0] > -.5 ? 1 : 0; },
   pod: (x, y, z) => { const r = pod(x, y, z); return r[2] < .1 && z > POD.D - .3 ? 3 : r[1] < .1 && z > POD.D - 1.7 && r[3] < 4 ? r[3] : 0; },
@@ -372,6 +393,7 @@ export const MODELS = {
   dragon:   { name: 'Rope Dragon', f: dragon, col: COL.dragon, colours: ['teal', 'white', 'galaxy'], b: [-28, 29, -35.5, 37, 16.8], infill: 12, blurb: 'Fourteen pieces that must never fuse.' },
   pod:      { name: 'PODULITH Drawers', f: drawers, col: COL.pod, colours: ['galaxy', 'orange', 'teal', 'white'], b: [-27.7, 27.7, -24.2, 22.3, 30.6], infill: 12, blurb: 'Three drawers, already in their case.' },
   heep:     { name: 'PIP Heep 4x4', f: offroader, col: COL.heep, colours: ['ocean', 'galaxy', 'white'], b: [-29, 31, -17, 16.9, 32], stand: 1, infill: 12, blurb: 'Prints on its side. Drives off on its wheels.' },
+  wacky:    { name: 'WackyStacky Organizer', f: organizer, col: COL.wacky, colours: ['galaxy', 'red', 'macaw', 'ocean'], b: [-24.2, 24.2, -28.6, 29.7, 22.6], stand: 1, infill: 12, blurb: 'Eleven bins, one print, no assembly.' },
   hook:     { name: 'Coat hook', f: hook, b: [-17, 19.5, -25, 25, 16], infill: 40, blurb: 'Someone will hang a wet coat on this.' },
 };
 

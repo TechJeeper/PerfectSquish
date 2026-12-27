@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.9', name: 'A place for everything', date: '26 December 2026', added: [
+    'WackyStacky Organizer by ZombieHamster, a little cabinet with eleven bins and a grid top. It prints on its back in one go, then stands up',
+    'Two new orders for it from Gus at the allotment society, one of them with a colour for each row',
+  ] },
   { v: '0.8.4', name: 'Read the manual', date: '26 December 2026', fixed: [
     'The About page now explains the objectives, how to play step by step, scoring, how to fix a failing print, and the controls',
   ] },

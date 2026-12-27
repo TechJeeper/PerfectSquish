@@ -14,6 +14,7 @@ const GUESTS = [
   ['gear', 'white', 'toothfully_yours', 'Sixty hours of design work, so it can go round.'], ['rocket', 'macaw', 'ada_and_dad', 'Ada is nine, and her layer lines are better than yours.'],
   ['hook', 'teal', 'hangry_hanna', 'It is a hook. It is a very, very good hook.'], ['cube', 'orange', 'calib_ration', 'Twenty point zero zero. Somebody check on this person.'],
   ['dragon', 'teal', 'Built_under_Bot', 'It is a dragon. It is made of rope. We have eleven on order.'], ['pod', 'orange', 'Verrari3d', 'It started as one drawer. We can no longer see the wall.'], ['heep', 'ocean', 'Wreckemdude', 'It rolled off the plate, off the desk, and under the fridge. Five stars.'],
+  ['wacky', 'red', 'ZombieHamster', 'Eleven bins, and every one of them already has a single mystery screw in it.'],
 ];
 const LOVE = ['Look at those walls. I would like to live in there.', 'Pause it. Zoom in. No, further. There is nothing wrong with it.', 'I held this for eleven minutes and missed a meeting.', 'My own version of this is in the bin. Next to my dignity.'], LIKE = ['A lovely one. There is a string on the back, and we forgive it.', 'Good print. Honest print. A print you could take home to your parents.'];
 // q: question, o: [answer, points, what the hosts say]
