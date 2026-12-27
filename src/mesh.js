@@ -34,13 +34,26 @@ const mat = s => { const m = s ? s.trim().split(/\s+/).map(Number) : null; retur
 const mul = (a, b) => { const r = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) r.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j] + (i === 3 ? b[9 + j] : 0)); return r; }; // a first, then b
 class Buf { constructor(C, n = 4096) { this.a = new C(n); this.n = 0; } push(v) { if (this.n === this.a.length) { const b = new this.a.constructor(this.n * 2); b.set(this.a); this.a = b; } this.a[this.n++] = v; } }
 
+// Colours brushed on in a slicer. Each painted triangle carries hex digits, read from the last to the first: the low two
+// bits say how many sides were cut (none: the next bits name a filament), and the pieces follow, last piece first.
+const KIDS = [null, [[0, 1, 3], [3, 2, 0]], [[0, 3, 5], [3, 1, 5], [1, 2, 5]], [[0, 3, 5], [3, 1, 4], [4, 2, 5], [3, 4, 5]]]; // corners 0 1 2, then the middles of the cut sides
+function unpaint(code, A, out) { // out(filament, nine numbers); filament 0 is not painted
+  if (!/^[0-9A-F]+$/.test(code)) return false; let p = code.length; const next = () => p > 0 ? parseInt(code[--p], 16) : -1;
+  const walk = (T, depth) => {
+    const c = next(); if (c < 0 || depth > 24) return false; const cut = c & 3; if (!cut) { let s = c >> 2; if (s === 3) { let n = next(); while (n === 15) { s += 15; n = next(); } if (n < 0) return false; s += n; } out(s, T); return true; }
+    const k = c >> 2; if (k > 2 || cut === 3 && k) return false; const V = [0, 1, 2].map(i => { const j = (i + k) % 3 * 3; return [T[j], T[j + 1], T[j + 2]]; }), mid = (a, b) => [0, 1, 2].map(i => (V[a][i] + V[b][i]) / 2);
+    V[3] = cut === 1 ? mid(1, 2) : mid(0, 1); V[4] = mid(1, 2); V[5] = mid(2, 0); const K = KIDS[cut]; for (let i = K.length - 1; i >= 0; i--) if (!walk(K[i].flatMap(j => V[j]), depth + 1)) return false; return true;
+  }; return walk(A, 0);
+}
+const SPARE = ['#ff8000', '#3ec0ff', '#db5182', '#43a047', '#fbeb7d', '#8e24aa', '#e53935', '#29b2b2']; // for painted files that do not say which filaments they used
+
 function readModel(x, lim) {
   const M = { unit: 1, obj: new Map(), group: new Map(), items: [], painted: 0 }; let o = null, g = null;
   for (const [, end, t, a] of tags(x)) {
     if (end) { if (t === 'object') o = null; else if (t === 'resources') g = null; continue; }
     switch (t) {
       case 'vertex': if (o) { const q = attrs(a); o.v.push(+q.x); o.v.push(+q.y); o.v.push(+q.z); } break;
-      case 'triangle': if (o) { const q = attrs(a); o.t.push(+q.v1); o.t.push(+q.v2); o.t.push(+q.v3); if (q.pid !== undefined || q.p1 !== undefined) (o.p ||= new Map()).set(o.t.n / 3 - 1, [q.pid ?? o.pid, q.p1 ?? o.pi]); if (q.paint_color || q.mmu_segmentation) M.painted = 1; if (o.t.n > lim * 3) throw new Bad(`That model has more than ${lim / 1e6} million triangles, which is too many here. Try a simpler version of it.`); } break;
+      case 'triangle': if (o) { const q = attrs(a); o.t.push(+q.v1); o.t.push(+q.v2); o.t.push(+q.v3); if (q.pid !== undefined || q.p1 !== undefined) (o.p ||= new Map()).set(o.t.n / 3 - 1, [q.pid ?? o.pid, q.p1 ?? o.pi]); { const c = q.paint_color || q.mmu_segmentation; if (c) { (o.paint ||= new Map()).set(o.t.n / 3 - 1, c); M.painted = 1; } } if (o.t.n > lim * 3) throw new Bad(`That model has more than ${lim / 1e6} million triangles, which is too many here. Try a simpler version of it.`); } break;
       case 'model': M.unit = UNIT[attrs(a).unit] || 1; break;
       case 'object': { const q = attrs(a); o = { id: q.id, name: q.name || '', type: q.type || 'model', pid: q.pid, pi: q.pindex, v: new Buf(Float32Array), t: new Buf(Uint32Array), p: null, c: [] }; M.obj.set(q.id, o); break; }
       case 'component': if (o) { const q = attrs(a); o.c.push({ id: q.objectid, path: q.path, m: mat(q.transform) }); } break;
@@ -78,13 +91,15 @@ async function read3mf(buf, lim) {
   const walk = async (M, id, m, set, item, depth, leaf) => {
     const o = M.obj.get(id); if (!o || depth > 12) return; if (o.type === 'support' || o.type === 'solidsupport') return; const part = set?.part.get(leaf ?? id); if (part?.skip) { skip.n++; return; }
     if (o.t.n) {
-      const e = part?.e || set?.e || (set ? 1 : 0), base = S.fil[e - 1] || null, nv = o.v.n / 3, V = o.v.a, T = o.t.a, own = o.pid !== undefined ? M.look(o.pid, o.pi) : null, k = colour(own || base), byVol = new Map();
+      const e = part?.e || set?.e || (set || o.paint ? 1 : 0), ink = n => S.fil[n - 1] || (o.paint && n ? SPARE[(n - 1) % 8] : null), base = ink(e), nv = o.v.n / 3, V = o.v.a, T = o.t.a, own = o.pid !== undefined ? M.look(o.pid, o.pi) : null, k = colour(own || base), byVol = new Map();
       if (P.n / 9 + o.t.n / 3 > lim) throw new Bad(`That model has more than ${lim / 1e6} million triangles, which is too many here. Try a simpler version of it.`);
       for (let i = 0; i < o.t.n; i += 3) {
         const n = i / 3; let c = k; const q = o.p?.get(n), h = q && M.look(q[0], q[1]); if (h) c = colour(h);
-        else if (set?.vol.length) { let w = byVol.get('l'); if (!w || n < w.a || n > w.b) { w = set.vol.find(v => n >= v.a && n <= v.b); byVol.set('l', w); } if (w?.skip) continue; if (w && !own) c = colour(S.fil[(w.e || set.e || 1) - 1] || null); }
-        if (T[i] >= nv || T[i + 1] >= nv || T[i + 2] >= nv) continue; for (let j = 0; j < 3; j++) { const s = T[i + j] * 3, x = V[s], y = V[s + 1], z = V[s + 2]; P.push((x * m[0] + y * m[3] + z * m[6] + m[9]) * M.unit); P.push((x * m[1] + y * m[4] + z * m[7] + m[10]) * M.unit); P.push((x * m[2] + y * m[5] + z * m[8] + m[11]) * M.unit); }
-        C.push(c); I.push(item);
+        else if (set?.vol.length) { let w = byVol.get('l'); if (!w || n < w.a || n > w.b) { w = set.vol.find(v => n >= v.a && n <= v.b); byVol.set('l', w); } if (w?.skip) continue; if (w && !own) c = colour(ink(w.e || set.e || 1)); }
+        if (T[i] >= nv || T[i + 1] >= nv || T[i + 2] >= nv) continue; const A = []; for (let j = 0; j < 3; j++) { const s = T[i + j] * 3, x = V[s], y = V[s + 1], z = V[s + 2]; A.push((x * m[0] + y * m[3] + z * m[6] + m[9]) * M.unit, (x * m[1] + y * m[4] + z * m[7] + m[10]) * M.unit, (x * m[2] + y * m[5] + z * m[8] + m[11]) * M.unit); }
+        const add = (t, c) => { for (const v of t) P.push(v); C.push(c); I.push(item); }, code = o.paint?.get(n); if (!code) { add(A, c); continue; }
+        const L = [], fine = unpaint(code, A, (f, t) => L.push([f ? colour(ink(f)) : c, t])); if (!fine) add(A, c); else if (L.every(q => q[0] === L[0][0])) add(A, L[0][0]); else if (P.n / 9 + L.length + (o.t.n - i) / 3 <= lim) for (const [f, t] of L) add(t, f);
+        else { const w = new Map(); for (const [f, t] of L) w.set(f, (w.get(f) || 0) + area(t, 0)); add(A, [...w].sort((a, b) => b[1] - a[1])[0][0]); } // too many pieces for this device: the colour covering most of it wins
       }
     }
     for (const c of o.c) await walk(c.path ? await get(c.path) : M, c.id, mul(c.m, m), set, item, depth + 1, c.id);

@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.11', name: 'Licence to spill', date: '27 December 2026', added: [
+    'Vase 007 by StubblePrinter, a thin spiral vase with eighteen swirling ridges, and an order for one from the front desk',
+    'Colours painted on in Bambu Studio, Orca or PrusaSlicer now come through when you add a 3MF. You need a multi-colour printer to print them',
+  ] },
   { v: '0.10', name: 'Bring your own', date: '27 December 2026', added: [
     'Print your own STL and 3MF files. Add one under Models, or drop it on the page. Files are read on your device and never sent anywhere',
     '3MF colours are kept: standard colours, and the filament given to each part in Bambu Studio, Orca or PrusaSlicer. Extra colours are merged to suit your printer',

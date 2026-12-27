@@ -105,6 +105,17 @@ function tug(x, y, z) {
   return max(d, -z);
 }
 
+// Vase 007: round belly, narrow neck, flared lip, and eighteen ridges that swirl round it. One continuous thin wall.
+const V7 = [[0, 13.4, 34], [.33, 22.4, 0], [.74, 12.4, 0], [1, 18.8, 34]], V7H = 74;
+function vase7(x, y, z) {
+  const H = V7H, t = z < 0 ? 0 : z > H ? 1 : z / H, r = hypot(x, y), i = t < V7[1][0] ? 0 : t < V7[2][0] ? 1 : 2, [t0, p, m] = V7[i], [t1, q, n] = V7[i + 1], w = t1 - t0, s = (t - t0) / w, s2 = s * s, s3 = s2 * s;
+  const R = (2 * s3 - 3 * s2 + 1) * p + (s3 - 2 * s2 + s) * w * m + (3 * s2 - 2 * s3) * q + (s3 - s2) * w * n, dR = ((6 * s2 - 6 * s) * (p - q)) / w + (3 * s2 - 4 * s + 1) * m + (3 * s2 - 2 * s) * n;
+  const o0 = r - R; if (o0 > 5 || o0 < -7 && z > 8) return max(abs(o0) * .7 - 2, z - H, -z); // well clear of the wall
+  const tw = 2.1 * (3 * t * t - 2 * t * t * t), dtw = 12.6 * t * (1 - t), a = atan2(y, x) + tw, u = a * 9, su = sin(u), cu = cos(u), c = sqrt(su * su + .03), fade = min(1, (1 - t) * 9) * min(1, .35 + t * 6), A = 1.7 * fade, B = .45 * fade;
+  const rib = A * (c - .75) + B * sin(a * 5 + 1.3), da = A * 9 * su * cu / c + B * 5 * cos(a * 5 + 1.3), g = 1 / sqrt(1 + (da / max(r, 6)) ** 2 + ((dR + da * dtw) / H) ** 2), o = (o0 - rib) * g;
+  return max(min(max(o, -(o + 1.02)), max(o, z - 1.4)), -z, z - H);
+}
+
 function vase(x, y, z) {
   const H = 72, t = z / H;
   const a = atan2(y, x) + t * 1.75, r = hypot(x, y);
@@ -386,6 +397,7 @@ export const MODELS = {
   cube:     { name: 'Calibration cube', f: cube, b: [-10.6, 10.6, -10.6, 10.6, 20], infill: 15, blurb: 'Twenty millimetres of truth.' },
   tug:      { name: 'Harbour tug', f: tug, col: COL.tug, colours: ['red', 'galaxy', 'orange', 'white'], b: [-27, 33, -13.8, 13.8, 35.4], infill: 15, blurb: 'Arches, portholes and a raked bow.' },
   vase:     { name: 'Twisted vase', f: vase, b: [-28, 28, -28, 28, 72], infill: 0, thin: 1, blurb: 'Thin walls. Every wobble shows.' },
+  vase7:    { name: 'Vase 007', f: vase7, b: [-23.5, 23.5, -23.5, 23.5, 74], infill: 0, thin: 1, blurb: 'Shaken by ringing. Not stirred.' },
   gear:     { name: 'Herringbone gear', f: gear, b: [-25, 25, -25, 25, 14], infill: 40, blurb: 'Has to mesh. Tolerances matter.' },
   gyroid:   { name: 'Gyroid orb', f: gyroid, b: [-21.5, 21.5, -21.5, 21.5, 39.4], infill: 15, heals: 1, blurb: 'Pure travel moves. Stringing magnet.' },
   toadstool:{ name: 'Toadstool', f: toadstool, col: COL.toadstool, colours: ['white', 'red'], b: [-21, 21, -21, 21, 40.4], infill: 12, supports: true, blurb: 'That cap will not print in mid air.' },
