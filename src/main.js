@@ -52,12 +52,17 @@ function touchSliders(root) {
   root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
 }
 
+// How far the wheel turned, in pixels. Some browsers, mice and add-ons send lines, pages or no usable number at all.
+function wheelBy(e) { let y = e.deltaY; const m = e.deltaMode; if (!Number.isFinite(y)) y = -e.wheelDeltaY; else y *= m === 1 ? 33 : m === 2 ? 400 : 1; return Number.isFinite(y) ? clamp(y, -120, 120) : 0; }
+
 class Rig { // orbit camera with damping
   constructor(cam) { this.cam = cam; this.g = { x: 0, y: 190, z: 0, d: 880, a: -.42, p: .2, f: 30 }; this.c = { ...this.g }; this.pad = { l: 0, r: 0, t: 0, b: 0 }; this.pc = { x: 0, y: 0 }; this.k = 4; this.fit = 1; this.moved = 9; this.min = 60; this.max = 1500; this.amax = 9; }
   go(o, snap) { Object.assign(this.g, o); this.k = 3.2; this.moved = 0; if (snap) { Object.assign(this.c, this.g); this.snap = true; } }
   drag(dx, dy) { this.g.a = clamp(this.g.a - dx * .0052, -this.amax, this.amax); this.g.p = clamp(this.g.p + dy * .0045, -.02, 1.45); this.k = 14; this.moved = 0; }
-  zoom(f) { this.g.d = clamp(this.g.d * f, this.min, this.max); this.k = 12; this.moved = 0; }
+  zoom(f) { if (!(f > 0 && f < Infinity)) return; this.g.d = clamp(this.g.d * f, this.min, this.max); this.k = 12; this.moved = 0; }
   update(dt, w, h) {
+    // one value that is not a number would blank the picture for good, so fall back to the last good view
+    const ok = this.ok ||= { x: 0, y: 190, z: 0, d: 880, a: -.42, p: .2, f: 30 }; for (const q in ok) { if (Number.isFinite(this.g[q])) ok[q] = this.g[q]; else this.g[q] = ok[q]; if (!Number.isFinite(this.c[q])) this.c[q] = this.g[q]; } if (!Number.isFinite(this.fit)) this.fit = 1; if (!Number.isFinite(this.pc.x + this.pc.y)) this.pc = { x: 0, y: 0 };
     const c = this.c, g = this.g, k = 1 - exp(-dt * this.k); let m = 0; for (const q in g) { const o = c[q]; c[q] += (g[q] - o) * k; m = max(m, abs(c[q] - o) / (q === 'a' || q === 'p' ? .001 : q === 'f' ? .1 : .35)); }
     const P = this.pad, fw = max(120, w - P.l - P.r), fh = max(120, h - P.t - P.b), ox = (P.r - P.l) / 2, oy = (P.b - P.t) / 2, kk = this.snap ? 1 : 1 - exp(-dt * 5); this.pc.x += (ox - this.pc.x) * kk; this.pc.y += (oy - this.pc.y) * kk; this.snap = false;
     // keep the subject the same size in whatever space the panels leave free
@@ -383,7 +388,7 @@ class Game {
       if (tool() && !(this.state === 'inspect' && e.pointerType === 'mouse')) this.toolAt(e.clientX, e.clientY, e.clientX - p.sx, dy); if (!tool() || (this.state === 'inspect')) this.rig.drag(dx, dy);
     });
     const up = e => { const p = P.get(e.pointerId); P.delete(e.pointerId); pinch = 0; this.snd.rub(0); this.wp = null; if (this.state === 'pop') this.flexTo(0); if (p && hypot(p.x - p.sx, p.y - p.sy) < 9 && this.t - p.t < .5 && this.state === 'inspect' && this.supN > 0) this.tug(); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-    c.addEventListener('wheel', e => { e.preventDefault(); if (this.state === 'first' && e.altKey) this.nudge(e.deltaY > 0 ? -1 : 1); else this.rig.zoom(exp(clamp(e.deltaY, -120, 120) * .0011)); }, { passive: false });
+    c.addEventListener('wheel', e => { e.preventDefault(); if (this.state === 'first' && e.altKey) { const y = wheelBy(e); if (y) this.nudge(y > 0 ? -1 : 1); } else this.rig.zoom(exp(wheelBy(e) * .0011)); }, { passive: false });
     addEventListener('keydown', e => { if (e.target.closest?.('input,textarea')) return; if (e.key === 'Escape') { $('modal').hidden ? this.settings() : $('modal').hidden = true; } if (e.key === 'p' && $('modal').hidden) this.pause(); if (this.state === 'first') { if (e.key === 'ArrowDown') this.nudge(-1); if (e.key === 'ArrowUp') this.nudge(1); } if (this.state === 'pop') { if (e.key === 'ArrowLeft') this.flexTo(-1); if (e.key === 'ArrowRight') this.flexTo(1); } });
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault());
   }
