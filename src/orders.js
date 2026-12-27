@@ -6,7 +6,7 @@ import { register, LIB } from './studio.js';
 const { round, max, min } = Math;
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return (s >>> 8) / 16777216; };
 // default print time in minutes and weight in grams on the Kestrel i3, measured with the slicer
-export const BASE = { cube: [11, 3.2], tug: [27, 7], hook: [14, 3.3], vase: [37, 10], toadstool: [39, 8], gear: [54, 12], gyroid: [40, 8], rocket: [26, 6], fisher: [48, 6], dragon: [40, 9], pod: [91, 28.5], heep: [51, 15.9] };
+export const BASE = { cube: [11, 3.2], tug: [27, 7], hook: [14, 3.3], vase: [37, 10], toadstool: [39, 8], gear: [54, 12], gyroid: [40, 8], rocket: [26, 6], fisher: [48, 6], dragon: [40, 9], pod: [91, 28.5], heep: [61, 15.9] };
 const WHO = ['Imani, school makerspace', 'Tomas, model harbour', 'Bea, corner café', 'Noor, florist', 'Pip, puppet theatre', 'Ruth, clock repair', 'Leo, maths teacher', 'Ada, age nine', 'Wren, river trust', 'Gus, allotment society', 'Marit, night bus driver', 'Oskar, chess club', 'Fern, vet', 'Dev, quiz host', 'Sister Agnes, bell ringer', 'Yusuf, bike workshop', 'Hattie, retired welder', 'Kofi, radio station', 'Lena, escape room', 'Bram, cheese stall'];
 const lc = s => /^([A-Z]{2}|Rope)/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 // k: kind, from: reputation at which it starts turning up, m: models, x: pay factor, t: words, n: the hard requirement
@@ -48,7 +48,7 @@ export const Orders = {
   },
   // people who know you own a fast printer expect it sooner
   due(j) {
-    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 80 }[j.model] || j.mins) * (M.id === 'r1' ? 2.9 : M.id === 'q4' ? 1 : 1.3)) };
+    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 90 }[j.model] || j.mins) * (M.id === 'r1' ? 2.9 : M.id === 'q4' ? 1 : 1.3)) };
     return M.box ? { ...j, mins: max(9, round(j.mins * .55)) } : j;
   },
   // ---- a second bench: spare printers that work while you do

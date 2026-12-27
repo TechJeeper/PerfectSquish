@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.8.3', name: 'Side parked', date: '26 December 2026', fixed: [
+    'The PIP Heep 4x4 now prints on its side like a real print-in-place car, with cone axles, open windows and no supports',
+    'When it comes off the plate it tips over and lands on its wheels',
+  ] },
   { v: '0.8.2', name: 'Eyes on the plate', date: '26 December 2026', fixed: [
     'The 3D view no longer goes blank and stays blank when the mouse wheel sends a value the game cannot use, seen by a player on Firefox',
   ] },
