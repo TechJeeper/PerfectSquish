@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.8.4', name: 'Read the manual', date: '26 December 2026', fixed: [
+    'The About page now explains the objectives, how to play step by step, scoring, how to fix a failing print, and the controls',
+  ] },
   { v: '0.8.3', name: 'Side parked', date: '26 December 2026', fixed: [
     'The PIP Heep 4x4 now prints on its side like a real print-in-place car, with cone axles, open windows and no supports',
     'When it comes off the plate it tips over and lands on its wheels',
