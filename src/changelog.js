@@ -1,6 +1,11 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.13', name: 'Spaghetti patrol', date: '27 December 2026', added: [
+    'MakerSet, under Community: six makers printing live around the clock. Talk in chat, answer questions, and report spaghetti when you spot it',
+    'Helping on MakerSet earns reputation, and the people you meet there join your next stream',
+    'A new achievement for reporting ten failed prints',
+  ] },
   { v: '0.12', name: 'Heavens, that is rigid', date: '27 December 2026', added: [
     'Rigid Organizer by K2_Heaven, a stepped desk organizer with eight bins, a slot at the back and mesh sides. It prints upright on its flat bottom with no supports',
     'Two new orders for it from Walt at the repair café, one of them in two colours',
