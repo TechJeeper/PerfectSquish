@@ -1,6 +1,13 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.10', name: 'Bring your own', date: '27 December 2026', added: [
+    'Print your own STL and 3MF files. Add one under Models, or drop it on the page. Files are read on your device and never sent anywhere',
+    '3MF colours are kept: standard colours, and the filament given to each part in Bambu Studio, Orca or PrusaSlicer. Extra colours are merged to suit your printer',
+    'Turn a model, find its best side and set its size before you save it. Your files can go on your stall, to fests and to CoolMakes',
+  ], fixed: [
+    'Working out supports no longer makes the game stutter on large models',
+  ] },
   { v: '0.9', name: 'A place for everything', date: '26 December 2026', added: [
     'WackyStacky Organizer by ZombieHamster, a little cabinet with eleven bins and a grid top. It prints on its back in one go, then stands up',
     'Two new orders for it from Gus at the allotment society, one of them with a colour for each row',

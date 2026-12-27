@@ -116,6 +116,7 @@ export function* slice(key, p) {
   let ovArea = 0, islands = 0, bridge = 0, badZ = 1e9; const bad = [], need = new Array(nL);
   { let tiny = new Uint8Array(NN), tinyN = new Uint8Array(NN); const seen = new Uint8Array(NN), st = [], cells = [], DIR = Array.from({ length: 12 }, (_, i) => [Math.cos(i * PI / 6), Math.sin(i * PI / 6)]);
     for (let k = 1; k < nL; k++) {
+      if (NN * (k & 15) > 6e5 || !(k & 15)) yield { stage: 'Supports', p: 0.45 };
       const d = D[k], e = D[k - 1]; let nd = null; seen.fill(0); tinyN.fill(0); // specks too small to notice must not count as footing for the next layer
       for (let q = 0; q < NN; q++) if (d[q] < 0 && !seen[q]) { // whole islands
         st.length = cells.length = 0; st.push(q); seen[q] = 1; let held = 0; while (st.length) { const c = st.pop(); cells.push(c); if (e[c] < -0.02 && !tiny[c]) held++; for (const o of [1, -1, nx, -nx]) { const n = c + o; if (n >= 0 && n < NN && d[n] < 0 && !seen[n]) { seen[n] = 1; st.push(n); } } }
@@ -132,6 +133,7 @@ export function* slice(key, p) {
   { const none = new Uint8Array(NN); sup.fill(none); }
   if (p.supports) { let run = new Uint8Array(NN);
     for (let k = nL - 1; k >= 0; k--) {
+      if (!(k & 7)) yield { stage: 'Supports', p: 0.45 };
       const cur = new Uint8Array(NN), d = D[k]; for (let q = 0; q < NN; q++) if (run[q] && d[q] > 0.55) cur[q] = 1; sup[k] = cur;
       if (k > 0) { const e = D[k - 1], nd = need[k]; run = new Uint8Array(NN); for (let q = 0; q < NN; q++) { if (nd && nd[q] || badZ < 1e9 && d[q] < 0 && e[q] > lh * 1.5) { run[q] = 1; hasSup = true; } else if (cur[q]) run[q] = 1; } }
     }
