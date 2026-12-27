@@ -19,7 +19,7 @@ const MAKERS = [
   ['otis_overhang', 'a shed, legally', 0x7a5b40, 0xe8b93c, 0], ['priya_prints', 'a very tidy office', 0xa7b0b5, 0x1fa598, 1], ['bench_ben', 'under the stairs', 0x4b5266, 0x8fd14f, 1],
   ['lena_layers', 'an attic in Bergen', 0x8d7a92, 0xe5679b, 0], ['two_am_tomas', 'a kitchen, at 2 am', 0x3a4152, 0xf0f0ea, 0], ['shopclass_sam', 'a school workshop', 0x8c8a66, 0xd4490f, 1], ['yarn_and_yaw', 'a craft room', 0xa06b6b, 0x5b6ee0, 0],
 ];
-const ON = ['tug', 'hook', 'vase', 'toadstool', 'gear', 'gyroid', 'rocket', 'fisher', 'dragon', 'rigid', 'vase7'], TREES = { toadstool: 1, fisher: 1 };
+const ON = ['tug', 'hook', 'vase', 'toadstool', 'gear', 'gyroid', 'rocket', 'fisher', 'dragon', 'rigid', 'vase7', 'toasty'], TREES = { toadstool: 1, fisher: 1 };
 // a: the first answer is right (shuffled on screen)
 const ASK = [
   { q: 'my corners keep lifting off the plate. what do I try first?', a: ['Clean the plate and add a brim', 'Print it faster', 'Turn the fan up'], y: 'Clean plate, brim, no draughts. In that order.' },

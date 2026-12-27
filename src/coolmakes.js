@@ -14,6 +14,7 @@ const GUESTS = [
   ['gear', 'white', 'toothfully_yours', 'Sixty hours of design work, so it can go round.'], ['rocket', 'macaw', 'ada_and_dad', 'Ada is nine, and her layer lines are better than yours.'],
   ['hook', 'teal', 'hangry_hanna', 'It is a hook. It is a very, very good hook.'], ['cube', 'orange', 'calib_ration', 'Twenty point zero zero. Somebody check on this person.'],
   ['dragon', 'teal', 'Built_under_Bot', 'It is a dragon. It is made of rope. We have eleven on order.'], ['pod', 'orange', 'Verrari3d', 'It started as one drawer. We can no longer see the wall.'], ['heep', 'ocean', 'Wreckemdude', 'It rolled off the plate, off the desk, and under the fridge. Five stars.'],
+  ['toasty', 'macaw', 'KarenWowDesigns', 'It brought its own toast. That is more than any other guest has done.'],
   ['rigid', 'orange', 'K2_Heaven', 'We dropped it down the studio stairs. The stairs have asked for a day off.'],
   ['vase7', 'berry', 'StubblePrinter', 'The name is Vase. Spiral Vase. It expects you to dust.'],
   ['wacky', 'red', 'ZombieHamster', 'Eleven bins, and every one of them already has a single mystery screw in it.'],

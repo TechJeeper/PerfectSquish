@@ -7,7 +7,7 @@ const flush = () => {
 };
 export const count = e => { if (Q.length > 30) return; Q.push(e); if (!on) { on = 1; tries = 0; setTimeout(flush, 50); } };
 
-const MODEL = new Set(['cube', 'tug', 'hook', 'vase', 'toadstool', 'gear', 'gyroid', 'rocket', 'fisher', 'dragon', 'pod', 'heep', 'wacky', 'vase7', 'rigid']), NET = ['x', 'facebook', 'bluesky', 'threads', 'reddit', 'whatsapp'];
+const MODEL = new Set(['cube', 'tug', 'hook', 'vase', 'toadstool', 'gear', 'gyroid', 'rocket', 'fisher', 'dragon', 'pod', 'heep', 'wacky', 'vase7', 'rigid', 'toasty']), NET = ['x', 'facebook', 'bluesky', 'threads', 'reddit', 'whatsapp'];
 const kind = j => j?.own ? 'own-print' : MODEL.has(j?.model) ? j.model + (j.multi ? '-colour' : '') : 'custom';
 export function watch(P) {
   const after = (n, f) => { const o = P[n]; if (!o) return; P[n] = function (...a) { const live = this.live, fault = this.fault, r = o.apply(this, a); try { f.call(this, a, { live, fault }); } catch { } return r; }; };

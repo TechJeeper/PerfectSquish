@@ -15,6 +15,7 @@ export const LIB = {
   vase: { by: 'cinder.and.slip', lic: 'nc', fee: 30, price: 14 }, toadstool: { by: 'mossworks', lic: 'nc', fee: 45, price: 16 }, fisher: { by: 'studio_halcyon', lic: 'nc', fee: 80, price: 26 },
   dragon: { by: 'Built_under_Bot', lic: 'nc', fee: 60, price: 22 }, pod: { by: 'Verrari3d', lic: 'by', price: 24 }, heep: { by: 'Wreckemdude', lic: 'nc', fee: 55, price: 20 },
   wacky: { by: 'ZombieHamster', lic: 'nc', fee: 60, price: 24 }, vase7: { by: 'StubblePrinter', lic: 'nc', fee: 35, price: 15 }, rigid: { by: 'K2_Heaven', lic: 'nc', fee: 60, price: 24 },
+  toasty: { by: 'KarenWowDesigns', lic: 'nc', fee: 50, price: 20 },
 };
 const LIC = { pd: 'Public domain. Sell away.', by: 'Free to sell if you credit the designer.', nc: 'Free for personal use. Selling needs a commercial licence.' };
 const TERMS = {

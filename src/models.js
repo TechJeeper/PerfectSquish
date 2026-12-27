@@ -126,6 +126,36 @@ function rigid(x, y, z) {
   return max(d, -z);
 }
 
+// Toasty Duck: a duck in a bobble hat, scarf and mittens, hugging a slice of toast.
+// Everything that sticks out is a teardrop (round on top, 45 degrees underneath), so it prints sitting up with no supports.
+const drop = (r, w, R) => w < 0 && r < -w ? (r - w - 1.4142 * R) * .70711 : sqrt(r * r + w * w) - R;
+const limb = (x, y, z, a, b, c, d, e, f, r0, r1) => { const vx = d - a, vy = e - b, t = clamp(((x - a) * vx + (y - b) * vy) / (vx * vx + vy * vy), 0, 1); return drop(hypot(x - a - vx * t, y - b - vy * t), z - c - (f - c) * t, r0 + (r1 - r0) * t); };
+const TD = [0, 0, 0, 0]; // feathers, beak and toast, wool, eyes
+function toastyAt(wx, wy, z) {
+  const x = -wy, y = wx; // it faces the front of the plate
+  const ay = abs(y), hx = x - 5, hr = hypot(hx, y), an = atan2(y, hx);
+  // body: an egg that narrows gently to a wide flat base
+  const lo = z < 13 ? 1 - .17 * ((13 - z) / 13) ** 2 : 1; let b = ell((x + 2) / lo, y / lo, z < 13 ? 0 : z - 13, 19, 15.5, 14.5) * .9;
+  b = smin(b, cap3(x, y, z, -13, 0, 15, -21, 0, 27, 7, 1.6), 5); const egg = b;
+  b = smin(b, sqrt(hx * hx + y * y + (z - 35) ** 2) - 12, 3);
+  b = smin(b, min(limb(x, ay, z, -13, 10.6, 20, 0, 13.6, 16, 1.6, 5), limb(x, ay, z, 0, 13.6, 16, 12.5, 9.2, 12.5, 5, 3.2)), 1.6);
+  // bill, with a line for the smile
+  let bill = max(ell(x - 16, y, z - 34, 7.8, 6.8, 4.6), (x - z + 13.5) * .70711); bill = max(bill, -max(abs(z - 33.4 - .04 * y * y) - .32, -.6 - bill));
+  // toast: a slice standing on the plate, crust proud of the crumb, a heart of jam in the middle
+  const w = 6.4 + clamp((z - 9) * .8, 0, 1.9), lobe = z > 13.4 ? smin(hypot(ay - 4.5, z - 13.4) - 3.8, max(ay - 5, z - 15.6), .6) : max(ay - w, -z);
+  const crumb = max(lobe, x - 19.7, 16.2 - x), rim = max(abs(lobe + .8) - .8, 15.8 - x, x - 20.6), back = max(ay - 5.4, z - 14.5, 8 - x, x - 16.6);
+  const hu = ay, hv = z - 8, heart = max((hu * hu * .9 + (hv - .75 * Math.pow(hu, .8)) ** 2 - 7.6) * .2, x - 20.5, 18.5 - x);
+  // wool
+  const knit = .22 * sin(an * 26), dome = ell(hx, y, max(0, z - 43), 10.4, 10.4, 11.4) + knit, hat = max(dome, 42 - z), brim = drop(abs(hr - 9.4), z - 43.4, 2.7) + .28 * sin(an * 30);
+  const pom = drop(hr, z - 56.6, 4.3) + .35 * sin(an * 7) * sin(z * 1.7);
+  const wrap = drop(abs(hr - 8.3), z - 26, 3.3) + .2 * sin(an * 20 + z * 1.6);
+  const tail = max(egg - 2.1, abs(y - 7.2 + (z - 20) * .12) - 3, z - 26, (11.4 - z + egg) * .70711, 4 - x) + .16 * sin(z * 3.2);
+  const mitt = min(max(drop(hypot(x - 15.9, ay - 7.9), z - 11.8, 4), (ay - z + 1.2) * .70711), drop(hypot(x - 19.6, ay - 6.4), z - 13, 1.9)), cuff = drop(hypot(x - 12.6, ay - 9), z - 12.4, 4);
+  const eye = sqrt((x - 14.4) ** 2 + (ay - 7) ** 2 + (z - 36.6) ** 2) - 2;
+  TD[0] = min(b, crumb, back); TD[1] = min(bill, rim, brim, pom, cuff); TD[2] = min(hat, wrap, tail, mitt, heart); TD[3] = eye; return TD;
+}
+const toasty = (x, y, z) => { const d = ell(x, y + 1, z - 28, 26, 32, 44); if (d > 6) return d; const r = toastyAt(x, y, z); return max(min(r[0], r[1], r[2], r[3]), -z); };
+
 // Vase 007: round belly, narrow neck, flared lip, and eighteen ridges that swirl round it. One continuous thin wall.
 const V7 = [[0, 13.4, 34], [.33, 22.4, 0], [.74, 12.4, 0], [1, 18.8, 34]], V7H = 74;
 function vase7(x, y, z) {
@@ -403,6 +433,7 @@ function wacky(x, y, z) { // [case, bins, row counted from the top]
 const organizer = (x, y, z) => { const r = wacky(x, y, z); return max(min(r[0], r[1]), -z); };
 // colour regions return a tool number for a point on or in the model
 const COL = {
+  toasty: (x, y, z) => { const r = toastyAt(x, y, z); return r[3] < .1 ? 3 : r[2] < .1 && r[2] <= r[1] + (y < -17 && z < 20 ? .6 : 0) && r[2] <= r[0] + .3 ? 2 : r[1] < .1 && r[1] <= r[0] + .5 ? 1 : 0; },
   wacky: (x, y, z) => { const r = wacky(x, y, z); return r[1] < r[0] && z > WACK.D - 1.7 ? (r[2] + 1) % 4 : 0; },
   heep: (x, y, z) => { const r = heep(x, y, z); return r[1] < r[0] ? 1 : r[2]; },
   dragon: (x, y, z) => { const r = rope(x, y, z); return r[2] < .05 && r[2] < r[0] + 1.2 ? 2 : r[1] < .05 && r[0] > -.5 ? 1 : 0; },
@@ -428,6 +459,7 @@ export const MODELS = {
   pod:      { name: 'PODULITH Drawers', f: drawers, col: COL.pod, colours: ['galaxy', 'orange', 'teal', 'white'], b: [-27.7, 27.7, -24.2, 22.3, 30.6], infill: 12, blurb: 'Three drawers, already in their case.' },
   heep:     { name: 'PIP Heep 4x4', f: offroader, col: COL.heep, colours: ['ocean', 'galaxy', 'white'], b: [-29, 31, -17, 16.9, 32], stand: 1, infill: 12, blurb: 'Prints on its side. Drives off on its wheels.' },
   wacky:    { name: 'WackyStacky Organizer', f: organizer, col: COL.wacky, colours: ['galaxy', 'red', 'macaw', 'ocean'], b: [-24.2, 24.2, -28.6, 29.7, 22.6], stand: 1, infill: 12, blurb: 'Eleven bins, one print, no assembly.' },
+  toasty:   { name: 'Toasty Duck', f: toasty, col: COL.toasty, colours: ['macaw', 'orange', 'red', 'galaxy'], b: [-19, 19, -23, 23, 61.2], infill: 12, blurb: 'Hat, scarf, mittens, toast. Ready.' },
   hook:     { name: 'Coat hook', f: hook, b: [-17, 19.5, -25, 25, 16], infill: 40, blurb: 'Someone will hang a wet coat on this.' },
 };
 

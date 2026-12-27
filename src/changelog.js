@@ -1,6 +1,12 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.14', name: 'Toast of the town', date: '27 December 2026', added: [
+    'Toasty Duck by KarenWowDesigns, a duck in a bobble hat, scarf and mittens with a slice of jam toast. It prints sitting up with no supports',
+    'Two new orders for it from Fern the vet, one of them in four colours',
+  ], fixed: [
+    'Rigid Organizer, WackyStacky Organizer and Vase 007 keep their capital letters in order notes',
+  ] },
   { v: '0.13', name: 'Spaghetti patrol', date: '27 December 2026', added: [
     'MakerSet, under Community: six makers printing live around the clock. Talk in chat, answer questions, and report spaghetti when you spot it',
     'Helping on MakerSet earns reputation, and the people you meet there join your next stream',
