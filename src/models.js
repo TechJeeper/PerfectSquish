@@ -105,6 +105,27 @@ function tug(x, y, z) {
   return max(d, -z);
 }
 
+// Rigid Organizer: five small bins in front, three tall ones behind them, a card slot at the back, and mesh panels.
+// It stands on its flat bottom to print. The mesh is all diamonds, because a hole with a pointed roof needs no support.
+const RG = { x: 34, y0: -24, mid: -6.5, y1: 12, y2: 21.5, lo: 18, hi: 44, back: 27, T: 1.8, d: .5 }, RGt = y => min(RG.hi, RG.lo + (y - RG.y0) * .98), RGf = [-1.5, -.5, .5, 1.5].map(i => i * 12.88), RGb = [-10.75, 10.75];
+const mesh45 = (u, v, ok) => { const s = 2.85, p = (u + v) * .70711, q = (u - v) * .70711, a = Math.round(p / s) * s, b = Math.round(q / s) * s; return ok((a + b) * .70711, (a - b) * .70711) ? max(abs(p - a), abs(q - b)) - .93 : 9; };
+function rigid(x, y, z) {
+  const G = RG, X = abs(x), T = G.T, t = RGt(y), slope = (z - G.lo - (y - G.y0) * .98) * .714, cut = max(z - G.hi, slope);
+  const plan = (y0, y1, c) => max(X - G.x, y0 - y, y - y1, (X - G.x + max(y0 - y, y - y1) + c) * .70711);
+  const shell = max(plan(G.y0, G.y1, 2.6), cut), rear = max(plan(G.y1 - 6, G.y2, 2.6), z - G.back); let d = min(shell, rear); if (d > 4) return d;
+  // the bins, cut from above
+  const zf = 1.4 - z, bin = (x0, x1, y0, y1) => max(x0 - x, x - x1, y0 - y, y - y1, zf), W = G.x - T; let c = 9;
+  if (y < G.mid + 3) { let a = -W; for (const e of [...RGf, W + G.d]) { c = min(c, bin(a, e - G.d, G.y0 + T, G.mid - T / 2)); a = e + G.d; } c = min(c, max(X - W, G.y0 + T - y, y - G.mid + T / 2, -slope - 1.3)); }
+  if (y > G.mid - 3 && y < G.y1 + 2) { let a = -W; for (const e of [...RGb, W + G.d]) { c = min(c, bin(a, e - G.d, G.mid + T / 2, G.y1 - T)); a = e + G.d; } c = min(c, max(X - W, G.mid + T / 2 - y, y - G.y1 + T, -cut - 1.3)); }
+  if (y > G.y1 - 3) c = min(c, max(X - W, G.y1 - y, y - G.y2 + T, zf)); d = max(d, -c);
+  // mesh: front panel, the wall between the rows, then the sides and the dividers
+  if (y < G.y0 + T + .6) d = max(d, -mesh45(x, z - 9.2, (u, v) => abs(u) < 27.5 && abs(v) < 4.6));
+  else if (abs(y - G.mid) < T / 2 + .6) d = max(d, -mesh45(x, z - 9.2, (u, v) => { if (abs(u) > 29 || v < -4.4 || v > 19) return false; for (const e of RGf) if (abs(u - e) < 2.2) return false; for (const e of RGb) if (abs(u - e) < 2.2) return false; return true; }));
+  else { const side = X > G.x - T - .6; d = max(d, -mesh45(y, z, (u, v) => { const g = RGt(u) - v; if ((!side && abs(u - G.mid) < 2.8) || u > 8.2 || g < (side ? 4 : 5.2) || v < 4.6) return false; return side ? u > -14.5 && g < 17 : u > -20; })); }
+  if (X > G.x - .55 && y < -14) { const u = y + 18.2, v = z - 8.6; d = max(d, -max(abs(u) - 2.9, abs(v) - 4.8, (abs(u) + abs(v) - 5.9) * .70711, G.x - .55 - X)); } // the notch pressed into each side
+  return max(d, -z);
+}
+
 // Vase 007: round belly, narrow neck, flared lip, and eighteen ridges that swirl round it. One continuous thin wall.
 const V7 = [[0, 13.4, 34], [.33, 22.4, 0], [.74, 12.4, 0], [1, 18.8, 34]], V7H = 74;
 function vase7(x, y, z) {
@@ -398,6 +419,7 @@ export const MODELS = {
   tug:      { name: 'Harbour tug', f: tug, col: COL.tug, colours: ['red', 'galaxy', 'orange', 'white'], b: [-27, 33, -13.8, 13.8, 35.4], infill: 15, blurb: 'Arches, portholes and a raked bow.' },
   vase:     { name: 'Twisted vase', f: vase, b: [-28, 28, -28, 28, 72], infill: 0, thin: 1, blurb: 'Thin walls. Every wobble shows.' },
   vase7:    { name: 'Vase 007', f: vase7, b: [-23.5, 23.5, -23.5, 23.5, 74], infill: 0, thin: 1, blurb: 'Shaken by ringing. Not stirred.' },
+  rigid:    { name: 'Rigid Organizer', f: rigid, col: (x, y, z) => z < 3.5 || z > 35.1 ? 1 : 0, colours: ['galaxy', 'orange'], b: [-34, 34, -24, 21.5, 44], infill: 12, blurb: 'Eight bins, one card slot, no nonsense.' },
   gear:     { name: 'Herringbone gear', f: gear, b: [-25, 25, -25, 25, 14], infill: 40, blurb: 'Has to mesh. Tolerances matter.' },
   gyroid:   { name: 'Gyroid orb', f: gyroid, b: [-21.5, 21.5, -21.5, 21.5, 39.4], infill: 15, heals: 1, blurb: 'Pure travel moves. Stringing magnet.' },
   toadstool:{ name: 'Toadstool', f: toadstool, col: COL.toadstool, colours: ['white', 'red'], b: [-21, 21, -21, 21, 40.4], infill: 12, supports: true, blurb: 'That cap will not print in mid air.' },

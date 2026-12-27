@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.12', name: 'Heavens, that is rigid', date: '27 December 2026', added: [
+    'Rigid Organizer by K2_Heaven, a stepped desk organizer with eight bins, a slot at the back and mesh sides. It prints upright on its flat bottom with no supports',
+    'Two new orders for it from Walt at the repair café, one of them in two colours',
+  ] },
   { v: '0.11', name: 'Licence to spill', date: '27 December 2026', added: [
     'Vase 007 by StubblePrinter, a thin spiral vase with eighteen swirling ridges, and an order for one from the front desk',
     'Colours painted on in Bambu Studio, Orca or PrusaSlicer now come through when you add a 3MF. You need a multi-colour printer to print them',
