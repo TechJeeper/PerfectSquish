@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.17.2', name: 'Three of a kind', date: 'December 28, 2026', fixed: [
+    'CoolMakes is now hosted by Cal, Jose and Tim, and all three have something to say about your print',
+  ] },
   { v: '0.17.1', name: 'Poultry in motion', date: 'December 28, 2026', fixed: [
     'The CoolMakes mug now has a freezing cold chicken on it instead of an ice cube',
   ] },

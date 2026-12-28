@@ -6,7 +6,7 @@ import { FILAMENTS } from './data.js';
 const { min, max, random, round } = Math, $ = id => document.getElementById(id);
 const pick = a => a[random() * a.length | 0];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const H1 = 'Benny Bridges', H2 = 'Brimothy'; // the hosts
+const HOSTS = ['Cal', 'Jose', 'Tim'], host = i => HOSTS[i % 3]; // who speaks first moves on by one every episode
 // other people's prints on the same episode: model, filament, maker, line
 const GUESTS = [
   ['gyroid', 'galaxy', 'minimal_surface', 'It holds nothing, it does nothing, and I need four of them.'], ['vase', 'teal', 'cinder.and.slip', 'No supports, no seam that I can find, and no flowers either.'],
@@ -39,7 +39,7 @@ export const CoolMakes = {
   cmCanTalk() { const c = this.cm(), s = this.save; return c.feat >= IVFEAT && s.rep >= IVREP && s.n >= c.next; },
   cmCard() {
     const s = this.save, c = this.cm(), wait = c.sub, talk = this.cmCanTalk(), last = c.last;
-    const t = s.n < 2 ? 'The show about prints made by people like you. Ship two orders, then send them one.' : talk ? `${H1} and ${H2} want you on the show. Bring your worst failure.` : wait ? `They have your ${esc(MODELS[wait.split(':')[0]]?.name || 'print')}. The next episode airs when you ship your next order.` : `Send in a print and see if it makes the next episode.${c.feat ? ` Featured ${c.feat} time${c.feat > 1 ? 's' : ''}.` : ''}${c.iv ? '' : c.feat < IVFEAT ? ` Two features and ${IVREP} reputation get you an interview.` : s.rep < IVREP ? ` An interview needs ${IVREP} reputation.` : ''}`;
+    const t = s.n < 2 ? 'The show about prints made by people like you. Ship two orders, then send them one.' : talk ? `Cal, Jose and Tim want you on the show. Bring your worst failure.` : wait ? `They have your ${esc(MODELS[wait.split(':')[0]]?.name || 'print')}. The next episode airs when you ship your next order.` : `Send in a print and see if it makes the next episode.${c.feat ? ` Featured ${c.feat} time${c.feat > 1 ? 's' : ''}.` : ''}${c.iv ? '' : c.feat < IVFEAT ? ` Two features and ${IVREP} reputation get you an interview.` : s.rep < IVREP ? ` An interview needs ${IVREP} reputation.` : ''}`;
     return `<div class="shop cool"><h3>CoolMakes</h3><p>${t}</p><button data-a="${talk ? 'cmtalk' : 'cmpick'}" class="${talk ? 'go' : ''}" ${talk || s.n >= 2 && !wait ? '' : 'disabled'}>${talk ? 'Go on' : wait ? 'Sent' : 'Send'}</button>${last && MODELS[last.k?.split(':')[0]] ? '<button class="sub" data-a="cmwatch">Watch your last episode</button>' : ''}</div>`;
   },
   cmPick() {
@@ -58,7 +58,7 @@ export const CoolMakes = {
   cmFrame(img, lower, sub, live) { return `<div class="cms"><b class="cml">COOL<i>MAKES</i></b><span class="cmr">${live}</span>${img}<div class="cmt"><b>${lower}</b><span>${sub}</span></div></div>`; },
   cmWatch(i = 0) {
     const L = this.cm().last; if (!L) return; const A = [...L.g.map(n => { const g = GUESTS[n]; return { img: thumb(this.st, g[0], FILAMENTS.find(f => f.id === g[1]) || FILAMENTS[0]), t: MODELS[g[0]].name, by: g[2], l: g[3] }; }), { img: this.cmImg(L.k), t: MODELS[L.k.split(':')[0]]?.name || 'Print', by: this.save.name || 'a tiny print shop', l: L.l, me: 1 }], a = A[i];
-    this.modal(`${this.cmFrame(`<img src="${a.img}" alt="${esc(a.t)}">`, esc(a.t), `made by ${esc(a.by)}`, `Episode ${L.ep}`)}<div class="say"><p><b>${[H1, H2][i % 2]}</b><br>${a.l}</p>${a.me ? `<p><b>${H2 === [H1, H2][i % 2] ? H1 : H2}</b><br>${pick(['And that is why we make this show.', 'Send us more. That is not a request.', 'Right. I am going home to level my bed.'])}</p>` : ''}</div>${a.me ? `<p class="good">${views(L.v)} views</p><button class="go" data-a="close">Done</button>` : `<button class="go" data-a="cmwatch" data-v="${i + 1}">Next print</button>`}`); this.snd.play(a.me ? 'done' : 'knob');
+    this.modal(`${this.cmFrame(`<img src="${a.img}" alt="${esc(a.t)}">`, esc(a.t), `made by ${esc(a.by)}`, `Episode ${L.ep}`)}<div class="say"><p><b>${host(L.ep + i)}</b><br>${a.l}</p>${a.me ? `<p><b>${host(L.ep + i + 1)}</b><br>${pick(['And that is why we make this show.', 'Can we keep it? I am asking for the shelf behind me.', 'I had notes. I do not need the notes.'])}</p><p><b>${host(L.ep + i + 2)}</b><br>${pick(['Send us more. That is not a request.', 'Right. I am going home to level my bed.', 'Nobody touch it. I said nobody.'])}</p>` : ''}</div>${a.me ? `<p class="good">${views(L.v)} views</p><button class="go" data-a="close">Done</button>` : `<button class="go" data-a="cmwatch" data-v="${i + 1}">Next print</button>`}`); this.snd.play(a.me ? 'done' : 'knob');
   },
   // ---- the interview, with your own bench as the webcam picture
   cmTalk() {
@@ -67,10 +67,10 @@ export const CoolMakes = {
   },
   cmAsk(note = '') {
     const V = this.iv, Q = V.q[V.i], o = Q.o.map((a, i) => i).sort(() => random() - .5);
-    this.modal(`${this.cmFrame(V.cam ? `<img class="cam" src="${V.cam}" alt="Your workbench on the webcam">` : '', this.nm('Our guest'), 'maker, one very busy bench', `Episode ${V.ep}`)}<div class="say">${note}<p><b>${[H1, H2][V.i % 2]}</b><br>${esc(Q.q(this.save))}</p></div><div class="opts">${o.map(i => `<button data-a="cmans" data-v="${i}">${esc(Q.o[i][0])}</button>`).join('')}</div>`);
+    this.modal(`${this.cmFrame(V.cam ? `<img class="cam" src="${V.cam}" alt="Your workbench on the webcam">` : '', this.nm('Our guest'), 'maker, one very busy bench', `Episode ${V.ep}`)}<div class="say">${note}<p><b>${host(V.ep + V.i)}</b><br>${esc(Q.q(this.save))}</p></div><div class="opts">${o.map(i => `<button data-a="cmans" data-v="${i}">${esc(Q.o[i][0])}</button>`).join('')}</div>`);
   },
   cmAns(i) {
-    const V = this.iv; if (!V) return; const Q = V.q[V.i], a = Q.o[i]; if (!a) return; V.pts += a[1]; const who = [H1, H2][(V.i + 1) % 2]; V.i++; this.snd.play(a[1] > 1 ? 'set' : 'knob'); const note = `<p><b>${who}</b><br>${esc(a[2])}</p>`; if (V.i < V.q.length) return this.cmAsk(note);
+    const V = this.iv; if (!V) return; const Q = V.q[V.i], a = Q.o[i]; if (!a) return; V.pts += a[1]; const who = host(V.ep + V.i + 2); V.i++; this.snd.play(a[1] > 1 ? 'set' : 'knob'); const note = `<p><b>${who}</b><br>${esc(a[2])}</p>`; if (V.i < V.q.length) return this.cmAsk(note);
     const s = this.save, c = this.cm(), k = V.pts / (V.q.length * 3), v = round((4000 + s.rep * 90) * (.5 + k)), rep = c.iv ? round(4 + 8 * k) : round(8 + 14 * k), cash = round((c.iv ? 15 : 30) + 50 * k); c.iv++; c.next = s.n + GAP; s.money += cash; this.iv = null; this.addRep(rep); this.store(); this.purse(); this.snd.play('cash');
     this.modal(`${this.cmFrame(V.cam ? `<img class="cam" src="${V.cam}" alt="">` : '', this.nm('Our guest'), `${views(v)} views`, `Episode ${V.ep}`)}<div class="say">${note}</div><h2>${k > .85 ? 'They want you back' : k > .5 ? 'A good episode' : 'The comments are lively'}</h2><p>+${rep} reputation, and $${cash} from people who came to look at your shop.</p><button class="go" data-a="commu">Done</button>`);
   },
