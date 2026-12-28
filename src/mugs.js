@@ -96,15 +96,21 @@ function picture(m) { // a small flat drawing for the picker
   x.fillStyle = hex(m.trim); x.beginPath(); x.roundRect(10, 8, 164, 174, [6, 6, 16, 16]); x.fill(); x.fillStyle = hex(m.body); x.beginPath(); x.roundRect(10, 16, 164, 166, [0, 0, 16, 16]); x.fill(); for (let i = 0; i < 160; i++) { const u = Math.asin((i + .5 - 80) / 80.5) / PI; x.drawImage(a, C + u * C - 3, 0, 7, H, 12 + i, 28, 1.5, 140); } const g = x.createLinearGradient(10, 0, 174, 0); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(.2, 'rgba(255,255,255,.2)'); g.addColorStop(.4, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.3)'); x.fillStyle = g; x.fillRect(10, 16, 164, 160); return pics[m.id] = c.toDataURL();
 }
 
+const LAST = 'perfect-squish-mug'; // the mug from last time. Its own key, so opening the game does not save the shop
 export const Mugs = {
+  mugStart() { // the next mug every time the game opens, unless the player keeps one
+    if (!this.save.mugKeep) { let l = this.save.mug; try { l = localStorage.getItem(LAST) || l; } catch { } const i = MUGS.findIndex(m => m.id === l); this.save.mug = MUGS[i < 0 ? Math.floor(Math.random() * MUGS.length) : (i + 1) % MUGS.length].id; }
+    this.setMug(this.save.mug); try { localStorage.setItem(LAST, this.mug().id); } catch { }
+  },
+  mugMode(v) { this.save.mugKeep = v === 'keep' ? 1 : 0; this.store(); this.settings(); },
   mug() { return MUGS.find(m => m.id === this.save.mug) || MUGS[0]; },
   setMug(id) { // put a print on the mug on the desk
-    const M = this.st.room.mug, m = MUGS.find(q => q.id === id) || MUGS[0], x = M.canvas.getContext('2d'); x.clearRect(0, 0, W, H); m.draw(x); M.map.needsUpdate = true; M.body.color.set(m.body); M.trim.color.set(m.trim); if (id && id !== this.save.mug) { this.save.mug = m.id; this.store(); }
+    const M = this.st.room.mug, m = MUGS.find(q => q.id === id) || MUGS[0], x = M.canvas.getContext('2d'); x.clearRect(0, 0, W, H); m.draw(x); M.map.needsUpdate = true; M.body.color.set(m.body); M.trim.color.set(m.trim); if (id && id !== this.save.mug) { this.save.mug = m.id; this.store(); try { localStorage.setItem(LAST, m.id); } catch { } }
   },
   mugHit(X, Y) { const M = this.st.room.mug; if (!M || this.state === 'slice' || this.zz || this.ms || this.pr.root.parent !== this.st.scene) return false; this.v2.set(X / this.w * 2 - 1, 1 - Y / this.h * 2); this.ray.setFromCamera(this.v2, this.st.cam); const p = M.wrap.position; return this.ray.ray.intersectsSphere(this.mugS ||= new THREE.Sphere(new THREE.Vector3(p.x + 8, p.y, p.z), 50)); },
   nextMug() { const m = MUGS[(MUGS.indexOf(this.mug()) + 1) % MUGS.length]; this.setMug(m.id); this.snd.play('set'); this.toast(`Mug: ${m.name}`, 1.8); },
   mugPick(v) { this.setMug(v); this.snd.play('set'); this.settings(); },
-  mugRow() { const n = this.mug(); return `<div><h3>Desk mug</h3><p>${n.name}. You can also tap the mug on the desk.</p><div class="mugs">${MUGS.map(m => `<button data-a="mugset" data-v="${m.id}" class="${m === n ? 'on' : ''}" aria-label="${m.name}" title="${m.name}"><img alt="" src="${picture(m)}"></button>`).join('')}</div></div>`; },
+  mugRow() { const n = this.mug(); return `<div><h3>Desk mug</h3><p>${n.name}. You can also tap the mug on the desk.</p><div class="tog"><button data-a="mugmode" data-v="new" class="${this.save.mugKeep ? '' : 'on'}">New one each launch</button><button data-a="mugmode" data-v="keep" class="${this.save.mugKeep ? 'on' : ''}">Keep this one</button></div><div class="mugs">${MUGS.map(m => `<button data-a="mugset" data-v="${m.id}" class="${m === n ? 'on' : ''}" aria-label="${m.name}" title="${m.name}"><img alt="" src="${picture(m)}"></button>`).join('')}</div></div>`; },
 };
 export function mugWrap() { // the thin sleeve that carries the print
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const g = new THREE.CylinderGeometry(41.38, 40.43, 75.4, 112, 6, true); g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); return { canvas, map, g };

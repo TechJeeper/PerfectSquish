@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.22.2', name: 'Fresh coffee', date: 'December 28, 2026', added: [
+    'There is a different mug on the desk every time you open the game. To stick with a favorite, choose Keep this one in Settings.',
+  ] },
   { v: '0.22.1', name: 'Unblocked', date: 'December 28, 2026', added: [
     'If a browser or an ad blocker stops the game from running, the page now says so and tells you what to change.',
     'The installed game checks for a new version when you open it, and starts straight into it.',
