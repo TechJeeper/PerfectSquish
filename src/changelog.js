@@ -1,6 +1,12 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.25', name: 'Lights out', date: 'December 28, 2026', added: [
+    'Glow in the dark PLA. Six Pollychroma Luminous rolls keep their color day and night: green, blue, yellow, orange, pink and a gradient rainbow. Three Glow rolls are pale by day and light up green, blue or purple.',
+    'The powder that glows grinds brass away, so glow rolls need the new hardened steel nozzle.',
+    'A UV light for looking at finished prints. The workshop goes dark, the glow charges up, and glow rolls and prints on the shelf light up too.',
+    'Once you own the hardened nozzle, Odile the night nurse has an order that glows.',
+  ] },
   { v: '0.24.4', name: 'Small druid', date: 'December 28, 2026', added: [
     'Mini Druid by Wrekster, a grumpy little block of a man with a big beard and antlers. He prints standing up with no supports, in one color or four.',
     'Bram the tree surgeon has two orders for him, and he might turn up on CoolMakes and MakerSet.',

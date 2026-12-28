@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MODELS } from './models.js';
 import { FILAMENTS, PLATES, swatch } from './data.js';
+import { toolGlow } from './filament.js';
 import { T } from './slicer.js';
 import { ROLL } from './rolls.js';
 const { PI, min, max, abs, sin, cos, exp, round, floor, hypot, random } = Math, $ = i => document.getElementById(i);
@@ -17,7 +18,7 @@ const FACE = { gear: 'the face of the gear', hook: 'the side of the hook', drago
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => { const p = rgb(a), q = rgb(b); return hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 const mixC = (a, b, k) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => round(v + (q[i] - v) * k)).join()})`; };
 const lum = h => { const p = rgb(h); return (p[0] * .3 + p[1] * .59 + p[2] * .11) / 255; };
-const low = f => f.name.replace(/^(Silk )?(PLA|PETG|ASA|ABS|TPU)( matte)?, /, '');
+const low = f => f.name.replace(/^(Silk |Glow |Luminous |Gradient Luminous )?(PLA|PETG|ASA|ABS|TPU)( matte)?, /, '');
 
 export const Plastic = {
   // ---- TPU: soft, slow and thirsty ------------------------------------------------------
@@ -26,7 +27,7 @@ export const Plastic = {
   damp() { for (const f of FILAMENTS) if (f.mat === 'TPU' && this.save.owned.includes(f.id)) (this.save.wet ||= {})[f.id] = min(1, this.wetOf(f.id) + (this.has('dryer') ? .05 : .14)); },
   dryIt() { const s = this.save, d = this.has('dryer'), id = this.fsel.id; if (!d) s.money = max(0, s.money - 2); (s.wet ||= {})[id] = d ? 0 : .22; this.store(); this.purse(); this.snd.play('hiss'); this.repanel(); this.toast(d ? 'Eight hours in the Sunlounger later: bone dry.' : 'A night on the warm bed under a cardboard box. Mostly dry.', 4); this.checks(); },
   dryLine() { const f = this.fsel; if (f.mat !== 'TPU' || this.csel) return ''; const w = this.wetOf(f.id); return `<div class="roll"><div><div class="bar" style="color:${w > .35 ? 'var(--bad)' : 'var(--teal)'}"><i style="width:${max(4, w * 100)}%"></i></div><p><b>${w > .35 ? 'Damp.' : w > .1 ? 'Nearly dry.' : 'Dry.'}</b> TPU soaks up water from the air. Wet, it pops, bubbles and strings.</p></div>${w > .1 && !(w <= .22 && !this.has('dryer')) ? `<button data-a="dryit">${this.has('dryer') ? 'Dry it' : 'Dry it on the bed, $2'}</button>` : ''}</div>`; },
-  meltLimit() { const l = this.mc.flow * (this.has('hiflow') ? 1.5 : 1); return this.fsel.mat === 'TPU' ? min(l, (this.mc.box ? 7 : 4.5) * (this.has('hiflow') ? 1.4 : 1)) : l; },
+  meltLimit() { const l = this.mc.flow * (this.has('hiflow') ? 1.5 : 1) * (this.fsel.glow ? .9 : 1); return this.fsel.mat === 'TPU' ? min(l, (this.mc.box ? 7 : 4.5) * (this.has('hiflow') ? 1.4 : 1)) : l; },
   tune() { const t = this.fsel.mat === 'TPU'; if (t === !!this.tpuOn) return false; this.tpuOn = t; const v = t ? clamp(floor(this.meltLimit() * .9 / (.45 * this.cfg.lh) / 10) * 10, 40, this.mc.def) : this.mc.def, was = this.cfg.speed; this.cfg.speed = v; return v !== was; },
   squeeze() { const q = this.sqz ||= { x: 0, v: 0 }; q.v = min(5.5, q.v + 4.2); this.snd.tone(260, .16, .10, 'triangle', 0, 150); this.snd.tone(170, .22, .10, 'sine', .14, 330); },
   // ---- one kind of plastic per print ----------------------------------------------------
@@ -39,13 +40,13 @@ export const Plastic = {
   },
   setSlot(id) { const f = this.fil(id); if (family(f) !== family(this.fil(this.csel[0])) && this.csel.length > 1) return this.toast('One kind of plastic per print. They want different heat, and the joint is weak.'); this.csel[this.slotI || 0] = id; this.recolor(); },
   setMat(k) {
-    const all = FILAMENTS.filter(f => family(f) === k && !f.fx), used = []; if (family(this.fil(this.csel[0])) === k) return; const orig = MODELS[this.job.model].colours;
+    const all = FILAMENTS.filter(f => family(f) === k && !f.fx && !f.glow), used = []; if (family(this.fil(this.csel[0])) === k) return; const orig = MODELS[this.job.model].colours;
     this.csel = this.csel.map((id, i) => { if (k === 'PLA' && family(this.fil(orig[i])) === 'PLA') return orig[i]; const c = this.fil(id).color, o = [...all].sort((a, b) => far(a.color, c) + used.filter(u => u === a.id).length * 160 - far(b.color, c) - used.filter(u => u === b.id).length * 160)[0].id; used.push(o); return o; });
     this.fsel = k === 'TPU' ? this.fil(this.csel[0]) : this.fil('white'); this.cfg.noz = this.fsel.noz; this.cfg.bed = this.fsel.bed; const re = this.tune(); this.recolor(); if (re) this.reslice();
   },
   recolor() { this.repanel(); if (this.pvU) this.csel.forEach((c, k) => this.toolU(this.pvU, k, this.fil(c))); this.photoN = 0; this.showEst(); },
   repanel() { const s = $('panel').querySelector('.body')?.scrollTop || 0; this.slicePanel(); $('panel').querySelector('.body').scrollTop = s; },
-  toolU(U, i, f) { U.uTool.value[i].set(f.color); U.uTool2.value[i].set(f.color2 || f.color); U.uToolX.value[i].set(['rainbow', 'shift', 'sprinkles'].indexOf(f.fx) + 1, f.sparkle || 0, f.rough ?? .5, f.metal || 0); },
+  toolU(U, i, f) { U.uTool.value[i].set(f.color); U.uTool2.value[i].set(f.color2 || f.color); U.uToolX.value[i].set(['rainbow', 'shift', 'sprinkles'].indexOf(f.fx) + 1, f.sparkle || 0, f.rough ?? .5, f.metal || 0); toolGlow(U, i, f); },
 
   // ---- color changes by hand, for printers with one nozzle --------------------------------
   canSwap() { return !this.csel && this.tools() < 2; },

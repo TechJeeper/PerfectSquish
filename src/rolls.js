@@ -26,7 +26,7 @@ export const Rolls = {
   left(id) { return this.save.fil?.[id] ?? (this.save.owned.includes(id) ? ROLL : 0); },
   use(id, g) { (this.save.fil ||= {})[id] = max(0, this.left(id) - g); },
   // the fullest roll of a material, or the wanted one if there is anything on it
-  bestRoll(mat, want) { const o = this.save.owned.filter(q => !mat || this.fil(q).mat === mat); if (want && o.includes(want) && this.left(want) >= 12) return want; return o.sort((a, b) => this.left(b) - this.left(a))[0]; },
+  bestRoll(mat, want) { const o = this.save.owned.filter(q => !mat || this.fil(q).mat === mat).filter(q => !this.fil(q).glow || this.has('hard')); if (want && o.includes(want) && this.left(want) >= 12) return want; return o.sort((a, b) => this.left(b) - this.left(a))[0]; },
   // printed straight from your rolls? Color orders come with their own plastic, billed by the gram
   ownRoll() { return !this.csel; },
   rollLow() { const R = this.SR; if (R?.sw) return !!this.shortRoll()?.out; return this.ownRoll() && R && this.left(this.fsel.id) < max(1, R.grams * .12); },
@@ -39,7 +39,7 @@ export const Rolls = {
     const f = this.fil(id), p = this.price(f), s = this.save; if (s.money < p) return false; const n = this.left(id); s.money -= p; if (!s.owned.includes(id)) s.owned.push(id); (s.fil ||= {})[id] = n + ROLL; if (f.mat === 'TPU') (s.wet ||= {})[id] = .6; this.store(); this.purse(); this.snd.play('cash'); return true;
   },
   // nothing to print with and no money for a roll: the community sorts you out
-  matBar() { const N = { '': 'All', New: 'Hambrosia' }; return `<div class="mats" role="group" aria-label="Kind of plastic">${['', 'PLA', 'Silk', 'PETG', 'TPU', 'ASA', 'ABS', 'New'].map(k => `<button data-a="matf" data-v="${k}" class="${(this.matK || '') === k ? 'on' : ''}" aria-pressed="${(this.matK || '') === k}">${N[k] ?? k}</button>`).join('')}</div>${this.matK === 'New' ? '<p>Filament of the Hogs. East3D’s own ASA and ABS, on cardboard spools. Print it with the door shut.</p>' : ''}`; },
+  matBar() { const N = { '': 'All', New: 'Hambrosia' }; return `<div class="mats" role="group" aria-label="Kind of plastic">${['', 'PLA', 'Glow', 'Silk', 'PETG', 'TPU', 'ASA', 'ABS', 'New'].map(k => `<button data-a="matf" data-v="${k}" class="${(this.matK || '') === k ? 'on' : ''}" aria-pressed="${(this.matK || '') === k}">${N[k] ?? k}</button>`).join('')}</div>${this.matK === 'New' ? '<p>Filament of the Hogs. East3D’s own ASA and ABS, on cardboard spools. Print it with the door shut.</p>' : this.matK === 'Glow' ? `<p>Luminous rolls are the same color day and night. Glow rolls are pale until the lights go out. ${this.has('hard') ? 'Your hardened nozzle can take it.' : '<b class="need">Needs the hardened steel nozzle, in Parts.</b>'} Look at the finished print under the UV light.</p>` : ''}`; },
   broke() { const s = this.save, pla = FILAMENTS.filter(f => f.mat === 'PLA'); return !s.owned.some(id => this.fil(id).mat === 'PLA' && this.left(id) >= 15) && s.money < min(...pla.map(f => this.price(f))); },
   ends(n = 60) { const s = this.save; if (!s.owned.includes('orange')) s.owned.push('orange'); (s.fil ||= {}).orange = this.left('orange') + n; this.store(); this.snd.play('set'); this.toast(`A box from the Layer Lines server: ${n} g of orange ends, taped together. “Pay it forward.”`, 5); },
   endsCard() { return this.broke() ? '<div class="shop"><h3>Out of plastic, out of money</h3><p>It happens to everybody once. The Layer Lines server keeps a box of roll ends for this.</p><button data-a="ends">Ask</button></div>' : ''; },

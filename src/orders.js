@@ -35,7 +35,7 @@ const PETS = [['Ada, age nine', 'A creature with horns. It guards my desk. Any c
 export const Orders = {
   reg(n, i) { // one generated order, always the same one for the same shop
     const s = this.save, R = seeded(n * 7919 + i * 104729 + 17), rp = s.rep, pick = a => a[R() * a.length | 0], up = 1 + min(rp, 600) / 2400, id = `g${n}_${i}`, r = R();
-    const own = s.owned.map(f => this.fil(f)).filter(f => f.mat === 'PLA');
+    const own = s.owned.map(f => this.fil(f)).filter(f => f.mat === 'PLA' && (!f.glow || this.has('hard')));
     if (n > 3 && r < .34) { // things nobody has a file for: the player's own design tools make them
       const k = r < .15 ? 'tag' : r < .25 ? 'pot' : 'critter', S = k === 'tag' ? pick(TAGS) : k === 'pot' ? ['', ...pick(POTS)] : ['', ...pick(PETS)], rr = (a, b, st = 1) => +(a + Math.round(R() * (b - a) / st) * st).toFixed(2);
       const p = k === 'tag' ? { s: 12, t: 2.4, r: 4, up: 1.2 } : k === 'pot' ? { h: rr(40, 66), r: rr(14, 20), belly: rr(2, 9), lip: rr(0, 7), n: rr(5, 14), dep: rr(.6, 1.8, .2), tw: rr(-2, 2, .2) } : { h: rr(32, 46), fat: rr(.85, 1.15, .05), eyes: rr(1, 3), horn: rr(3, 8), arm: rr(.4, .9, .1), spike: rr(0, 5) };
@@ -48,7 +48,7 @@ export const Orders = {
     return { id, rep: 1, model: m, fil: c ? c.id : 'any', who: pick(WHO), text: T.t(name, g, c && lc(c.name.replace(/^PLA( matte)?, /, ''))), pay: round(J.pay * T.x * up), wants: T.k === 'rush' ? { time: 5, first: 2, strength: 1 } : { ...J.wants }, mins: T.n?.copies ? round(J.mins * 3.1) : T.rush ? max(10, round(min0 * T.rush)) : T.k === 'mat' || T.k === 'asa' ? J.mins * 2 : T.k === 'tpu' ? round(J.mins * 2.8) : T.k === 'fine' ? round(J.mins * 1.45) : J.mins, needs: J.needs, tip: T.k === 'tpu' ? 'TPU is slow and thirsty. Dry the roll first, and do not rush it.' + (J.needs ? ' ' + J.tip : '') : T.k === 'plate' ? 'Pick the plate in the slicer. The pattern only takes if the first layer is squished well, and glue fills it in.' : T.rush ? 'Thicker layers and fewer walls save the most time. A faster printer saves more.' : T.light ? 'One wall less, less infill, or lightning infill. Weigh it in the slicer first.' : J.tip, need: { ...T.n, ...(T.light ? { g } : {}), ...(c ? { col: c.id } : {}) } };
   },
   offers() {
-    const s = this.save, can = this.tools() > 1, open = JOBS.filter(j => !s.done[j.id]), one = open.filter(j => !j.multi), mu = open.filter(j => j.multi), n = s.n, out = [];
+    const s = this.save, can = this.tools() > 1, open = JOBS.filter(j => !s.done[j.id] && (!j.hard || this.has('hard'))), one = open.filter(j => !j.multi), mu = open.filter(j => j.multi), n = s.n, out = [];
     if (n < 3) return one.slice(0, 3).map(j => this.due(j)); if (can) out.push(...mu.slice(0, 1)); out.push(...one.slice(0, 1)); for (let i = 0; out.length < 4 && i < 12; i++) { const q = this.reg(n, i); if (!out.some(o => o.model === q.model)) out.push(q); } if (!can && n % 3 === 0 && mu[0]) out[3] = mu[0]; const ok = j => !this.needMat(j) && !(j.multi && !can); for (let i = 12; out.filter(ok).length < 2 && i < 40; i++) { const q = this.reg(n, i), k = out.findLastIndex(j => !ok(j)); if (ok(q) && k >= 0) out[k] = q; } return out.map(j => this.due(j));
   },
   // people who know you own a fast printer expect it sooner

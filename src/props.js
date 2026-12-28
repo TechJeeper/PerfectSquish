@@ -1,6 +1,6 @@
 // Light meshes for finished prints (shelf, order thumbnails): surface nets over the SDF.
 import * as THREE from 'three';
-import { fxColor } from './filament.js';
+import { fxColor, glowAt, glowK } from './filament.js';
 import { MODELS, gradient } from './models.js';
 import { material, hookNormalMatrix } from './core.js';
 
@@ -39,9 +39,13 @@ export function finishedPrint(key, fil, h) {
   if (multi) { g = g.clone(); const p = g.attributes.position, c = new Float32Array(p.count * 3), n = g.attributes.normal, k = multi.map(f => new THREE.Color(f.color)); for (let i = 0; i < p.count; i++) { const q = k[col(p.getX(i) - n.getX(i) * .1, -p.getZ(i) + n.getZ(i) * .1, p.getY(i) - n.getY(i) * .1)] || k[0]; c[i * 3] = q.r; c[i * 3 + 1] = q.g; c[i * 3 + 2] = q.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
   if (!multi && fil.fx && !fil.bands) { g = g.clone(); const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { fxColor(fil, p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), q); c[i * 3] = q.r; c[i * 3 + 1] = q.g; c[i * 3 + 2] = q.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
   if (!multi && fil.bands) { g = g.clone(); const p = g.attributes.position, c = new Float32Array(p.count * 3), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { let f = fil; for (const [z, o] of fil.bands) if (p.getY(i) >= z) f = o; fxColor(f, p.getX(i), p.getY(i), p.getZ(i), 0, 0, 1, q); c[i * 3] = q.r; c[i * 3 + 1] = q.g; c[i * 3 + 2] = q.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  const gf = multi || [fil, ...(fil.bands || []).map(b => b[1])], lit = gf.some(f => f?.glow);
+  if (lit) { g = g.clone(); const p = g.attributes.position, n = g.attributes.normal, a = new Float32Array(p.count * 3), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { let f = fil; if (multi) f = multi[col(p.getX(i) - n.getX(i) * .1, -p.getZ(i) + n.getZ(i) * .1, p.getY(i) - n.getY(i) * .1)] || multi[0]; else if (fil.bands) for (const [z, o] of fil.bands) if (p.getY(i) >= z) f = o; glowAt(f, p.getY(i), q); a[i * 3] = q.r; a[i * 3 + 1] = q.g; a[i * 3 + 2] = q.b; } g.setAttribute('gl', new THREE.BufferAttribute(a, 3)); }
   if (MODELS[key].stand) { const b = MODELS[key].b; g = g.clone().rotateX(PI / 2).translate(0, -b[2], -b[4] / 2); } // printed lying down, shown on its wheels
-  const vc = !!multi || !!fil.fx || !!fil.bands, m = new THREE.Mesh(g, material({ color: vc ? '#ffffff' : fil.color, vertexColors: vc, roughness: fil.rough ?? .5, metalness: fil.metal || 0, layers: .2 })); m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); return m;
+  const vc = !!multi || !!fil.fx || !!fil.bands, m = new THREE.Mesh(g, material({ color: vc ? '#ffffff' : fil.color, vertexColors: vc, roughness: fil.rough ?? .5, metalness: fil.metal || 0, layers: .2 })); m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); if (lit) glows(m.material); return m;
 }
+// lets a finished print light up with the UV light
+function glows(m) { const b = m.onBeforeCompile; m.userData = { ...m.userData, key: 'glow' }; const ck = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => 'glow' + (ck?.() || ''); m.onBeforeCompile = s => { b(s); s.uniforms.uGlowK = glowK; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 gl; varying vec3 vGl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGl = gl;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGl; uniform float uGlowK;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGl * uGlowK * (.5 + 1.3 * pow(abs(dot(normalize(normal), normalize(vViewPosition))), 1.6));'); }; }
 export function dropGeometry(key) { if (key.startsWith('p_')) for (const k in thumbs) if (k.startsWith(key)) delete thumbs[k]; for (const k in cache) if (k.startsWith(key + '0') || k.startsWith(key + '1')) { cache[k].dispose(); delete cache[k]; } }
 // small rendered portraits for the order cards. Lists ask for them with thumbAttr: known ones show at once, new ones are drawn one at a time
 const thumbs = {}, wait = []; let seq = 0, busy = 0;

@@ -15,6 +15,11 @@ export const noise1 = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 
 
 export const TYPE_COLORS = ['#ff7d38', '#ffe64d', '#9a54cc', '#b03029', '#00b050', '#00876e', '#00876e', '#f04040'];
 
+// how brightly everything that glows is glowing right now, shared by prints, rolls and the shelf
+export const glowK = { value: 0 };
+const glowV = (v, f) => { if (!f?.glow) return v.set(0, 0, 0, 0); if (f.glow === 'rainbow') return v.set(1, 1, 1, 2); const c = fxTmp.set(f.glow); return v.set(c.r, c.g, c.b, f.gk || 1); };
+export const glowAt = (f, y, c) => !f?.glow ? c.setRGB(0, 0, 0) : f.glow === 'rainbow' ? (rain(y / 45, c), c.setRGB(c.r ** 1.8 * 1.3, c.g ** 1.8 * 1.3, c.b ** 1.8 * 1.3)) : c.set(f.glow).multiplyScalar(f.gk || 1);
+export const toolGlow = (U, i, f) => glowV(U.uToolG.value[i], f);
 const FX = ['rainbow', 'shift', 'sprinkles'];
 const fract = x => x - Math.floor(x), rain = (t, c) => c.setRGB(...[0, .67, .33].map(o => .5 + .44 * Math.cos(6.2832 * (t + o))));
 // the same finishes for finished prints on the shelf and the order cards
@@ -25,21 +30,22 @@ export function fxColor(f, x, y, z, nx, ny, nz, c) {
 const fxTmp = new THREE.Color();
 // The same finishes for a full roll. A rainbow roll goes through every color in about one layer of turns:
 // bands across the front, rings on the side. sfx(base, radius, across, along, cell, facing, px)
-export const SPOOLGL = `uniform float uSx, uSs, uSq; uniform vec3 uSc;
+export const SPOOLGL = `uniform float uSx, uSs, uSq; uniform vec3 uSc; uniform vec4 uSg; uniform float uGlowK;
 float sH(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
 vec3 sR(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); }
+vec3 sGlow(float t){ return (uSg.w > 1.5 ? pow(sR(t), vec3(1.8)) * 1.3 : uSg.rgb * uSg.w) * uGlowK; }
 vec3 sfx(vec3 c, float r, float y, vec2 cell, float face, float px, vec3 vd){
   if (uSx > 2.5) { float h = sH(vec3(cell, 7.)); vec3 s = h > .84 ? sR(fract(h * 71.)) : c; c = mix(s, c * .84 + .08, smoothstep(1.2, 4., px)); }
   else if (uSx > 1.5) c = mix(uSc, c, smoothstep(.3, .9, face)); else if (uSx > .5) c = sR(r / 17.5 + y / 62.);
   if (uSs > 0.) { float h = sH(vec3(cell, 3.)); c += uSs * (.55 * step(.93, h) * step(.4, sH(vec3(cell, 11.) + floor(vd * 9.))) * (1. - smoothstep(1.6, 5., px)) + .03); } return c; }`;
-export const spoolUniforms = () => ({ uSx: { value: 0 }, uSs: { value: 0 }, uSq: { value: 1 }, uSc: { value: new THREE.Color(1, 1, 1) } });
-export function spoolFx(U, f) { U.uSx.value = FX.indexOf(f.fx) + 1; U.uSs.value = f.sparkle || 0; U.uSc.value.set(f.color2 || f.color); }
+export const spoolUniforms = () => ({ uSx: { value: 0 }, uSs: { value: 0 }, uSq: { value: 1 }, uSc: { value: new THREE.Color(1, 1, 1) }, uSg: { value: new THREE.Vector4() }, uGlowK: glowK });
+export function spoolFx(U, f) { U.uSx.value = FX.indexOf(f.fx) + 1; U.uSs.value = f.sparkle || 0; U.uSc.value.set(f.color2 || f.color); glowV(U.uSg.value, f); }
 export const strandColor = (f, r, c) => f.fx === 'rainbow' ? rain(r / 17.5, c) : c.set(f.color); // the strand has the color of the turn it comes off
 export function makeFilamentUniforms() {
   return {
     uNow: { value: 0 }, uTopY: { value: 1000 }, uLh: { value: 0.2 }, uTypeMode: { value: 0 },
     uTypeCol: { value: TYPE_COLORS.map(c => new THREE.Color(c)) },
-    uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uFlex: { value: 0 }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uTool2: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uToolX: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -1, 0)) }, uPlate: { value: 0 }, uPlateK: { value: 0 }, uSparkle: { value: 0 }, uFx: { value: 0 }, uFx2: { value: new THREE.Color(1, 1, 1) }, uTrans: { value: 0.25 }, uCell: { value: 4 },
+    uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uFlex: { value: 0 }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uTool2: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uToolX: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -1, 0)) }, uPlate: { value: 0 }, uPlateK: { value: 0 }, uSparkle: { value: 0 }, uFx: { value: 0 }, uFx2: { value: new THREE.Color(1, 1, 1) }, uTrans: { value: 0.25 }, uCell: { value: 4 }, uGlowK: glowK, uGlow: { value: new THREE.Vector4() }, uToolG: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
     uLightDir: { value: new THREE.Vector3(0.3, 0.9, 0.3) },
   };
 }
@@ -52,7 +58,7 @@ vec3 warpPos(vec3 p, float ty){ if (abs(ty * 255. - 5.) < .5) { if (abs(uFlex) <
 export function makeFilamentMaterial(spec, U, quality = 1) {
   const m = new THREE.MeshPhysicalMaterial({ color: spec.color, roughness: spec.rough ?? 0.5, metalness: spec.metal ?? 0, specularIntensity: spec.spec ?? 0.8 });
   if (spec.sheen) { m.sheen = spec.sheen; m.sheenRoughness = 0.5; m.sheenColor = new THREE.Color(spec.sheenColor || spec.color); }
-  U.uSparkle.value = spec.sparkle || 0; U.uFx.value = FX.indexOf(spec.fx) + 1; U.uFx2.value.set(spec.color2 || spec.color); U.uTrans.value = spec.trans ?? 0.25;
+  U.uSparkle.value = spec.sparkle || 0; U.uFx.value = FX.indexOf(spec.fx) + 1; U.uFx2.value.set(spec.color2 || spec.color); U.uTrans.value = spec.trans ?? 0.25; glowV(U.uGlow.value, spec);
   m.userData.U = U;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.uniforms.uFrame = frameU.uFrame;
@@ -62,7 +68,7 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
       .replace('#include <begin_vertex>', `vec3 transformed = warpPos(position, aInfo.x); vec3 am = aMacro.xyz; if (am.y < -.5 && normal.y > -.05) am = -am; vMacroN = normalMatrix * am; vDn = normalMatrix * vec3(0., -1., 0.); vV = aMacro.w; vInfo = aInfo; vT = aT; vLoc = position;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc;
-      uniform float uNow, uTopY, uLh, uTypeMode, uSparkle, uTrans, uCell, uFx; uniform vec3 uFx2; vec3 fRain(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); } uniform vec3 uTypeCol[8]; uniform vec3 uTool[8], uTool2[8]; uniform vec4 uToolX[8]; uniform float uMulti, uPlate, uPlateK; ${PLATEGL} uniform vec3 uLightDir;
+      uniform float uNow, uTopY, uLh, uTypeMode, uSparkle, uTrans, uCell, uFx; uniform vec3 uFx2; vec3 fRain(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); } uniform vec3 uTypeCol[8]; uniform vec3 uTool[8], uTool2[8]; uniform vec4 uToolX[8]; uniform float uMulti, uPlate, uPlateK; ${PLATEGL} uniform vec3 uLightDir; uniform float uGlowK; uniform vec4 uGlow, uToolG[8];
       float fHash(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
       float fAO; float fSub; float fFresh; float fStamp = 0.;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -91,6 +97,8 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
         roughnessFactor = mix(roughnessFactor, .24, fStamp); roughnessFactor = clamp(roughnessFactor + fSub * 0.16 - fFresh * 0.22, 0.12, 1.);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         if (uMulti > .5 && uTypeMode < .5) metalnessFactor = uToolX[int(vInfo.w * 255. + .5)].w;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (uGlowK > 0. && uTypeMode < .5) { vec4 gl = uMulti > .5 ? uToolG[int(vInfo.w * 255. + .5)] : uGlow; totalEmissiveRadiance += (gl.w > 1.5 ? pow(fRain(vLoc.y / 45.), vec3(1.8)) * 1.3 : gl.rgb * gl.w) * uGlowK * (.3 + 1.1 * fAO) * (.8 + 2.4 * pow(abs(dot(normalize(vMacroN), normalize(vViewPosition))), 1.6)); }`)
       .replace('#include <normal_fragment_maps>', `
         // once beads shrink below a pixel, shade the averaged surface instead: no moire
         { vec3 mn = normalize(vMacroN); normal = normalize(mix(normal, mn, fSub * step(0.25, vInfo.y))); normal = normalize(mix(normal, normalize(vDn), fStamp * .92)); }`)
