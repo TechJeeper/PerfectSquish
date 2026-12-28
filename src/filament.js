@@ -23,6 +23,18 @@ export function fxColor(f, x, y, z, nx, ny, nz, c) {
   else if (f.fx === 'sprinkles') { const q = [x, y, z].map(v => Math.floor(v / 1.6)), h = fract(Math.sin(q[0] * 12.99 + q[1] * 78.23 + q[2] * 37.72) * 43758.5); if (h > .84) rain(fract(h * 71), c); } return c;
 }
 const fxTmp = new THREE.Color();
+// The same finishes for a full roll. A rainbow roll goes through every color in about one layer of turns:
+// bands across the front, rings on the side. sfx(base, radius, across, along, cell, facing, px)
+export const SPOOLGL = `uniform float uSx, uSs, uSq; uniform vec3 uSc;
+float sH(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
+vec3 sR(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); }
+vec3 sfx(vec3 c, float r, float y, vec2 cell, float face, float px, vec3 vd){
+  if (uSx > 2.5) { float h = sH(vec3(cell, 7.)); vec3 s = h > .84 ? sR(fract(h * 71.)) : c; c = mix(s, c * .84 + .08, smoothstep(1.2, 4., px)); }
+  else if (uSx > 1.5) c = mix(uSc, c, smoothstep(.3, .9, face)); else if (uSx > .5) c = sR(r / 17.5 + y / 62.);
+  if (uSs > 0.) { float h = sH(vec3(cell, 3.)); c += uSs * (.55 * step(.93, h) * step(.4, sH(vec3(cell, 11.) + floor(vd * 9.))) * (1. - smoothstep(1.6, 5., px)) + .03); } return c; }`;
+export const spoolUniforms = () => ({ uSx: { value: 0 }, uSs: { value: 0 }, uSq: { value: 1 }, uSc: { value: new THREE.Color(1, 1, 1) } });
+export function spoolFx(U, f) { U.uSx.value = FX.indexOf(f.fx) + 1; U.uSs.value = f.sparkle || 0; U.uSc.value.set(f.color2 || f.color); }
+export const strandColor = (f, r, c) => f.fx === 'rainbow' ? rain(r / 17.5, c) : c.set(f.color); // the strand has the color of the turn it comes off
 export function makeFilamentUniforms() {
   return {
     uNow: { value: 0 }, uTopY: { value: 1000 }, uLh: { value: 0.2 }, uTypeMode: { value: 0 },

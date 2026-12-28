@@ -1,6 +1,12 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.23.2', name: 'Sticky fingers', date: 'December 28, 2026', added: [
+    'The plate gets dirty bit by bit. Every print leaves fingerprints, smears, or a ghost of the part, never in the same place twice. If it is still clean enough you go straight to printing. If you leave it, it gets worse, and prints start to let go.',
+    'Every printer and every build plate keeps its own dirt.',
+  ], fixed: [
+    'Rolls of rainbow, color shift, sprinkle and glitter filament now look like the plastic they print.',
+  ] },
   { v: '0.23.1', name: 'Turn it up', date: 'December 28, 2026', added: [
     'A new kit at East3D: the DesperationSound Geoid, a pair of bookshelf speakers. Print the cabinets, baffles, rings and stand-offs, and give the cabinets thick walls so they do not buzz.',
   ], fixed: [

@@ -1,11 +1,12 @@
 // The machine: an i3-style bed slinger, modeled in millimeters from real
 // hardware sizes (NEMA17s, 8 mm rods, T8 lead screws, 3030 extrusion, GT2 belt).
 import * as THREE from 'three';
+import { SPOOLGL, spoolUniforms, spoolFx, strandColor } from './filament.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
 import { Kit, material, hookNormalMatrix, PLATEGL } from './core.js';
 import { canvasTex } from './textures.js';
 
-const { PI, sin, cos, max, min, abs, hypot, round } = Math;
+const { PI, sin, cos, max, min, abs, hypot, round, floor } = Math;
 export const BED_Y = 88, ROD_Z = -16;
 // a material of the shared set in another color, keeping its shader
 export const tint = (M, name, hex, o) => { const b = M[name], m = b.clone(); m.onBeforeCompile = b.onBeforeCompile; m.customProgramCacheKey = b.customProgramCacheKey; m.userData = { ...b.userData }; m.color.set(hex); return Object.assign(m, o); };
@@ -111,7 +112,7 @@ export class Printer {
   faultView(t) { return { tangle: { x: 0, y: 420, z: -30, d: 430, a: -.5, p: .12 }, blob: { d: 130, a: -.2, p: .10 }, belt: { x: -150, y: 170, z: 0, d: 380, a: -.5, p: .16 }, lift: { d: 170, a: .5, p: .2 }, loose: { x: 0, y: 110, z: 20, d: 330, a: -.35, p: .3 } }[t]; }
   motorSpeeds(vx, vy) { return [vx, vy]; }
   showSlot(i, on) { const s = this.slots[i]; if (!s) return; s.group.visible = on; const t = this.lines?.[i]; if (t) t.visible = on; }
-  setFil(f, i = 0) { const s = this.slots[i]; if (!s) return; this.showSlot(i, true); s.fil = f; s.mat.color.set(f.color); s.capMat.color.set(f.color); s.mat.metalness = f.metal || 0; s.mat.roughness = f.rough * .8; const t = this.lines?.[i] || (i ? null : this.filMat); if (t) { t.color.set(f.color); t.metalness = f.metal || 0; t.roughness = f.rough * .8; } if (!i) this.blob.material.color.set(f.color); }
+  setFil(f, i = 0) { const s = this.slots[i]; if (!s) return; this.showSlot(i, true); s.fil = f; s.paint(f); const t = this.lines?.[i] || (i ? null : this.filMat); if (t) { strandColor(f, s.radius, t.color); t.metalness = f.metal || 0; t.roughness = f.rough * .8; } if (!i) this.blob.material.color.set(f.color); }
   setRoll(k) { this.slots[0]?.fill?.(this.o ? .5 + k / 2 : k); }
   feed(mm, i = 0) { const s = this.slots[i] || this.slots[0]; s.turn = (s.turn || 0) + mm; s.group.rotation.set(-s.turn / 86, 0, PI / 2); }
   swapTo() { }
@@ -241,13 +242,18 @@ export class Printer {
     const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = s => { s.uniforms.uBend = this.sheetU.uBend; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + BENDV).replace('#include <begin_vertex>', 'vec3 transformed = bendP(position);'); }; this.sheetEdge.customDepthMaterial = dm;
     this.part = new THREE.Group(); this.sheet.add(this.part);
   }
-  dirty(n = 5) {
-    const c = this.smC.getContext('2d', { willReadFrequently: true }), w = 512, h = 476; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, w, h); let s = 11 + n * 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < n; i++) { const x = 130 + r() * 250, y = 110 + r() * 240, a = r() * 6; for (let f = 0; f < 3; f++) { const px = x + cos(a) * f * 34, py = y + sin(a) * f * 34 + r() * 14; c.save(); c.translate(px, py); c.rotate(a + r()); c.scale(1, 1.38); const g = c.createRadialGradient(0, 0, 3, 0, 0, 16); g.addColorStop(0, 'rgba(190,190,190,.75)'); g.addColorStop(1, 'rgba(120,120,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill(); c.lineWidth = .9; for (let q = 1; q < 14; q += 2.0) { c.strokeStyle = `rgba(255,255,255,${.85 - q * .03})`; c.beginPath(); c.ellipse(r() * .6, r() * .6 + q * .12, q, q * .9, 0, r() * .8, 5 + r() * 1.2); c.stroke(); } c.restore(); } }
-    if (n) for (let i = 0; i < 3; i++) { c.strokeStyle = 'rgba(140,140,140,.22)'; c.lineWidth = 22 + r() * 20; c.lineCap = 'round'; c.beginPath(); c.moveTo(100 + r() * 300, 80 + r() * 300); c.quadraticCurveTo(r() * 500, r() * 460, 100 + r() * 300, 80 + r() * 300); c.stroke(); }
-    c.globalCompositeOperation = 'source-over'; this.smudge.needsUpdate = true; this.dirt0 = this.dirtLeft();
+  dirty(L = []) { // draws the marks in L, see grime.js. Nothing = spotless
+    const c = this.smC.getContext('2d', { willReadFrequently: true }), w = 512, h = 476; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (const [t, X, Y, sd, k, bw, bh] of L || []) {
+      let s = sd * 131 + 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, x = (X + .5) * w, y = (Y + .5) * h, a = r() * 6; r(); c.globalAlpha = min(1, k);
+      if (t === 0) { const n = 1 + floor(r() * 3.6); for (let f = 0; f < n; f++) { const o = f - (n - 1) / 2; c.save(); c.translate(x + cos(a) * o * 34, y + sin(a) * o * 34 + r() * 14); c.rotate(a + r()); c.scale(1, 1.38); const g = c.createRadialGradient(0, 0, 3, 0, 0, 16); g.addColorStop(0, 'rgba(190,190,190,.75)'); g.addColorStop(1, 'rgba(120,120,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill(); c.lineWidth = .9; for (let q = 1; q < 14; q += 2) { c.strokeStyle = `rgba(255,255,255,${.85 - q * .03})`; c.beginPath(); c.ellipse(r() * .6, r() * .6 + q * .12, q, q * .9, 0, r() * .8, 5 + r() * 1.2); c.stroke(); } c.restore(); } }
+      else if (t === 1) { const l = 60 + r() * 110, b = (r() - .5) * 120; c.strokeStyle = 'rgba(140,140,140,.26)'; for (let f = 0; f < 3; f++) { c.lineWidth = 34 - f * 10; c.beginPath(); c.moveTo(x - cos(a) * l, y - sin(a) * l); c.quadraticCurveTo(x - sin(a) * b, y + cos(a) * b, x + cos(a) * l, y + sin(a) * l); c.stroke(); } }
+      else if (t === 2) { const W = bw * w + 12, H = bh * h + 12; c.fillStyle = 'rgba(150,150,150,.22)'; c.beginPath(); c.roundRect ? c.roundRect(x - W / 2, y - H / 2, W, H, min(W, H) * .3) : c.rect(x - W / 2, y - H / 2, W, H); c.fill(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(210,210,210,.5)'; c.stroke(); }
+      else for (let f = 0; f < 34; f++) { c.fillStyle = `rgba(220,220,220,${.35 + r() * .5})`; c.beginPath(); c.arc(x + (r() + r() - 1) * 120, y + (r() + r() - 1) * 110, .8 + r() * 1.7, 0, 7); c.fill(); }
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; this.smudge.needsUpdate = true; this.dirt0 = this.dirtLeft();
   }
+  dirtAt(X, Y) { const d = this.smC.getContext('2d').getImageData(Math.round((X + .5) * 512) - 14, Math.round((Y + .5) * 476) - 14, 28, 28).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i]; return s / 784; }
   film(b, a) { // a coat of adhesive under the part, b = part bounds in mm
     const c = this.smC.getContext('2d'), u = v => (v / this.SW + .5) * 512, w = v => (v / this.SD + .5) * 476, x0 = u(b[0] - 9), x1 = u(b[1] + 9), y0 = w(-b[3] - 9), y1 = w(-b[2] + 9); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineWidth = 15; let k = 0;
     for (let y = y0 + 6; y < y1; y += 12, k++) { c.strokeStyle = `rgba(235,235,235,${a * (.8 + .4 * ((k * 7) % 5) / 5)})`; c.beginPath(); c.moveTo(x0 + (k * 5) % 9, y); c.lineTo(x1 - (k * 11) % 10, y + (k % 2 ? 3 : -3)); c.stroke(); } c.restore(); this.smudge.needsUpdate = true;
@@ -363,10 +369,13 @@ export function makeSpool(M, color, fill = .82, seed = 0) {
   const holes = []; for (let i = 0; i < 6; i++) { const a0 = i * PI / 3 + .16, a1 = (i + 1) * PI / 3 - .16; holes.push(p => { p.absarc(0, 0, 76, a0 + .03, a1 - .03, false); p.absarc(0, 0, 48, a1, a0, true); p.closePath(); }); }
   for (const s of [-1, 1]) { k.add(shapeGeo(circ(0, 0, Ro), [circ(0, 0, hub), ...holes], 3.2, .7, 18), 'black', 0, s * (W / 2 - 1.6), 0, PI / 2); k.add(ring(Ro, Ro - 3, 4.4, 72, .8), 'black', 0, s * (W / 2 - 1.8), 0); }
   k.add(new THREE.CylinderGeometry(hub, hub, W - 6, 40, 1, true).scale(-1, 1, 1), 'black', 0, 0, 0); k.add(new THREE.CylinderGeometry(44, 44, W - 6, 48, 1, true), 'black', 0, 0, 0); k.build(M, g);
-  const m = material({ color, roughness: .36 }); m.userData = { ...m.userData, key: 'wind' };
-  const b0 = m.onBeforeCompile; m.onBeforeCompile = s => { b0(s); s.fragmentShader = s.fragmentShader.replace('float opx = length(fwidth(vObj));', `float opx=length(fwidth(vObj)); { float an=atan(vObj.z,vObj.x)/6.2831853; float lay=floor(vObj.y/1.79+an); float w=fract(vObj.y/1.79+an)*2.-1.; float fd=1.-smoothstep(.5,1.6,opx); normal=normalize(normal+normalMatrixF*vec3(0.,1.,0.)*w*1.15*fd); float gr=smoothstep(.55,1.,abs(w)); diffuseColor.rgb*=mix(.80,1.-.72*gr,fd)*(.96+.08*hh3(vec3(lay,2.,1.))); roughnessFactor+=.2*(1.-fd); vec3 lp=vObj; float edge=smoothstep(29.6,24.,abs(vObj.y)); diffuseColor.rgb*=.35+.65*edge; }`); };
+  const U = spoolUniforms(), m = material({ color, roughness: .36 }); m.userData = { ...m.userData, key: 'wind' };
+  const b0 = m.onBeforeCompile; m.onBeforeCompile = s => { b0(s); Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPOOLGL).replace('float opx = length(fwidth(vObj));', `float opx=length(fwidth(vObj)); { float an=atan(vObj.z,vObj.x)/6.2831853; float lay=floor(vObj.y/1.79+an); float w=fract(vObj.y/1.79+an)*2.-1.; float fd=1.-smoothstep(.5,1.6,opx); normal=normalize(normal+normalMatrixF*vec3(0.,1.,0.)*w*1.15*fd); float gr=smoothstep(.55,1.,abs(w)); float rr=length(vObj.xz)*uSq; vec3 vd=normalize(vViewPosition); diffuseColor.rgb=sfx(diffuseColor.rgb,rr,vObj.y,vec2(floor(an*6.2831853*rr/2.4),lay+90.),abs(dot(normalize(normal),vd)),opx,vd); diffuseColor.rgb*=mix(.80,1.-.72*gr,fd)*(.96+.08*hh3(vec3(lay,2.,1.))); roughnessFactor+=.2*(1.-fd); vec3 lp=vObj; float edge=smoothstep(29.6,24.,abs(vObj.y)); diffuseColor.rgb*=.35+.65*edge; }`); };
   const wg = new THREE.CylinderGeometry(r, r, W - 7, 96, 12, true); { const p = wg.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), d = 1 + .006 * sin(y * .32 + seed) + .004 * sin(y * .9 + a * 2) - .01 * Math.pow(abs(y) / 30, 4); p.setX(i, p.getX(i) * d); p.setZ(i, p.getZ(i) * d); } wg.computeVertexNormals(); }
   wg.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(wg.attributes.position.count).fill(.75), 1)); const wm = new THREE.Mesh(wg, m); wm.castShadow = wm.receiveShadow = true; hookNormalMatrix(wm); g.add(wm);
   const cap = new THREE.Mesh(new THREE.RingGeometry(44, r * .995, 72), new THREE.MeshStandardMaterial({ color, roughness: .5 })); for (const s of [-1, 1]) { const c = cap.clone(); c.rotation.x = -s * PI / 2; c.position.y = s * (W / 2 - 3.6); c.receiveShadow = true; g.add(c); }
-  const o = { group: g, radius: r, mat: m, capMat: cap.material, fill(k) { const q = Math.sqrt(47 * 47 + (r * r - 47 * 47) * k) / r; o.radius = r * q; wm.scale.set(q, 1, q); const p = cap.geometry.attributes.position; for (let i = 0; i < 73; i++) { const a = i / 72 * 2 * PI; p.setXY(73 + i, Math.cos(a) * r * .995 * q, Math.sin(a) * r * .995 * q); } p.needsUpdate = true; } }; return o;
+  cap.material.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRp = position;'); // the side of the roll: every ring is one layer of turns
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRp;\n' + SPOOLGL).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { float rr = length(vRp.xy), lay = floor(rr / 1.79), px = length(fwidth(vRp)), w = fract(rr / 1.79) * 2. - 1.; vec3 vd = normalize(vViewPosition); diffuseColor.rgb = sfx(diffuseColor.rgb, rr, 31., vec2(floor(atan(vRp.y, vRp.x) * rr / 2.4), lay), .35 + .55 * sH(vec3(lay, 5., 2.)), px, vd); if (uSx + uSs > 0.) diffuseColor.rgb *= 1. - .5 * smoothstep(.5, 1., abs(w)) * (1. - smoothstep(.5, 1.6, px)); }`); };
+  const o = { group: g, radius: r, mat: m, capMat: cap.material, paint(f) { spoolFx(U, f); for (const q of [m, cap.material]) { q.color.set(f.color); q.metalness = f.metal || 0; } m.roughness = f.rough * .8; }, fill(k) { const q = Math.sqrt(47 * 47 + (r * r - 47 * 47) * k) / r; U.uSq.value = q; o.radius = r * q; wm.scale.set(q, 1, q); const p = cap.geometry.attributes.position; for (let i = 0; i < 73; i++) { const a = i / 72 * 2 * PI; p.setXY(73 + i, Math.cos(a) * r * .995 * q, Math.sin(a) * r * .995 * q); } p.needsUpdate = true; } }; return o;
 }
