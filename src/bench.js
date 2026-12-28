@@ -27,6 +27,10 @@ export const Bench = {
     const k = this.save.klips, n = this.save.owned.length, on = min(n, k?.n || 0), f = this.fil(k?.f || (this.save.owned.find(i => this.fil(i).mat === 'PETG') || this.save.owned[0]));
     return `<div class="job" style="cursor:default"><img alt="" src="${thumb(this.st, 'klips', f)}"><h3>K2_Klips</h3><span>By K2_Heaven. A loose end slips under the next loop, and that is how a roll tangles. A clip holds it. Clipped rolls tangle half as often, and even less if the clips are PETG.</span><div class="prow"><b>${k ? on < n ? `${on} of ${n} rolls clipped` : `All ${n} rolls clipped${k.g ? ', in PETG' : ''}` : ''}</b><button data-a="klips">${k ? 'Print 9 more' : 'Print 9 clips'}</button></div></div>`;
   },
+  klipLib() { // the same clips, listed with the other models
+    const k = this.save.klips, n = this.save.owned.length, on = min(n, k?.n || 0), f = this.fil(k?.f || (this.save.owned.find(i => this.fil(i).mat === 'PETG') || this.save.owned[0]));
+    return `<div class="shop"><h3>K2_Klips</h3><p><img class="lt" alt="" src="${thumb(this.st, 'klips', f)}">by K2_Heaven. Nine filament clips for your own rolls. Clipped rolls tangle half as often, even less in PETG.${on ? ` <b>${on} of ${n} rolls clipped.</b>` : ''}</p><button data-a="klips">Print for my rolls</button></div>`;
+  },
   klipPrint() { this.ownJob('klips', { klip: 1, tip: 'Nine clips on one plate, for your own rolls. PETG is springy and holds best, and PLA works too. The slots are tiny, so watch the first layer.' }); },
   klipShip(j, g) {
     if (!j.klip) return ''; if (g.stars < 2) return '<div class="news"><p>These clips do not close. Print them again.</p></div>';
