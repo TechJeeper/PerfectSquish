@@ -125,7 +125,7 @@ export const Community = {
       ${this.msCard()}
       ${this.cmCard()}
       <div class="shop"><h3>Live streams</h3><p>${s.n ? `Press Go live during any print. ${s.peak ? `Best so far: ${s.peak} viewers.` : 'Chat likes a clean first layer and a good rescue.'}` : 'Ship your first order, then you can stream your prints.'}</p></div>
-      ${this.rookery()}<h3>Sponsors</h3><p>${s.rep < 30 ? 'Brands start calling at 30 reputation.' : 'One deal at a time. Switch whenever you like.'}</p>${s.rep < 30 ? '' : SPONSORS.map(b => { const on = s.sponsor === b.id; return `<div class="shop brand" style="--c:${b.c}"><h3>${b.name}</h3><p>${b.perk}${s.rep < b.rep ? ` Needs ${b.rep} reputation.` : ''}</p><button data-a="sponsor" data-v="${b.id}" class="${on ? 'on' : ''}" ${s.rep < b.rep ? 'disabled' : ''}>${on ? 'Signed' : 'Sign'}</button></div>`; }).join('')}
+      ${this.rookery()}<h3>Sponsors</h3><p>${s.rep < 30 ? 'Brands start calling at 30 reputation.' : 'You can have one sponsor at a time. Signing another one ends the deal you have. Switching is free.'}</p>${s.rep < 30 ? '' : SPONSORS.map(b => { const on = s.sponsor === b.id; return `<div class="shop brand${on ? ' signed' : ''}" style="--c:${b.c}"><h3>${b.name}</h3><p>${b.perk}${s.rep < b.rep ? ` Needs ${b.rep} reputation.` : ''}</p><button data-a="sponsor" data-v="${b.id}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${s.rep < b.rep ? 'disabled' : ''}>${on ? 'Your sponsor' : s.sponsor ? 'Switch' : 'Sign'}</button></div>`; }).join('')}
 ${this.achTab()}`;
   },
   // ---- help channel

@@ -40,9 +40,11 @@ export const Bench = {
     if (dry && spare.group.parent !== this.dryG) { this.dryG.add(spare.group); spare.group.position.set(0, 119, 0); spare.group.rotation.set(PI / 2, 0, 0); }
     O.forEach((o, i) => { const id = put[i]; o.group.visible = !!id; o.clip?.removeFromParent(); o.clip = null; if (!id) return; const f = this.fil(id); for (const m of [o.mat, o.capMat]) { m.color.set(f.color); m.metalness = f.metal || 0; } o.mat.roughness = f.rough * .8; o.fill(max(.04, min(1, this.left(id) / ROLL))); if (this.clipped(id) && !(dry && i === 3)) this.clipOn(o, f, i === 3 ? 1.75 : 1.0); });
   },
-  clipOn(o, f, a) { // flat side on the windings, the strand through the middle, the end pressed into a slot
-    const g = o.clip = new THREE.Group(), R = o.radius, m = finishedPrint('klip1', this.fil(this.save.klips.f), .4); m.matrixAutoUpdate = false; m.matrix.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)).setPosition(R + 8.5, 0, 3); g.add(m);
-    const t = new THREE.Mesh(tube([[sqrt(R * R - 1000) + .4, 0, -32], [R + 4.4, 0, -15], [R + 8.5, 0, -4], [R + 8.5, 0, 5], [R + 9.8, 3, 12], [R + 12, 5.6, 11], [R + 10.8, 4, 4], [R + 10.8, 4, -8]], .88, 48, 8), material({ color: f.color, roughness: .4 })); t.castShadow = true; g.add(t); g.rotation.y = -a; o.group.add(g);
+  clipOn(o, f, a) { // the bottom slot grips a strand of the winding, the last loop goes through the middle, and its end is pressed into a slot
+    const g = o.clip = new THREE.Group(), R = o.radius, m = finishedPrint('klip1', this.fil(this.save.klips.f), .4); m.matrixAutoUpdate = false; m.matrix.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)).setPosition(R + 7, 0, 3); g.add(m);
+    const at = z => sqrt(R * R - z * z), wire = pts => { const t = new THREE.Mesh(tube(pts, .88, 56, 8), o.wireM); t.castShadow = true; g.add(t); }; (o.wireM ||= material({ color: f.color, roughness: .4 })).color.set(f.color);
+    wire([[at(38), 0, -38], [at(24) + .5, 0, -24], [R + 1.5, 0, -11], [R + 2.4, 0, -3], [R + 2.4, 0, 3], [R + 1.5, 0, 11], [at(24) + .5, 0, 24], [at(38), 0, 38]]); // held in the bottom slot
+    wire([[at(34) + .3, 3.6, -34], [R + 3, 2.4, -17], [R + 7, 0, -4], [R + 7, 0, 5], [R + 8.3, 3, 12], [R + 10.5, 5.6, 11], [R + 9.3, 4, 4], [R + 9.3, 4, -8]]); g.rotation.y = -a; o.group.add(g);
   },
   makeDryer() {
     const g = this.dryG = new THREE.Group(), k = new Kit(), M = { shell: material({ color: 0xe9e7e0, roughness: .5 }), dark: material({ color: 0x24282a, roughness: .5 }), sun: material({ color: 0xf2a32a, roughness: .5 }) };

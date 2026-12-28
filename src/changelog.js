@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.21.2', name: 'Get a grip', date: 'December 28, 2026', fixed: [
+    'K2_Klips now clip onto a strand of the roll instead of resting on top of it.',
+    'It is clear which sponsor you have, and that signing another one replaces it.',
+  ] },
   { v: '0.21.1', name: 'Hex appeal', date: 'December 28, 2026', fixed: [
     'K2_Klips are hexagons now.',
   ] },
