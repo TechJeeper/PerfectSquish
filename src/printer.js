@@ -2,7 +2,7 @@
 // hardware sizes (NEMA17s, 8 mm rods, T8 lead screws, 3030 extrusion, GT2 belt).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { Kit, material, hookNormalMatrix } from './core.js';
+import { Kit, material, hookNormalMatrix, PLATEGL } from './core.js';
 import { canvasTex } from './textures.js';
 
 const { PI, sin, cos, max, min, abs, hypot } = Math;
@@ -210,7 +210,7 @@ export class Printer {
     // removable spring steel sheet, bendable in the shader
     const g = new THREE.PlaneGeometry(250, 232, 90, 60); g.rotateX(-PI / 2); this.sheet = new THREE.Group(); this.bed.add(this.sheet);
     const rim = [], N = g.attributes.position.count; g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(N).fill(1), 1));
-    this.sheetU = { uBend: { value: 0 }, uSmudge: { value: null }, uMB: { value: 0 }, uClean: { value: 0 } };
+    this.sheetU = { uBend: { value: 0 }, uSmudge: { value: null }, uMB: { value: 0 }, uClean: { value: 0 }, uPlate: { value: 0 } };
     const BENDV = 'uniform float uBend; vec3 bendP(vec3 p){ if(abs(uBend)<1e-5) return p; float R=1./uBend; float a=p.x*uBend; return vec3(sin(a)*(R-p.y), R-cos(a)*(R-p.y), p.z); }';
     this.BENDV = BENDV;
     const print = canvasTex(2048, 1900, (c, w, h) => {
@@ -222,8 +222,8 @@ export class Printer {
     // oily fingerprints the player wipes away
     this.smC = document.createElement('canvas'); this.smC.width = 512; this.smC.height = 476; this.smudge = new THREE.CanvasTexture(this.smC); this.sheetU.uSmudge.value = this.smudge; this.sheetU.uPrint = { value: print };
     const m = material({ map: tex.pei.map, normalMap: tex.pei.normalMap, normalStrength: .75, gammaMap: true, roughness: 1, metalness: .1 }); m.side = THREE.DoubleSide;
-    m.userData = { ...m.userData, key: 'sheet', uniforms: this.sheetU, vpars: BENDV, vmain: 'transformed = bendP(transformed);', fpars: 'uniform sampler2D uSmudge, uPrint; uniform float uMB;', fcol: 'vec2 suv=vec2(vObj.x/250.+.5, .5-vObj.z/232.); vec4 pr=texture2D(uPrint,suv,uMB*.7); diffuseColor.rgb=mix(diffuseColor.rgb,pr.rgb*.55,pr.a*.8); vec4 sm=texture2D(uSmudge,suv); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.23,.22),sm.r*.62);', };
-    const b0 = m.onBeforeCompile; m.onBeforeCompile = s => { b0(s); for (const [c, n] of [['normal_fragment_maps', 'normalMap, vNormalMapUv'], ['map_fragment', 'map, vMapUv']]) s.fragmentShader = s.fragmentShader.replace(`#include <${c}>`, THREE.ShaderChunk[c]).replace(`texture2D( ${n} )`, `texture2D( ${n}, uMB )`); s.fragmentShader = s.fragmentShader.replace('float opx = length(fwidth(vObj));', 'float opx = length(fwidth(vObj)); roughnessFactor=mix(roughnessFactor,.22,sm.r*.75); normal=normalize(mix(normal,vNormal*faceDirection,sm.r*.7));'); };
+    m.userData = { ...m.userData, key: 'sheet', uniforms: this.sheetU, vpars: BENDV, vmain: 'transformed = bendP(transformed);', fpars: 'uniform sampler2D uSmudge, uPrint; uniform float uMB, uPlate;' + PLATEGL, fcol: 'vec2 suv=vec2(vObj.x/250.+.5, .5-vObj.z/232.); vec4 pr=texture2D(uPrint,suv,uMB*.7); diffuseColor.rgb=mix(diffuseColor.rgb,pr.rgb*.55,pr.a*.8); vec3 pv=normalize((vec4(normalize(vViewPosition),0.)*viewMatrix).xyz); if(uPlate>1.5) diffuseColor.rgb=mix(vec3(.10,.10,.12),holoCol(vObj.xz,pv.xzy),.46); else if(uPlate>.5) diffuseColor.rgb=vec3(.115,.12,.13)*(.25+1.7*cfWeave(vObj.xz,pv.xzy)); vec4 sm=texture2D(uSmudge,suv); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.23,.22),sm.r*.62);', };
+    const b0 = m.onBeforeCompile; m.onBeforeCompile = s => { b0(s); for (const [c, n] of [['normal_fragment_maps', 'normalMap, vNormalMapUv'], ['map_fragment', 'map, vMapUv']]) s.fragmentShader = s.fragmentShader.replace(`#include <${c}>`, THREE.ShaderChunk[c]).replace(`texture2D( ${n} )`, `texture2D( ${n}, uMB )`); s.fragmentShader = s.fragmentShader.replace('float opx = length(fwidth(vObj));', 'float opx = length(fwidth(vObj)); if(uPlate>.5) { roughnessFactor=.3; normal=normalize(mix(normal,vNormal*faceDirection,.85)); } roughnessFactor=mix(roughnessFactor,.22,sm.r*.75); normal=normalize(mix(normal,vNormal*faceDirection,sm.r*.7));'); };
     g.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 2; });
     this.sheetTop = new THREE.Mesh(g, m); this.sheetTop.receiveShadow = true; this.keepMap = tex.pei.map; hookNormalMatrix(this.sheetTop); this.sheet.add(this.sheetTop);
     // edge of the sheet

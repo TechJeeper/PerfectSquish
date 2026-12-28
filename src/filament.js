@@ -3,7 +3,7 @@
 // the player does mid print (live Z, clogs, layer shifts) ends up in the part.
 import * as THREE from 'three';
 import { T } from './slicer.js';
-import { frameU } from './core.js';
+import { frameU, PLATEGL } from './core.js';
 
 const { hypot, sin, cos, min, max, abs, sqrt, PI } = Math;
 const RV = 6;
@@ -27,7 +27,7 @@ export function makeFilamentUniforms() {
   return {
     uNow: { value: 0 }, uTopY: { value: 1000 }, uLh: { value: 0.2 }, uTypeMode: { value: 0 },
     uTypeCol: { value: TYPE_COLORS.map(c => new THREE.Color(c)) },
-    uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uFlex: { value: 0 }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uSparkle: { value: 0 }, uFx: { value: 0 }, uFx2: { value: new THREE.Color(1, 1, 1) }, uTrans: { value: 0.25 }, uCell: { value: 4 },
+    uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uFlex: { value: 0 }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uTool2: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uToolX: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -1, 0)) }, uPlate: { value: 0 }, uPlateK: { value: 0 }, uSparkle: { value: 0 }, uFx: { value: 0 }, uFx2: { value: new THREE.Color(1, 1, 1) }, uTrans: { value: 0.25 }, uCell: { value: 4 },
     uLightDir: { value: new THREE.Vector3(0.3, 0.9, 0.3) },
   };
 }
@@ -46,13 +46,13 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
     Object.assign(s.uniforms, U); s.uniforms.uFrame = frameU.uFrame;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aMacro; attribute vec4 aInfo; attribute float aT;
-      varying vec3 vMacroN; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc; ${WARP_GLSL}`)
-      .replace('#include <begin_vertex>', `vec3 transformed = warpPos(position, aInfo.x); vec3 am = aMacro.xyz; if (am.y < -.5 && normal.y > -.05) am = -am; vMacroN = normalMatrix * am; vV = aMacro.w; vInfo = aInfo; vT = aT; vLoc = position;`);
+      varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc; ${WARP_GLSL}`)
+      .replace('#include <begin_vertex>', `vec3 transformed = warpPos(position, aInfo.x); vec3 am = aMacro.xyz; if (am.y < -.5 && normal.y > -.05) am = -am; vMacroN = normalMatrix * am; vDn = normalMatrix * vec3(0., -1., 0.); vV = aMacro.w; vInfo = aInfo; vT = aT; vLoc = position;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vMacroN; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc;
-      uniform float uNow, uTopY, uLh, uTypeMode, uSparkle, uTrans, uCell, uFx; uniform vec3 uFx2; vec3 fRain(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); } uniform vec3 uTypeCol[8]; uniform vec3 uTool[8]; uniform float uMulti; uniform vec3 uLightDir;
+      varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc;
+      uniform float uNow, uTopY, uLh, uTypeMode, uSparkle, uTrans, uCell, uFx; uniform vec3 uFx2; vec3 fRain(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); } uniform vec3 uTypeCol[8]; uniform vec3 uTool[8], uTool2[8]; uniform vec4 uToolX[8]; uniform float uMulti, uPlate, uPlateK; ${PLATEGL} uniform vec3 uLightDir;
       float fHash(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
-      float fAO; float fSub; float fFresh;`)
+      float fAO; float fSub; float fFresh; float fStamp = 0.;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float px = length(fwidth(vLoc)) * 0.75;
         fSub = smoothstep(0.20, 0.80, px / uLh);
@@ -65,18 +65,23 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
         fAO *= mix(1., 0.10 + 0.90 * exp(-max(0., uTopY - vLoc.y) / uCell), inner);
         if (uTypeMode > .5) { diffuseColor.rgb = uTypeCol[int(vInfo.x * 255. + .5)]; }
         else {
-          if (uMulti > .5) diffuseColor.rgb = uTool[int(vInfo.w * 255. + .5)];
-          else if (uFx > 2.5) { vec3 q = floor(vLoc / vec3(1.5, .6, 1.5)); float h = fHash(q + 7.); if (h > .84) diffuseColor.rgb = fRain(fract(h * 71.)); }
-          else if (uFx > 1.5) diffuseColor.rgb = mix(uFx2, diffuseColor.rgb, smoothstep(.3, .9, abs(dot(normalize(vMacroN), normalize(vViewPosition)))));
-          else if (uFx > .5) diffuseColor.rgb = fRain(vLoc.y / 45.);
+          float fxN = uFx, spk = uSparkle; vec3 fx2 = uFx2; if (uMulti > .5) { int ti = int(vInfo.w * 255. + .5); diffuseColor.rgb = uTool[ti]; fxN = uToolX[ti].x; spk = uToolX[ti].y; fx2 = uTool2[ti]; }
+          if (fxN > 2.5) { vec3 q = floor(vLoc / vec3(1.5, .6, 1.5)); float h = fHash(q + 7.); if (h > .84) diffuseColor.rgb = fRain(fract(h * 71.)); }
+          else if (fxN > 1.5) diffuseColor.rgb = mix(fx2, diffuseColor.rgb, smoothstep(.3, .9, abs(dot(normalize(vMacroN), normalize(vViewPosition)))));
+          else if (fxN > .5) diffuseColor.rgb = fRain(vLoc.y / 45.);
           diffuseColor.rgb *= 1. + (vInfo.z - .5) * .05;
-          if (uSparkle > 0.) { vec3 q = floor(vLoc * 9.); float h = fHash(q); float tw = fHash(q + floor(normalize(vViewPosition) * 7.)); diffuseColor.rgb += uSparkle * step(.965, h) * step(.45, tw) * (1. - fSub * .55); }
+          if (spk > 0.) { vec3 q = floor(vLoc * 9.); float h = fHash(q); float tw = fHash(q + floor(normalize(vViewPosition) * 7.)); diffuseColor.rgb += spk * step(.965, h) * step(.45, tw) * (1. - fSub * .55); }
+          fStamp = uPlate > .5 ? uPlateK * (1. - smoothstep(.012 + .1 * uPlateK, .05 + .16 * uPlateK, vLoc.y)) * smoothstep(-.25, .1, dot(normalize(vNormal), normalize(vDn))) : 0.;
+          if (fStamp > 0.) { vec3 pv = normalize((vec4(normalize(vViewPosition), 0.) * viewMatrix).xyz); fAO = mix(fAO, .95, fStamp); diffuseColor.rgb = uPlate > 1.5 ? mix(diffuseColor.rgb, diffuseColor.rgb * .25 + holoCol(vLoc.xz, pv) * .62, fStamp) : diffuseColor.rgb * mix(1., .12 + 1.75 * cfWeave(vLoc.xz, pv), fStamp); }
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + fSub * 0.16 - fFresh * 0.22, 0.12, 1.);`)
+        if (uMulti > .5 && uTypeMode < .5) { float tr = uToolX[int(vInfo.w * 255. + .5)].z; if (tr > 0.) roughnessFactor = tr; }
+        roughnessFactor = mix(roughnessFactor, .24, fStamp); roughnessFactor = clamp(roughnessFactor + fSub * 0.16 - fFresh * 0.22, 0.12, 1.);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        if (uMulti > .5 && uTypeMode < .5) metalnessFactor = uToolX[int(vInfo.w * 255. + .5)].w;`)
       .replace('#include <normal_fragment_maps>', `
         // once beads shrink below a pixel, shade the averaged surface instead: no moire
-        { vec3 mn = normalize(vMacroN); normal = normalize(mix(normal, mn, fSub * step(0.25, vInfo.y))); }`)
+        { vec3 mn = normalize(vMacroN); normal = normalize(mix(normal, mn, fSub * step(0.25, vInfo.y))); normal = normalize(mix(normal, normalize(vDn), fStamp * .92)); }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse *= fAO; reflectedLight.indirectSpecular *= fAO * fAO; reflectedLight.directDiffuse *= mix(1., fAO, .75); reflectedLight.directSpecular *= fAO;
         // light scattering through the plastic fills the grooves with saturated color

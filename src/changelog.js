@@ -1,6 +1,22 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.15', name: 'Hammer time', date: 'December 27, 2026', added: [
+    'Zed-n-Zee, a weekly live show with two hosts, a whiteboard and a chat. Eight episodes about real printing problems, with questions that earn reputation',
+    'Color changes on printers with one nozzle. Pick a layer in the slicer, change the roll when it pauses, and purge the old color. Great for signs with colored letters',
+    'TPU, which prints soft and squishy. Solid colors from Pollywanna, glitter, confetti and rainbow from Biscuitcad. It is slow, it strings, and it has to be dried first',
+    'Orders for squishy prints, two-color signs and patterned bottoms',
+    'Carbon fiber and holographic build plates that press their pattern into the first layer, with bonus points on prints where it shows',
+    'Pick a finished print up and look underneath. TPU prints can be squeezed',
+    'The blob of death. Ignore spaghetti for too long and it can swallow the hotend, and then you need a new nozzle',
+    'A pocket torch that clears strings in one quick pass',
+    'Every fest now lets you pick one of three events: squish-off, name that defect, eyeball it, support snap, spool untangle or tugboat regatta',
+    'DeathSmasher, a combat robot kit. Buy it, print the chassis, armor, hammer and tires, then fight two rivals in the arena at a fest',
+    'Three new achievements to share',
+  ], fixed: [
+    'Printers with several tools no longer let you mix kinds of plastic in one print, and you now pick each color from a row instead of tapping through them',
+    'A print with a color change counts as multi-color for Harbor Layer Jam',
+  ] },
   { v: '0.14.1', name: 'Color me consistent', date: 'December 27, 2026', fixed: [
     'All the text in the game now uses American English spelling',
     'Orders for models that need a license now say “Commercial license included”, so it is clear you do not have to buy one',

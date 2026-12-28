@@ -5,6 +5,13 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 
 export const SH = { near: 260, far: 2400 };
 export const frameU = { uFrame: { value: 0 } };
+// patterns of the special build plates, used by the plate and by the bottom of what was printed on it. p in mm, v towards the eye
+export const PLATEGL = `
+float cfWeave(vec2 p, vec3 v){ vec2 q=p/1.7, c=floor(q), f=fract(q); float over=step(mod(c.x-c.y,4.),1.5); float w=max(length(fwidth(q)),1e-4), fade=1.-smoothstep(.35,1.1,w);
+  float a=mix(sin(3.1416*f.y),sin(3.1416*f.x),over); float lit=over>.5?.30+.70*pow(abs(v.x)*.5+.5,2.):.95-.70*pow(abs(v.x)*.5+.5,2.); float th=.92+.08*sin((over>.5?f.x:f.y)*31.); return mix(.52,(.35+.65*a)*lit*th*1.35,fade); }
+vec3 holoCol(vec2 p, vec3 v){ vec2 q=p/17.; q.x+=.5*mod(floor(q.y),2.); vec2 c=floor(q), f=fract(q)-.5; float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); float r=length(f), a=atan(f.y,f.x), w=length(fwidth(p/17.)), fade=1.-smoothstep(.25,.8,w);
+  float t=dot(v.xy,vec2(1.7,2.3))+p.x*.0065-p.y*.0045+(h*.16+r*.75)*fade; vec3 col=.5+.5*cos(6.2832*(t+vec3(0.,.33,.67))); col=mix(vec3(dot(col,vec3(.333))),col,.78);
+  float ray=pow(abs(cos(a*4.+v.x*3.+h*.6)),5.)*smoothstep(.5,.12,r); return col*mix(.62,.38+.95*ray+.22*smoothstep(.05,.0,abs(r-.40)),fade); }`;
 
 // --- contact hardening shadows (PCSS) replacing the stock lookup ------------
 export function installShadows(taps, block) {

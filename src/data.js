@@ -20,6 +20,13 @@ export const FILAMENTS = [
   { id: 'mermaid', brand: 'Biscuitcad', name: 'Silk PLA, mermaid icing', mat: 'Silk', color: '#18b5a4', color2: '#a03fd6', rough: .28, metal: .5, trans: .05, fx: 'shift', noz: 225, bed: 60, price: 36 },
   { id: 'unicorn', brand: 'Biscuitcad', name: 'Silk PLA, unicorn swirl', mat: 'Silk', color: '#ff8fc0', rough: .3, metal: .25, trans: .1, fx: 'rainbow', noz: 225, bed: 60, price: 38 },
   { id: 'asaO', brand: 'Pollywanna', name: 'ASA, safety orange', mat: 'ASA', color: '#d9501c', rough: .62, trans: .12, noz: 255, bed: 100, price: 34 },
+  { id: 'tpuK', brand: 'Pollywanna', name: 'TPU, beak black', mat: 'TPU', color: '#232427', rough: .5, trans: .08, noz: 230, bed: 50, price: 28, ooze: .12 },
+  { id: 'tpuR', brand: 'Pollywanna', name: 'TPU, parrot red', mat: 'TPU', color: '#cf2f25', rough: .42, trans: .3, noz: 230, bed: 50, price: 28, ooze: .12 },
+  { id: 'tpuT', brand: 'Pollywanna', name: 'TPU, lagoon teal', mat: 'TPU', color: '#14948c', rough: .42, trans: .3, noz: 230, bed: 50, price: 28, ooze: .12 },
+  { id: 'tpuW', brand: 'Pollywanna', name: 'TPU, feather white', mat: 'TPU', color: '#e6e3da', rough: .45, trans: .3, noz: 230, bed: 50, price: 28, ooze: .12 },
+  { id: 'gummy', brand: 'Biscuitcad', name: 'TPU, gummy bear glitter', mat: 'TPU', color: '#e23f6d', rough: .22, trans: .55, sparkle: .8, noz: 230, bed: 50, price: 38, ooze: .14 },
+  { id: 'jelly', brand: 'Biscuitcad', name: 'TPU, jelly bean confetti', mat: 'TPU', color: '#f4efe2', rough: .3, trans: .45, fx: 'sprinkles', noz: 230, bed: 50, price: 40, ooze: .14 },
+  { id: 'taffy', brand: 'Biscuitcad', name: 'TPU, rainbow taffy', mat: 'TPU', color: '#ff8fc0', rough: .3, trans: .4, fx: 'rainbow', noz: 230, bed: 50, price: 42, ooze: .14 },
   { id: 'asaG', brand: 'Kestrelment', name: 'ASA, graphite', mat: 'ASA', color: '#3b3f43', rough: .64, trans: .05, noz: 255, bed: 100, price: 34 },
   { id: 'asaB', brand: 'Matter Snackers', name: 'ASA, workshop blue', mat: 'ASA', color: '#24589c', rough: .62, trans: .1, noz: 255, bed: 100, price: 34 },
 ];
@@ -41,7 +48,8 @@ export const UPGRADES = [
   { id: 'claw', name: 'Grizzly Claw gears', price: 50, text: 'Hardened extruder gears that pull through a snagged spool. Fewer tangles stop a print.' },
   { id: 'jet', name: 'Grizzly Jet cooling', price: 60, text: 'A second part fan. Overhangs droop less and fine tips stay sharp.' },
   { id: 'breath', box: 1, name: 'Grizzly Breath heater', price: 65, text: 'Warms the chamber on enclosed printers. Made for ASA. PLA would rather have the door open.' },
-  { id: 'dryer', name: 'Sunlounger dryer', price: 45, text: 'Dry filament oozes less. Far fewer strings.' },
+  { id: 'dryer', name: 'Sunlounger dryer', price: 45, text: 'Dry filament oozes less. Far fewer strings, and it dries TPU properly, for free.' },
+  { id: 'torch', name: 'Pocket torch', price: 14, text: 'A tiny flame for stringy prints. One quick pass and the hairs are gone, instead of chasing them with hot air.' },
   { id: 'shaper', name: 'CD-3D input shaper', price: 70, text: 'Cancels ringing, so corners stay crisp at speed.' },
   { id: 'sheet', name: 'East3D PEI sheet', price: 55, text: 'Prints grip harder and corners lift less.' },
   { id: 'hiflow', name: 'E4D high-flow nozzle', price: 95, text: 'Quick-swap, 60 W. Melts half as much plastic again each second.' },
@@ -53,6 +61,12 @@ export const GLUES = [
   { id: 'stick', name: 'Elbow’s Glue Stick', short: 'Elbow’s', price: 4, n: 4, hold: .58, grip: .05, film: .34, text: 'Purple, from the school aisle, and it washes off. Mostly.' },
   { id: 'gloop', name: 'MagicGloop', short: 'Gloop', price: 14, n: 12, hold: .74, grip: .09, film: .16, text: 'Dab-on bottle. Grips while the plate is hot, lets go when it cools.' },
   { id: 'nano', name: 'NanoPolywhatsit', short: 'Nano', price: 32, n: 30, hold: .88, grip: .13, film: .09, text: 'Nobody can say what is nano about it. Holds as well as a brim.' },
+];
+// plates that print their own pattern into the first layer
+export const PLATES = [
+  { id: 'pei', short: 'Plain PEI' },
+  { id: 'carbon', name: 'Carbon fiber pattern plate', short: 'Carbon', price: 34, text: 'Presses a woven carbon look into the first layer. Smooth, so it grips a little less. Great on gears, hooks, signs and car doors.' },
+  { id: 'holo', name: 'Holographic plate', short: 'Holo', price: 42, text: 'A diffraction grating that turns the bottom of a print into a rainbow. Needs a proper squish, and hates glue.' },
 ];
 export const INFILL = {
   grid: { name: 'Grid', ridge: .30, str: 1, d: 'M3 13 13 3M3 21 21 3M11 21 21 11M3 11 13 21M3 3 21 21M11 3 21 13', text: 'Fast and stiff. Its lines cross on every layer, so ridges can build up, catch the nozzle and scar the top.' },
@@ -77,6 +91,7 @@ export const JOBS = [
   { id: 'j14', model: 'rigid', fil: 'any', who: 'Walt, repair café', text: 'A Rigid Organizer by K2_Heaven, for the front counter. Something rigid. The last one was a cereal box.', pay: 60, wants: { accuracy: 4, first: 3, clean: 3 }, mins: 130, tip: 'It stands on its flat bottom and needs no supports. The mesh is all short hops, so keep it cool and dry or it will string.' },
   { id: 'j13', model: 'vase7', fil: 'any', who: 'Ms Moneypurge, front desk', text: 'A Vase 007 by StubblePrinter, for reception. It has a license to hold tulips.', pay: 36, wants: { surface: 6, first: 2, clean: 2 }, mins: 55, tip: 'One thin wall all the way up, and the ridges show every wobble. Slow is smooth.' },
   { id: 'j12', model: 'wacky', fil: 'any', who: 'Gus, community garden', text: 'A WackyStacky Organizer by ZombieHamster, for the seed packets. The beans and the peas are not speaking.', pay: 62, wants: { accuracy: 4, first: 4, clean: 2 }, mins: 130, tip: 'Prints on its back with all eleven bins already in place. Too much squish welds them to the case, so go easy on the first layer.' },
+  { id: 'j16', model: 'gyroid', fil: 'any', who: 'Sister Agnes, bell ringer', text: 'A stress ball, please. A gyroid in TPU, soft enough to squeeze through a whole wedding rehearsal.', pay: 60, wants: { clean: 4, first: 3, surface: 2 }, mins: 150, need: { mat: 'TPU' }, tip: 'TPU is slow and thirsty. Dry the roll, print at the speed it suggests, and expect strings.' },
   { id: 'm1', multi: 1, model: 'toadstool', who: 'Pip, puppet theater', text: 'The last toadstool was a hit. This time red with white spots, straight off the printer. No paint.', pay: 62, wants: { surface: 4, clean: 3, first: 1, time: 1 }, mins: 90, needs: 'supports', tip: 'Two colors, and the cap still starts in mid air. Turn supports on.' },
   { id: 'm2', multi: 1, model: 'rocket', who: 'Ada, age nine and a half', text: 'Can the fins be red? And blue windows? Rockets need windows.', pay: 58, wants: { first: 4, surface: 3, clean: 2 }, mins: 110, needs: 'brim', tip: 'Most layers use two tools. The brim still matters more than anything.' },
   { id: 'm3', multi: 1, model: 'tug', who: 'Tomas, model harbor', text: 'The whole harbor wants the tug now. Red below the waterline, black hull, white house.', pay: 74, wants: { surface: 4, clean: 3, first: 2, time: 1 }, mins: 95, tip: 'Four colors. Print with thicker layers and you halve the swaps.' },
@@ -91,8 +106,8 @@ export const JOBS = [
 // shops and brands of this world. c: banner color, k: icon drawn on the banner
 export const SPONSORS = [
   { id: 'yonder', name: 'East3D', line: 'Parts from where the sun comes up', perk: '20% off printers and parts.', c: '#b4481a', ink: '#fff3df', rep: 30, swag: ['A $15 voucher', { money: 15 }] },
-  { id: 'qwerty', name: 'CD-3D', line: 'Kits and rails, now in stereo', perk: 'Tuned frame parts. 40% less ringing, 4 more seconds on every fault.', c: '#23262b', ink: '#f2f2ee', rep: 30, swag: ['A stiffer frame brace. Forgiving squish-off', { tol: .02 }] },
+  { id: 'qwerty', name: 'CD-3D', line: 'Kits and rails, now in stereo', perk: 'Tuned frame parts. 40% less ringing, 4 more seconds on every fault.', c: '#23262b', ink: '#f2f2ee', rep: 30, swag: ['A stiffer frame brace. A little forgiveness in your event', { tol: .02 }] },
   { id: 'polly', name: 'Pollywanna', line: 'Filament worth repeating', perk: 'Rolls at half price, and no plastic bill on color orders.', c: '#0b6b4a', ink: '#fdf6e0', rep: 90, swag: ['A free roll', { roll: 1 }] },
   { id: 'biscuit', name: 'Biscuitcad', line: 'Cutters, glitter and crumbs', perk: 'Streams grow a third faster and tips are doubled.', c: '#e58aa8', ink: '#4a1f2d', rep: 90, swag: ['Glitter for the table. The judges smile', { talk: 2 }] },
-  { id: 'snack', name: 'Matter Snackers', line: 'Bring your own napkins', perk: '+2 reputation with every order you ship.', c: '#1c4f8f', ink: '#ffe9a8', rep: 170, swag: ['A pretzel. Steadier hands in the squish-off', { slow: .72 }] },
+  { id: 'snack', name: 'Matter Snackers', line: 'Bring your own napkins', perk: '+2 reputation with every order you ship.', c: '#1c4f8f', ink: '#ffe9a8', rep: 170, swag: ['A pretzel. Steadier hands in your event', { slow: .72 }] },
 ];

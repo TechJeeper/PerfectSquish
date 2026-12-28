@@ -18,8 +18,11 @@ export const ACH = [
   { id: 'design', t: 'Front page designer', d: 'Featured on Thingamabobs', say: 'My 3D model made the front page.', ok: s => s.designs?.some(d => d.feat) },
   { id: 'live', t: 'Chat is watching', d: '100 viewers on one stream', say: '100 people watched my first layer go down. Live.', ok: s => s.peak >= 100 },
   { id: 'makerset', t: 'Spaghetti patrol', d: 'Reported ten failed prints on MakerSet', say: 'Ten strangers’ prints turned to spaghetti on MakerSet. I spotted every one.', ok: s => s.ms?.saved >= 10 },
+  { id: 'zednzee', t: 'Zed-n-Zee regular', d: 'Watched four episodes of Zed-n-Zee', say: 'Four episodes of Zed-n-Zee and I still do not know how to pronounce Z offset.', ok: s => s.zz?.done >= 4 },
+  { id: 'smasher', t: 'Hammer time', d: 'Won a DeathSmasher fight', say: 'I 3D printed a combat robot, took it to a fest, and it won.', ok: s => s.ds?.w >= 1 },
+  { id: 'blob', t: 'The blob of death', d: 'Lost a hotend to a blob, and carried on', say: 'My printer ate itself. I chipped off the blob of death and printed on.', ok: s => s.blobs >= 1 && !s.nozBad },
   { id: 'coolmakes', t: 'As seen on CoolMakes', d: 'Interviewed on the show', say: 'I got interviewed on CoolMakes about my tiny print shop. I brought the spaghetti.', ok: s => s.cm?.iv >= 1 },
-  { id: 'prairie', t: 'Best table in the barn', d: 'Won Prairie RepRap Fest', say: 'I won the squish-off at Prairie RepRap Fest.', ok: s => wins(s, 'f1') },
+  { id: 'prairie', t: 'Best table in the barn', d: 'Won Prairie RepRap Fest', say: 'I won Prairie RepRap Fest with a table of my own prints.', ok: s => wins(s, 'f1') },
   { id: 'harbour', t: 'Harbor champion', d: 'Won Harbor Layer Jam', say: 'I won Harbor Layer Jam with a table of my own prints.', ok: s => wins(s, 'f2') },
   { id: 'spoolstock', t: 'Guest of honor', d: 'Won Spoolstock', say: 'From a $20 bench to guest of honor at Spoolstock.', ok: s => wins(s, 'f3') },
 ];
@@ -51,7 +54,7 @@ export const Share = {
     const s = this.save, old = !s.ach; s.ach ||= []; const nu = ACH.filter(a => !s.ach.includes(a.id) && a.ok(s)); if (!nu.length) return; s.ach.push(...nu.map(a => a.id)); if (old && s.n > 1) return; this.achQ = [...(this.achQ || []), ...nu]; clearTimeout(this.achT); this.achT = setTimeout(() => this.achShow(), 900);
   },
   achShow() {
-    const a = this.achQ?.[0], e = $('ach'); if (!a) { e.hidden = true; return; } if (!$('modal').hidden && !this.sh || this.busy) { this.achT = setTimeout(() => this.achShow(), 1200); return; }
+    const a = this.achQ?.[0], e = $('ach'); if (!a) { e.hidden = true; return; } if (!$('modal').hidden && !this.sh || this.busy || this.fp?.e?.on || this.arena?.cnt > 0 || this.arena?.go) { this.achT = setTimeout(() => this.achShow(), 1200); return; }
     e.innerHTML = `<div><small>Achievement</small><b>${a.t}</b></div><button class="go" data-a="share" data-v="${a.id}">Share</button><button data-a="achx" aria-label="Dismiss">Close</button>`; e.hidden = false; this.snd.play('done'); this.achT = setTimeout(() => { this.achQ.shift(); e.hidden = true; this.achT = setTimeout(() => this.achShow(), 600); }, 9000);
   },
   achDrop() { clearTimeout(this.achT); this.achQ?.shift(); $('ach').hidden = true; if (this.achQ?.length) this.achT = setTimeout(() => this.achShow(), 600); },
