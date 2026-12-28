@@ -73,7 +73,7 @@ export const SHELVES = [['Starter', ['k3', 'mini']], ['Fast and enclosed', ['smo
 export const UPGRADES = [
   { id: 'feeder', only: 'r1', name: 'Rattan four-spool feeder', price: 120, text: 'Four colors through one nozzle. Every swap purges, so it is slow and makes a pile of scrap.' },
   { id: 'lite', only: 'mini', name: 'Rattan Feeder Lite', price: 75, text: 'The cheapest way to print in four colors. Four open spools on a stand. Every swap flicks a scrap onto your desk.' },
-  { id: 'thumb', only: 'cube', name: 'Thumb tool changer', price: 220, text: 'One induction head and a rack of slim passive nozzles. Hot in seconds, next to no purge.' },
+  { id: 'thumb', only: 'cube', name: 'Thumb tool changer', price: 220, text: 'Eight colors in one print. One induction head and a rack of eight slim nozzles, hot in seconds, next to no purge.' },
   { id: 'pstouch', only: 'k3', name: 'PSTouch', price: 45, text: 'Auto leveling for the Kestrel i3. A little pin taps nine spots before each print, so live Z starts nearly right. The enclosed printers already have their own.' },
   { id: 'touch', name: 'Grizzly Touch', price: 40, text: 'A five inch screen on a magnetic dock. Mid-print fixes take half as long.' },
   { id: 'halo', name: 'Grizzly Halo', price: 25, text: 'Status light bar. Goes red the moment something slips, so you get five more seconds.' },

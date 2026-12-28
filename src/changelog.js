@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.24.3', name: 'Eight is enough', date: 'December 28, 2026', fixed: [
+    'A Kestrel Cube or Magpie with the Thumb tool changer could always print eight colors, but only showed four rolls. All eight now hang on its sides.',
+  ] },
   { v: '0.24.2', name: 'Lights up', date: 'December 28, 2026', added: [
     'The pocket torch is a real torch now, with a flame that flickers and roars. Strings go out with a spark and a curl of smoke.',
     'No torch yet? You can see the heat gun you are cleaning up with.',
