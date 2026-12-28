@@ -112,9 +112,6 @@ export const Plastic = {
     const q = this.sqz; if (q && (abs(q.x) > 5e-4 || abs(q.v) > 5e-3)) { const n = 4; for (let i = 0; i < n; i++) { q.v += (-190 * q.x - 9 * q.v) * dt / n; q.x += q.v * dt / n; } const x = clamp(q.x, -.22, .42); this.tipG.scale.set(1 + x * .42, 1 - x, 1 + x * .42); this.photoN = 0; } else if (q) { q.x = q.v = 0; this.tipG.scale.setScalar(1); }
   },
 
-  // ---- the little torch -----------------------------------------------------------------
-  flame(x, y) { let f = $('flame'); if (!f) { f = document.createElement('div'); f.id = 'flame'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = '<svg viewBox="0 0 60 120"><path class="o" d="M30 4C44 34 50 52 40 74 36 82 24 82 20 74 10 52 16 34 30 4Z"/><path class="i" d="M30 34C37 52 38 62 34 72 32 76 28 76 26 72 22 62 23 52 30 34Z"/><rect x="22" y="78" width="16" height="42" rx="3"/></svg>'; $('marks').after(f); } f.style.transform = `translate(${x - 30}px,${y - 6}px)`; f.classList.add('on'); clearTimeout(this.flT); this.flT = setTimeout(() => f.classList.remove('on'), 220); },
-
   // ---- the blob of death ------------------------------------------------------------------
   nozPrice() { return this.has('hiflow') ? 25 : 12; },
   blobShow(k, color) {

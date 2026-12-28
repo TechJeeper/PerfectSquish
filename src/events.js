@@ -35,7 +35,7 @@ export const Events = {
   evEnd(q, msg, rv) {
     const F = this.fp; if (!F) return; if (F.e) F.e.on = 0; q = clamp(q, 0, 100); F.sq.push(q); this.ff.rivals.forEach((_, i) => { F.rv[i] += rv ? rv[i] : clamp(this.ff.skill + (random() - .5) * 34, 20, 99); }); this.snd.play(q > 70 ? 'set' : 'bad'); const last = F.sq.length > 2, show = () => { if (this.fp !== F) return; this.panel(`<p>Round ${F.sq.length} of 3</p><h2>${round(q)} points</h2><p>${msg}</p>${this.evBoard()}`, `<button class="go" data-a="${last ? 'evdone' : 'evgo'}" data-v="start">${last ? 'See the results' : 'Next round'}</button>`, 'short'); }; F.ev === 'smash' ? (this.dsView(1), show()) : setTimeout(show, 1500);
   },
-  evDone() { const F = this.fp; if (!F || F.sq.length < 3 || F.over) return; F.over = 1; if (F.ev === 'smash') F.wear = this.dsWear(); this.dsDrop(); this.rig.go({ x: 30, y: this.pr.o ? 255 : 230, z: 0, d: this.pr.o ? 1420 : 1240, a: -.16, p: .075, f: 34 }); this.festEnd(); },
+  evDone() { const F = this.fp; if (!F || F.sq.length < 3 || F.over) return; F.over = 1; if (F.ev === 'smash') F.wear = this.dsWear(); this.dsDrop(); this.festView(); this.festEnd(); },
   evTick(dt) { const F = this.fp, E = F?.e; if (F?.ev === 'smash') return this.dsTick(dt); if (!E?.on) return; E.t += dt; this['tk_' + F.ev]?.(dt, E); },
   evClock(E, T) { const k = clamp(1 - E.t / T), b = $('evC'); if (b) { b.style.width = k * 100 + '%'; b.parentNode.style.color = k < .25 ? 'var(--bad)' : 'var(--teal)'; } return k; },
   evBar: '<div class="bar"><i id="evC" style="width:100%"></i></div>',

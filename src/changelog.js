@@ -1,6 +1,11 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.24.2', name: 'Lights up', date: 'December 28, 2026', added: [
+    'The pocket torch is a real torch now, with a flame that flickers and roars. Strings go out with a spark and a curl of smoke.',
+    'No torch yet? You can see the heat gun you are cleaning up with.',
+    'Finished kits stand on your fest table at the size of the real thing, and the camera makes room for them.',
+  ] },
   { v: '0.24.1', name: 'Jelly shelf', date: 'December 28, 2026', added: [
     'Ten more colors of PETG: five solids, three translucent ones, a glitter and a rainbow.',
   ] },
