@@ -17,7 +17,7 @@ const FACE = { gear: 'the face of the gear', hook: 'the side of the hook', drago
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => { const p = rgb(a), q = rgb(b); return hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 const mixC = (a, b, k) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => round(v + (q[i] - v) * k)).join()})`; };
 const lum = h => { const p = rgb(h); return (p[0] * .3 + p[1] * .59 + p[2] * .11) / 255; };
-const low = f => f.name.replace(/^(Silk )?(PLA|PETG|ASA|TPU)( matte)?, /, '');
+const low = f => f.name.replace(/^(Silk )?(PLA|PETG|ASA|ABS|TPU)( matte)?, /, '');
 
 export const Plastic = {
   // ---- TPU: soft, slow and thirsty ------------------------------------------------------
@@ -34,7 +34,7 @@ export const Plastic = {
     const M = MODELS[this.job.model], kind = family(this.fil(this.csel[0])), i = this.slotI = min(this.slotI || 0, this.csel.length - 1), was = M.up && M.colours[i], L = [...(was ? [this.fil(was)] : []), ...FILAMENTS.filter(f => !f.fx)], need = this.job.need?.mat;
     const ok = L.filter(f => family(f) === kind), no = FILAMENTS.filter(f => !f.fx && family(f) !== kind).slice(0, 5), softOK = this.soft(this.job.model) >= 0 && !need, feeder = !!this.machineOpt().feeder;
     return `<div class="tog" role="group" aria-label="Kind of plastic">${['PLA', 'TPU'].map(k => `<button data-a="mat" data-v="${k}" class="${k === kind ? 'on' : ''}" aria-pressed="${k === kind}" ${k !== kind && k === 'TPU' && (!softOK || feeder) ? 'disabled' : ''}>All ${k}</button>`).join('')}</div>
-      <p class="patT">Color for tool ${i + 1}. ${kind} only: ${kind === 'PLA' ? 'PETG, TPU and ASA' : 'PLA, PETG and ASA'} want other heat, and the joint would be weak.${feeder ? ' A feeder cannot push TPU, it is too soft.' : ''}</p>
+      <p class="patT">Color for tool ${i + 1}. ${kind} only: Other plastics want other heat, and the joint would be weak.${feeder ? ' A feeder cannot push TPU, it is too soft.' : ''}</p>
       <div class="sw" role="group" aria-label="Color for tool ${i + 1}">${ok.map(f => `<button data-a="slotf" data-v="${f.id}" class="${this.csel[i] === f.id ? 'on' : ''}" style="background:${swatch(f)}" aria-label="${f.name}" title="${f.name}"></button>`).join('')}${no.map(f => `<button disabled class="nomix" style="background:${swatch(f)}" aria-label="${f.name}, cannot be mixed with ${kind}" title="${f.mat} cannot be mixed with ${kind}"></button>`).join('')}</div>`;
   },
   setSlot(id) { const f = this.fil(id); if (family(f) !== family(this.fil(this.csel[0])) && this.csel.length > 1) return this.toast('One kind of plastic per print. They want different heat, and the joint is weak.'); this.csel[this.slotI || 0] = id; this.recolor(); },
@@ -95,7 +95,7 @@ export const Plastic = {
   plateCards() { const own = this.save.plates || []; return '<h3>Build plates</h3>' + PLATES.filter(p => p.price).map(p => { const o = own.includes(p.id); return `<div class="shop"><h3>${p.name}</h3><p>${p.text}</p><button data-a="buyP" data-v="${p.id}" ${o || this.price(p) > this.save.money ? 'disabled' : ''}>${o ? 'Owned' : '$' + this.price(p)}</button></div>`; }).join(''); },
   buyPlate(id) { const p = PLATES.find(q => q.id === id), s = this.save; if (!p || s.plates?.includes(id) || s.money < this.price(p)) return; s.money -= this.price(p); (s.plates ||= []).push(id); s.plate = id; this.store(); this.purse(); this.snd.play('cash'); const b = $('panel').querySelector('.body').scrollTop; this.board('parts'); $('panel').querySelector('.body').scrollTop = b; this.toast('It is on the printer. Pick a plate for each print in the slicer.', 4); },
   setPlate() { const n = this.plateN(); this.pr.sheetU.uPlate.value = n; this.pr.plateLabel(n ? PLATES[n].id : this.has('sheet') ? 'sheet' : ''); },
-  stamp() { const n = this.plateN(); return !n ? 0 : clamp((this.fq - .35) / .45) * (this.glue ? .35 : 1) * ({ TPU: .75, ASA: .75 }[this.fsel.mat] || 1); }, // how well the pattern took
+  stamp() { const n = this.plateN(); return !n ? 0 : clamp((this.fq - .35) / .45) * (this.glue ? .35 : 1) * ({ TPU: .75, ASA: .75, ABS: .75 }[this.fsel.mat] || 1); }, // how well the pattern took
   faceOf(k) { return FACE[k] || (MODELS[k].kind === 'tag' ? 'the back of the sign' : ''); },
   // points beyond the usual score: soft where soft is right, patterned where it shows
   extras() {

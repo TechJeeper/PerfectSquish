@@ -3,7 +3,7 @@
 
 const { min, max, random } = Math, r2 = v => Math.round(v * 1e3) / 1e3, rr = (a, b) => a + random() * (b - a), sd = () => 1 + Math.floor(random() * 1e6);
 const SKIP = .2, SOME = .4, LOTS = .76;
-const OLD = { PLA: .12, PETG: .16, TPU: .16, ASA: .15 };
+const OLD = { PLA: .12, PETG: .16, TPU: .16, ASA: .15, ABS: .16 };
 // marks: [kind, x, y, seed, strength, w, h], with x and y from -.5 to .5 across the plate. 0 fingers, 1 a smear, 2 the ghost of a part, 3 dust
 const finger = k => { const e = random(); return e < .45 ? [0, r2((random() < .5 ? -1 : 1) * rr(.3, .43)), r2(rr(-.35, .4)), sd(), r2(k)] : e < .75 ? [0, r2(rr(-.36, .36)), r2(rr(.24, .4)), sd(), r2(k)] : [0, r2(rr(-.26, .26)), r2(rr(-.26, .26)), sd(), r2(k)]; };
 const smear = k => [1, r2(rr(-.34, .34)), r2(rr(-.34, .34)), sd(), r2(k)], dust = k => [3, r2(rr(-.3, .3)), r2(rr(-.3, .3)), sd(), r2(k)];

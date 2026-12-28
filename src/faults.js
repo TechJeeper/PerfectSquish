@@ -1,4 +1,5 @@
 // When something goes wrong you hear and see a symptom, and have to work out what it is before you can fix it.
+import { hotMat } from './data.js';
 import * as THREE from 'three';
 import { T } from './slicer.js';
 import { count } from './stats.js';
@@ -40,7 +41,7 @@ export const Faults = {
   as(t) { return AS[t] || t; }, wonText: t => WON[t], lostText: t => LOST[t],
   jamable() { return this.R?.multi && !!this.machineOpt().feeder; },
   swapFaults(F, n, at) { // some of the old troubles turn out to be a newer kind, so there is more variety without more trouble
-    const rr = Math.random; if (n < 3) return F; for (const f of F) { if (f.t === 'tangle') { const j = this.jamable() && rr() < .5 ? this.jamAt(f.k) : 0; if (j) { f.t = 'jam'; f.k = j; } else if (rr() < .45) f.t = 'clog'; } else if (f.t === 'blob' && this.px.hot <= .2 && this.fsel.mat !== 'ASA' && rr() < .5) { f.t = 'fan'; f.k = at(.3, .7); } }
+    const rr = Math.random; if (n < 3) return F; for (const f of F) { if (f.t === 'tangle') { const j = this.jamable() && rr() < .5 ? this.jamAt(f.k) : 0; if (j) { f.t = 'jam'; f.k = j; } else if (rr() < .45) f.t = 'clog'; } else if (f.t === 'blob' && this.px.hot <= .2 && !hotMat(this.fsel.mat) && rr() < .5) { f.t = 'fan'; f.k = at(.3, .7); } }
     const k = this.supAt(); if (k && !F.some(f => f.t === 'loose') && rr() < .35) { if (F.length) F.splice(rr() * F.length | 0, 1); F.push({ t: 'support', k }); } return F;
   },
   jamAt(k0) { const R = this.R; for (let d = 0; d < R.layers.length; d++) for (const k of [k0 + d, k0 - d]) { const L = R.layers[k]; if (!L || k < 2) continue; for (let q = L.s + 1; q < L.e; q++) if (R.paths[q].tool !== R.paths[L.s].tool) return k; } return 0; },

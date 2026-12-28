@@ -1,6 +1,11 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.24', name: 'Filament of the Hogs', date: 'December 28, 2026', added: [
+    'East3D has its own filament now: Hambrosia. Eight colors of ASA, with two that glitter and two that change color, and six colors of ABS, all on cardboard spools.',
+    'ABS is new. It is cheap and tough, but it smells, it warps on an open printer, and it does not like the sun. Some customers will ask for it, and the hot parts of a Magpie can be ABS too.',
+    'The filament shop has buttons to show one kind of plastic at a time.',
+  ] },
   { v: '0.23.2', name: 'Sticky fingers', date: 'December 28, 2026', added: [
     'The plate gets dirty bit by bit. Every print leaves fingerprints, smears, or a ghost of the part, never in the same place twice. If it is still clean enough you go straight to printing. If you leave it, it gets worse, and prints start to let go.',
     'Every printer and every build plate keeps its own dirt.',

@@ -1,5 +1,5 @@
 // fancy plastic earns extra points and a little reputation, as long as you pick it yourself
-export const special = f => f.fx === 'rainbow' ? [5, 'Rainbow'] : f.fx === 'shift' ? [5, 'Color-shifting silk'] : f.fx === 'sprinkles' ? [4, 'Sprinkles'] : f.mat === 'Silk' ? [4, 'Silk'] : f.sparkle ? [3, 'Glitter'] : null;
+export const special = f => f.fx === 'rainbow' ? [5, 'Rainbow'] : f.fx === 'shift' ? [5, f.mat === 'Silk' ? 'Color-shifting silk' : 'Color shift'] : f.fx === 'sprinkles' ? [4, 'Sprinkles'] : f.mat === 'Silk' ? [4, 'Silk'] : f.sparkle ? [3, 'Glitter'] : null;
 export const swatch = f => { const dots = c => c.map((q, i) => `radial-gradient(circle at ${[24, 68, 46, 80, 30][i]}% ${[34, 24, 58, 66, 78][i]}%,${q} 0 7%,transparent 8%)`).join(); return f.fx === 'rainbow' ? 'linear-gradient(#ff7eb0,#ffc95e,#79dd9b,#6fb4ff,#c08bff)' : f.fx === 'shift' ? `linear-gradient(135deg,${f.color} 30%,${f.color2} 75%)` : f.fx === 'sprinkles' ? dots(['#e8447a', '#2f9be0', '#f2b21c', '#3fb56a', '#8a55d8']) + ',' + f.color : f.sparkle ? dots(['#fff', '#fff', '#fff', '#fff', '#fff']) + ',' + f.color : f.mat === 'Silk' ? `linear-gradient(120deg,${f.color} 25%,#ffe9cf 48%,${f.color} 70%)` : f.color; };
 export const FILAMENTS = [
   { id: 'orange', brand: 'Pollywanna', name: 'PLA, signal orange', mat: 'PLA', color: '#f4702c', rough: .46, trans: .30, noz: 215, bed: 60, price: 15 },
@@ -29,7 +29,23 @@ export const FILAMENTS = [
   { id: 'taffy', brand: 'Biscuitcad', name: 'TPU, rainbow taffy', mat: 'TPU', color: '#ff8fc0', rough: .3, trans: .4, fx: 'rainbow', noz: 230, bed: 50, price: 42, ooze: .14 },
   { id: 'asaG', brand: 'Kestrelment', name: 'ASA, graphite', mat: 'ASA', color: '#3b3f43', rough: .64, trans: .05, noz: 255, bed: 100, price: 34 },
   { id: 'asaB', brand: 'Matter Snackers', name: 'ASA, workshop blue', mat: 'ASA', color: '#24589c', rough: .62, trans: .1, noz: 255, bed: 100, price: 34 },
+  // East3D's house brand, Filament of the Hogs, after West3D's Ambrosia, Filament of the Gods. On cardboard spools
+  { id: 'hamR', brand: 'East3D Hambrosia', card: 1, name: 'ASA, Magpie red', mat: 'ASA', color: '#d0101f', rough: 0.5, trans: .1, noz: 255, bed: 100, price: 32, note: 'The one every Magpie builder orders.' },
+  { id: 'hamP', brand: 'East3D Hambrosia', card: 1, name: 'ASA, Easter ham', mat: 'ASA', color: '#f79ab0', rough: 0.55, trans: .1, noz: 255, bed: 100, price: 32, note: 'Pink, and proud of it.' },
+  { id: 'hamG', brand: 'East3D Hambrosia', card: 1, name: 'ASA, far east green', mat: 'ASA', color: '#1fa34a', rough: 0.55, trans: .1, noz: 255, bed: 100, price: 32, note: 'Go far enough west and you get there.' },
+  { id: 'hamY', brand: 'East3D Hambrosia', card: 1, name: 'ASA, pineapple glaze', mat: 'ASA', color: '#ffc414', rough: 0.5, trans: .1, noz: 255, bed: 100, price: 32, note: 'Belongs on ham. Ask anyone.' },
+  { id: 'hamS', brand: 'East3D Hambrosia', card: 1, name: 'ASA Hogalactic, plum nebula', mat: 'ASA', color: '#6a2fb5', rough: 0.4, trans: .1, sparkle: .8, noz: 255, bed: 100, price: 38, note: 'In space, no one can hear you oink.' },
+  { id: 'hamB', brand: 'East3D Hambrosia', card: 1, name: 'ASA Hogalactic, truffle midnight', mat: 'ASA', color: '#123a8c', rough: 0.4, trans: .1, sparkle: .75, noz: 255, bed: 100, price: 38, note: 'Stars all the way through.' },
+  { id: 'hamT', brand: 'East3D Hambrosia', card: 1, name: 'ASA Hogos, titanium trotter', mat: 'ASA', color: '#2f8fe0', rough: 0.34, trans: .1, color2: '#c04fd0', metal: .4, fx: 'shift', noz: 255, bed: 100, price: 42, note: 'Named after the pig of trickery. It changes color when you are not looking.' },
+  { id: 'hamV', brand: 'East3D Hambrosia', card: 1, name: 'ASA Hogos, Prince of Pork', mat: 'ASA', color: '#7a2fd0', rough: 0.34, trans: .1, color2: '#f0a030', metal: .4, fx: 'shift', noz: 255, bed: 100, price: 42, note: 'Purple from the front, gold from the side.' },
+  { id: 'absK', brand: 'East3D Hambrosia', card: 1, name: 'ABS matte, smoked ham', mat: 'ABS', color: '#26272a', rough: 0.85, trans: .1, noz: 245, bed: 100, price: 24, note: 'Black, but only just.' },
+  { id: 'absP', brand: 'East3D Hambrosia', card: 1, name: 'ABS, hot pink hog', mat: 'ABS', color: '#ff2f8e', rough: 0.42, trans: .1, noz: 245, bed: 100, price: 24, note: 'You will not lose this part.' },
+  { id: 'absM', brand: 'East3D Hambrosia', card: 1, name: 'ABS, mint sauce', mat: 'ABS', color: '#4fd6a4', rough: 0.42, trans: .1, noz: 245, bed: 100, price: 24, note: 'Wrong meat. Right color.' },
+  { id: 'absO', brand: 'East3D Hambrosia', card: 1, name: 'ABS, sizzling orange', mat: 'ABS', color: '#ff5a0a', rough: 0.42, trans: .1, noz: 245, bed: 100, price: 24, note: 'Straight out of the pan.' },
+  { id: 'absB', brand: 'East3D Hambrosia', card: 1, name: 'ABS, pigs might fly blue', mat: 'ABS', color: '#28a8f0', rough: 0.42, trans: .1, noz: 245, bed: 100, price: 24, note: 'For parts nobody thought you would finish.' },
+  { id: 'absL', brand: 'East3D Hambrosia', card: 1, name: 'ABS, slime green', mat: 'ABS', color: '#7fe01a', rough: 0.42, trans: .1, noz: 245, bed: 100, price: 24, note: 'From the good end of the sty.' },
 ];
+export const hotMat = m => m === 'ASA' || m === 'ABS'; // shrinks as it cools, wants a closed printer
 // speeds in mm/s, flow in mm3/s, z0 is how far off the automatic leveling can be
 export const MACHINES = [
   { id: 'k3', name: 'Kestrel i3', price: 0, max: 200, def: 80, acc: 1500, accK: 14, vt: 200, v1: 22, flow: 10.5, ring0: 85, ringW: 80, z0: .14, err: 1, spec: 'Open bed slinger, 200 mm/s', text: 'The bed swings back and forth. Honest, loud, and it taught everybody.' },
@@ -37,7 +53,7 @@ export const MACHINES = [
   { id: 'smooth', name: 'Smoothie Carbon', price: 185, max: 500, def: 240, acc: 14000, accK: 0, vt: 500, v1: 50, flow: 24, ring0: 280, ringW: 250, z0: .07, err: .9, box: 1, loud: 1, swapT: 38, purge: .32, spec: 'Enclosed CoreXY, 500 mm/s', text: 'The most printer for the money. The side fan sounds like a blender, and your viewers will mention it.' },
   { id: 'r1', name: 'Rattan R1', price: 220, max: 500, def: 250, acc: 10000, accK: 0, vt: 500, v1: 50, flow: 25, ring0: 300, ringW: 260, z0: .06, err: .8, box: 1, swapT: 38, purge: .32, spec: 'Enclosed CoreXY, 500 mm/s', text: 'Carbon rods, a glass door, and prints done before the coffee is.' },
   { id: 'cube', name: 'Kestrel Cube', price: 340, max: 400, def: 220, acc: 9000, accK: 0, vt: 450, v1: 50, flow: 24, ring0: 340, ringW: 240, z0: .04, err: .55, box: 1, swapT: 9, purge: .012, spec: 'Heated chamber CoreXY, linear rails', text: 'The rigid one. Holds size best, and takes the Thumb tool changer.' },
-  { id: 'cutie', name: 'Cutie Plus', price: 430, max: 600, def: 260, acc: 15000, accK: 0, vt: 600, v1: 50, flow: 32, ring0: 310, ringW: 260, z0: .06, err: .7, box: 1, hot: 1, power: 2, swapT: 38, purge: .32, spec: 'Actively heated chamber, 600 mm/s', text: 'Bakes at 65 °C, so ASA lies flat without a fight. Heating the chamber for ASA adds $2 to the power bill.' },
+  { id: 'cutie', name: 'Cutie Plus', price: 430, max: 600, def: 260, acc: 15000, accK: 0, vt: 600, v1: 50, flow: 32, ring0: 310, ringW: 260, z0: .06, err: .7, box: 1, hot: 1, power: 2, swapT: 38, purge: .32, spec: 'Actively heated chamber, 600 mm/s', text: 'Bakes at 65 °C, so ASA and ABS lie flat without a fight. Heating the chamber for them adds $2 to the power bill.' },
   { id: 'sv', name: 'So-Low SV-Ate', price: 480, max: 700, def: 280, acc: 20000, accK: 0, vt: 700, v1: 50, flow: 30, ring0: 330, ringW: 280, z0: .05, err: .6, fast: 1, tune: 4, plate: [244, 214, -122, 12], swapT: 38, purge: .32, spec: 'Open CoreXY with a flying gantry, 700 mm/s', text: 'The bed stands still and everything else climbs. Room for twelve copies. It needs four prints to settle in.' },
   { id: 'q4', name: 'Clackmaker Q4', price: 620, max: 500, def: 260, acc: 12000, accK: 0, vt: 500, v1: 50, flow: 30, ring0: 300, ringW: 260, z0: .06, err: .75, box: 1, tools: 4, swapT: 6.5, purge: .012, spec: 'Four toolheads on kinematic docks', text: 'Four complete hotends that click on and off. Color with almost no waste.' },
   { id: 'mag', name: 'Magpie', price: 0, max: 600, def: 280, acc: 15000, accK: 0, vt: 600, v1: 50, flow: 28, ring0: 340, ringW: 260, z0: .05, err: .6, box: 1, swapT: 8, purge: .012, spec: 'Open source CoreXY', text: '' },
@@ -54,7 +70,7 @@ export const UPGRADES = [
   { id: 'glow', name: 'Grizzly Glow', price: 20, text: 'LED bar over the plate. Shows the target height while you set live Z.' },
   { id: 'claw', name: 'Grizzly Claw gears', price: 50, text: 'Hardened extruder gears that pull through a snagged spool. Fewer tangles stop a print.' },
   { id: 'jet', name: 'Grizzly Jet cooling', price: 60, text: 'A second part fan. Overhangs droop less and fine tips stay sharp.' },
-  { id: 'breath', box: 1, name: 'Grizzly Breath heater', price: 65, text: 'Warms the chamber on enclosed printers. Made for ASA. PLA would rather have the door open.' },
+  { id: 'breath', box: 1, name: 'Grizzly Breath heater', price: 65, text: 'Warms the chamber on enclosed printers. Made for ASA and ABS. PLA would rather have the door open.' },
   { id: 'dryer', name: 'Sunlounger dryer', price: 45, text: 'Dry filament oozes less. Far fewer strings, and it dries TPU properly, for free.' },
   { id: 'torch', name: 'Pocket torch', price: 14, text: 'A tiny flame for stringy prints. One quick pass and the hairs are gone, instead of chasing them with hot air.' },
   { id: 'shaper', name: 'CD-3D input shaper', price: 70, text: 'Cancels ringing, so corners stay crisp at speed.' },
@@ -112,7 +128,7 @@ export const JOBS = [
 ];
 // shops and brands of this world. c: banner color, k: icon drawn on the banner
 export const SPONSORS = [
-  { id: 'yonder', name: 'East3D', line: 'Parts from where the sun comes up', perk: '20% off printers and parts.', c: '#b4481a', ink: '#fff3df', rep: 30, swag: ['A $15 voucher', { money: 15 }] },
+  { id: 'yonder', name: 'East3D', line: 'Parts from where the sun comes up', perk: '20% off printers, parts and Hambrosia filament.', c: '#b4481a', ink: '#fff3df', rep: 30, swag: ['A $15 voucher', { money: 15 }] },
   { id: 'qwerty', name: 'CD-3D', line: 'Kits and rails, now in stereo', perk: 'Tuned frame parts. 40% less ringing, 4 more seconds on every fault.', c: '#23262b', ink: '#f2f2ee', rep: 30, swag: ['A stiffer frame brace. A little forgiveness in your event', { tol: .02 }] },
   { id: 'polly', name: 'Pollywanna', line: 'Filament worth repeating', perk: 'Rolls at half price, and no plastic bill on color orders.', c: '#0b6b4a', ink: '#fdf6e0', rep: 90, swag: ['A free roll', { roll: 1 }] },
   { id: 'biscuit', name: 'Biscuitcad', line: 'Cutters, glitter and crumbs', perk: 'Streams grow a third faster and tips are doubled.', c: '#e58aa8', ink: '#4a1f2d', rep: 90, swag: ['Glitter for the table. The judges smile', { talk: 2 }] },
