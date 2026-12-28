@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.24.1', name: 'Jelly shelf', date: 'December 28, 2026', added: [
+    'Ten more colors of PETG: five solids, three translucent ones, a glitter and a rainbow.',
+  ] },
   { v: '0.24', name: 'Filament of the Hogs', date: 'December 28, 2026', added: [
     'East3D has its own filament now: Hambrosia. Eight colors of ASA, with two that glitter and two that change color, and six colors of ABS, all on cardboard spools.',
     'ABS is new. It is cheap and tough, but it smells, it warps on an open printer, and it does not like the sun. Some customers will ask for it, and the hot parts of a Magpie can be ABS too.',
