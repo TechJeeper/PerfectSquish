@@ -156,6 +156,42 @@ function toastyAt(wx, wy, z) {
 }
 const toasty = (x, y, z) => { const d = ell(x, y + 1, z - 28, 26, 32, 44); if (d > 6) return d; const r = toastyAt(x, y, z); return max(min(r[0], r[1], r[2], r[3]), -z); };
 
+// Mini Druid: head and body are one block with no neck, on stubby legs, and he is not impressed.
+// Nothing needs supports: hems climb off the legs and hands grow out of the body at 45 degrees, and the cloak stands on the plate.
+const MD = [0, 0, 0, 0, 0, 0]; // cloak, face, beard and eyes, wood
+function druidAt(wx, wy, z) {
+  const f = -wy, s = wx, as = abs(s), k = .70711;
+  const up = z > 46 ? (z - 46) / 13 : 0, wide = 11.8 + .9 * cos((z - 46) * .19) * clamp((z - 8) / 22, .3, 1), deep = wide * .84;
+  const peg = z > 46 ? ell(s, f, z - 46, 12.7, 10.7, 13) * .95 : (hypot(s, f * wide / deep) - wide) * .86; // head and body in one
+  const leg = hypot(as - 5.5, f * .92) - 4.7, hem = (leg - z + 9) * k;
+  const body = max(peg, hem, z - 60);
+  // cloak: a shell round the back that reaches the plate, and a hood round the face
+  const fl = max(0, 18 - z) * .11, cr = (hypot(s, (f + .6) * 1.13) - wide - 2.1 - fl) * .86, fold = .35 * sin(atan2(s, -f) * 11) * clamp((36 - z) / 20, 0, 1);
+  const cloak = max(cr + fold, -cr - 2.5, f + 1.5 + (z < 30 ? 0 : (30 - z) * .5), z - 40);
+  const zo = z - 45.5 - (z > 47 ? clamp(peg, 0, 3) : 0);
+  const hd = z > 46 ? ell(s, f + .5, z - 46, 14.8, 12.8, 15.4) * .95 : (hypot(s, (f + .5) * 1.156) - 14.8 + max(0, 40 - z) * .75) * .84;
+  const peak = cap3(s, f, z, 0, -4, 56, 0, -9.5, 61.5, 5.2, 1.6), open = max(hypot(s / 10.2, zo / (zo > 0 ? 9.2 : 12)) * 9.6 - 9.6, 1 - f);
+  const hood = max(smin(hd, peak, 3), -open, 33 - z), trim = max(abs(open) - 1.1, abs(hd) - .7, 36 - z, 1.5 - f);
+  // arms hang by his sides, fists grown out of the body
+  const arm = (g, n) => max(limb(s * g, f, z, 11.6, 0, 31, 13.8, n, 20, 3.9, 3.3), (peg - z + 11.5) * k);
+  const fist = (g, n) => max(limb(s * g, f, z, 9.6, n * .5, 14.6, 14.6, n, 17, 3.7, 3.7), (peg - z + 9.6) * k), n1 = 3.2, n2 = 3.2;
+  const cuff = (g, n) => max(drop(hypot(s * g - 13.7, f - n + .3), z - 21, 4.1), 19.6 - z, (peg - z + 11.5) * k);
+  // face: a big nose, heavy eyelids and a frown
+  const sk = max(peg - .2, 38 - z, open - .6, -f), nose = drop(hypot(s, f - 11.6), z - 44.8, 3);
+  const lid = z - 47.9 - (as - 4.4) * .16, eye = max(peg - .75, hypot(as - 4.5, z - 47.2) - 3, lid, 0 - f), pup = max(peg - 1.1, hypot(as - 3.9, z - 46.7) - 1.35, lid, 0 - f);
+  const bz = z - 50.2 - (as - 4.5) * .34, brow = max(peg - 2 - min(0, bz + .6), abs(bz) - 1.25, abs(as - 4.6) - 3.6, -f);
+  // beard: combed into locks, ending in a point
+  const bw = 9.4 * Math.pow(clamp((z - 20.5) / 17, 0, 1), .62), bu = clamp((z - 20) / 17, 0, 1), bt = 3.7 * bu * (2 - bu) + .32 * cos(s * 2.3 + sin(z * .5) * .8);
+  const beard = max(peg - bt, (as - bw) * .8, z - 42 + as * .12 - max(0, as - 6.5) * 1.5, 20.6 - z, -f);
+  const tash = max(limb(as, f, z, 1.6, 13, 40.4, 8, 10.6, 37.8, 2.2, 1), 0 - f);
+  // belt, boots, antlers
+  const belt = max(peg - .9, (peg - z + 16.4) * k, abs(z - 18.2) - 1.5, hem), buck = max(peg - 1.7, (peg - z + 15.2) * k, abs(max(as, abs(z - 18.2)) - 1.9) - .7, -f, hem);
+  const boot = box3(as - 5.6, f - 1.9, z - 2, 4.7, 7.4, 5, 2.6), cuffs = max(leg - .7, abs(z - 7.4) - 1.1);
+  const horn = min(cap3(as, f, z, 6, -1, 54, 11.4, -1.4, 65, 1.9, 1.5), cap3(as, f, z, 11.4, -1.4, 65, 10, -1.4, 71, 1.5, 1.1), cap3(as, f, z, 9.8, -1.3, 62, 14.6, -1.3, 67.6, 1.4, 1.1));
+  MD[0] = min(body, cloak, hood, trim, arm(1, n1), arm(-1, n2)); MD[1] = min(sk, nose, fist(1, n1), fist(-1, n2), buck); MD[2] = min(beard, tash, brow, eye); MD[3] = min(max(leg, z - 13), boot, cuffs, belt, horn, pup); MD[4] = pup; MD[5] = nose; return MD;
+}
+const druid = (x, y, z) => { const d = box3(x, y, z - 36, 21, 17, 38); if (d > 5) return d; const r = druidAt(x, y, z); return max(min(r[0], r[1], r[2], r[3]) * .9, -z); };
+
 // Vase 007: round belly, narrow neck, flared lip, and eighteen ridges that swirl round it. One continuous thin wall.
 const V7 = [[0, 13.4, 34], [.33, 22.4, 0], [.74, 12.4, 0], [1, 18.8, 34]], V7H = 74;
 function vase7(x, y, z) {
@@ -433,6 +469,7 @@ function wacky(x, y, z) { // [case, bins, row counted from the top]
 const organizer = (x, y, z) => { const r = wacky(x, y, z); return max(min(r[0], r[1]), -z); };
 // color regions return a tool number for a point on or in the model
 const COL = {
+  druid: (x, y, z) => { const r = druidAt(x, y, z), a = r[0], b = r[1], c = r[2], d = r[3]; return r[4] < .12 ? 3 : r[5] < .12 && c > -.1 && z < 48 ? 1 : c < .12 && c <= min(b, d) + .3 && c <= a + .1 ? 2 : d < .12 && d <= b + .3 && d <= a + .3 ? 3 : b < .12 && b <= a + .2 ? 1 : 0; },
   toasty: (x, y, z) => { const r = toastyAt(x, y, z); return r[3] < .1 ? 3 : r[2] < .1 && r[2] <= r[1] + (y < -17 && z < 20 ? .6 : 0) && r[2] <= r[0] + .3 ? 2 : r[1] < .1 && r[1] <= r[0] + .5 ? 1 : 0; },
   wacky: (x, y, z) => { const r = wacky(x, y, z); return r[1] < r[0] && z > WACK.D - 1.7 ? (r[2] + 1) % 4 : 0; },
   heep: (x, y, z) => { const r = heep(x, y, z); return r[1] < r[0] ? 1 : r[2]; },
@@ -460,6 +497,7 @@ export const MODELS = {
   heep:     { name: 'PIP Heep 4x4', f: offroader, col: COL.heep, colours: ['ocean', 'galaxy', 'white'], b: [-29, 31, -17, 16.9, 32], stand: 1, infill: 12, blurb: 'Prints on its side. Drives off on its wheels.' },
   wacky:    { name: 'WackyStacky Organizer', f: organizer, col: COL.wacky, colours: ['galaxy', 'red', 'macaw', 'ocean'], b: [-24.2, 24.2, -28.6, 29.7, 22.6], stand: 1, infill: 12, blurb: 'Eleven bins, one print, no assembly.' },
   toasty:   { name: 'Toasty Duck', f: toasty, col: COL.toasty, colours: ['macaw', 'orange', 'red', 'galaxy'], b: [-19, 19, -23, 23, 61.2], infill: 12, blurb: 'Hat, scarf, mittens, toast. Ready.' },
+  druid:    { name: 'Mini Druid', f: druid, col: COL.druid, colours: ['teal', 'macaw', 'white', 'galaxy'], b: [-19.2, 19.2, -16, 15.4, 72.3], infill: 12, blurb: 'Small druid. Large opinions.' },
   hook:     { name: 'Coat hook', f: hook, b: [-17, 19.5, -25, 25, 16], infill: 40, blurb: 'Someone will hang a wet coat on this.' },
 };
 

@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.24.4', name: 'Small druid', date: 'December 28, 2026', added: [
+    'Mini Druid by Wrekster, a grumpy little block of a man with a big beard and antlers. He prints standing up with no supports, in one color or four.',
+    'Bram the tree surgeon has two orders for him, and he might turn up on CoolMakes and MakerSet.',
+  ] },
   { v: '0.24.3', name: 'Eight is enough', date: 'December 28, 2026', fixed: [
     'A Kestrel Cube or Magpie with the Thumb tool changer could always print eight colors, but only showed four rolls. All eight now hang on its sides.',
   ] },

@@ -20,7 +20,7 @@ export const EVENTS = {
 };
 const DR = .45; // how much of a boat's speed is just the current
 const CARD = { f1: ['squish', 'boat', 'defect'], f4: ['tangle', 'eyeball', 'squish'], f2: ['snap', 'boat', 'tangle'], f5: ['defect', 'eyeball', 'snap'], f3: ['squish', 'tangle', 'boat'] };
-const SIZE = ['tug', 'hook', 'gear', 'gyroid', 'rocket', 'toadstool', 'cube', 'vase', 'heep', 'toasty', 'fisher'];
+const SIZE = ['tug', 'hook', 'gear', 'gyroid', 'rocket', 'toadstool', 'cube', 'vase', 'heep', 'toasty', 'druid', 'fisher'];
 
 export const Events = {
   evList(id = this.ff.id) { const L = CARD[id]; return this.dsReady() ? [...L, 'smash'] : L; },
