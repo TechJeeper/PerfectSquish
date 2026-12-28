@@ -1,6 +1,12 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.23.1', name: 'Turn it up', date: 'December 28, 2026', added: [
+    'A new kit at East3D: the DesperationSound Geoid, a pair of bookshelf speakers. Print the cabinets, baffles, rings and stand-offs, and give the cabinets thick walls so they do not buzz.',
+  ], fixed: [
+    'On phones, the photo you send to get your Magpie’s serial number now shows the whole printer.',
+    'On small phones, the number of people watching MakerSet no longer covers its name.',
+  ] },
   { v: '0.23', name: 'New trouble', date: 'December 28, 2026', added: [
     'Four new things can go wrong while you print: a strand of plastic stops the fan, the nozzle clogs, a color change jams in the feeder, or a support breaks loose. Each has its own clues and its own fix.',
     'The first time you meet one of them, the card tells you what it is.',

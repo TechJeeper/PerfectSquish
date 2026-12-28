@@ -1,5 +1,6 @@
 // Kits from East3D: the shop sends the hardware, you print the rest. Finish one for reputation and show it at a fest.
-// Headamommy is a parody of the Head(amame) headphones, OutOfParts of Out of Darts and its foam blaster kits.
+// Headamommy is a parody of the Head(amame) headphones, OutOfParts of Out of Darts and its foam blaster kits,
+// and the DesperationSound Geoid of the Deposition Sound FDMGeo speakers.
 import * as THREE from 'three';
 import { MODELS } from './models.js';
 import { finishedPrint, thumbAttr, portrait } from './props.js';
@@ -41,6 +42,20 @@ function sear(x, y, z) { // the trigger and the catch that holds the spring back
   let d = lever(x + 14, y); let c = poly(x - 8, y, [-9, -8, 9, -8, 9, 2, 3, 2, -1, 8, -9, 8]) - .5; c = max(c, 2.1 - hypot(x - 4, y + 2)); return slab(min(d, c), z, 7, .8);
 }
 function muzzle(x, y, z) { const r = hypot(x, y); let d = max(r - 10.5 + max(0, z - 13) * .8, z - 17); d = max(d, 6.2 - r); const a = Math.atan2(y, x), t = (a / PI * 4 - round(a / PI * 4)) * 8; return max(d, -max(hypot(t, max(0, abs(z - 8) - 2.5)) - 1.6, 8.6 - r), -z); }
+// the speaker: a cabinet printed on its back, a cut-gem baffle that leans back 5 degrees, and a ring round the woofer
+const LEAN = .0875, WY = -10.6, TY = 22.6;
+const gem = (x, y) => max(abs(x) + y * .025 - 28.4, abs(y) - 36.2, (abs(x) + abs(y) - 60.4) * .7071);
+function cabinet(x, y, z) { // open at the front, an oval room inside, and the bass port grown into the back wall
+  const r = hypot(x, y - 17), o = gem(x, y); let d = max(o, (o + 3 - z) * .7071, -z, z - 46 + y * LEAN); const room = (hypot(x / 25.2, y / 32.8) - 1) * 25; d = max(d, -max(room, 3.4 - z)); d = min(d, max(r - 9.4, z - 22)); d = max(d, 6.8 - r + max(0, 3 - z) * -.9, -max(box2(x, y + 20, 9, 5.5, 1.5), z - 1.6)); for (const s of [-1, 1]) d = max(d, 1.5 - hypot(x - s * 4.6, y + 20)); return d;
+}
+const cut = (A, B, C) => { const u = B.map((v, i) => v - A[i]), w = C.map((v, i) => v - A[i]); let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = hypot(...n) * (n[2] < 0 ? -1 : 1); n = n.map(v => v / l); return [...n, n[0] * A[0] + n[1] * A[1] + n[2] * A[2]]; };
+const FACES = [cut([7.4, 31.8, 13], [28.6, 0, 13], [27.6, 34, 3]), cut([-7.4, 31.8, 13], [7.4, 31.8, 13], [0, 36.2, 8]), cut([29, -21, 13], [14.5, -36.2, 13], [29, -36, 6])];
+function baffle(x, y, z) {
+  const ax = abs(x), w = hypot(x, y - WY), t = hypot(x, y - TY); let d = max(gem(x, y), z - 13, -z); for (const f of FACES) d = max(d, f[0] * ax + f[1] * y + f[2] * z - f[3]);
+  d = max(d, 19.4 - w, -max(w - 24.2, 11.4 - z), 5.6 - t, -max(t - 7.8, 11.6 - z)); for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; d = max(d, 1 - hypot(x - cos(a) * 21.8, y - WY - sin(a) * 21.8)); } return d;
+}
+function ring(x, y, z) { const d = abs(hypot(x, y) - 22.2) - 1.9; return max(d, z - 3, (d + z - 2.2) * .7071, -z); }
+function posts(x, y, z) { const X = x - (round(clamp(x / 15 + .5, -1, 2)) - .5) * 15, Y = abs(y) - 8, r = hypot(X, Y); return max(min(max(r - 4.4, z - 1.6), max(r - 2.7, z - 14)), 1 - r, -z); }
 const two = (f, o) => (x, y, z) => f(abs(x) - o, y, z), M = (k, name, f, b, infill) => { MODELS[k] = { name, f, b, infill, part: 1 }; };
 M('hmcup', 'Pair of ear cups', two(cup, 36), [-70, 70, -37, 37, 17], 15); M('hmcup1', 'Ear cup', cup, [-34, 34, -37, 37, 17], 15);
 M('hmyoke', 'Pair of yokes', two(yoke, 45), [-90, 90, -6, 61, 8], 30); M('hmyoke1', 'Yoke', yoke, [-45, 45, -6, 61, 8], 30);
@@ -49,6 +64,10 @@ M('opbody', 'Blaster body', receiver, [-56, 56, -13, 17, 20], 20); M('opgrip', '
 M('oppump', 'Pump slide', slide, [-21, 21, -12, 12, 20], 25); M('opsear', 'Trigger and sear', sear, [-28, 19, -10, 10, 7], 60);
 M('optrig1', 'Trigger', (x, y, z) => slab(lever(x, y), z, 7, .8), [-14, 6, -10, 10, 7], 60); M('optip', 'Muzzle', muzzle, [-11, 11, -11, 11, 17], 30);
 
+const GS = .75, gs = f => (x, y, z) => f(x / GS, y / GS, z / GS) * GS; // drawn big, printed at three quarters, so a pair fits a small bed and slices fast
+M('gecab', 'Pair of cabinets', two(gs(cabinet), 24), [-46, 46, -28, 28, 37.5], 20); M('gecab1', 'Cabinet', gs(cabinet), [-22.5, 22.5, -28, 28, 37.5], 20); M('gebaf', 'Pair of baffles', two(gs(baffle), 24), [-46, 46, -28, 28, 9.8], 20); M('gebaf1', 'Baffle', gs(baffle), [-22.5, 22.5, -28, 28, 9.8], 20);
+M('gering', 'Pair of accent rings', two(gs(ring), 20.5), [-39.5, 39.5, -19, 19, 2.3], 100); M('gering1', 'Accent ring', gs(ring), [-19, 19, -19, 19, 2.3], 100); M('gepost', 'Crossover stand-offs', posts, [-28, 28, -13, 13, 14], 60);
+
 export const KITS = {
   head: { name: 'Headamommy', by: 'Headphone kit', price: 65, rep: 15, box: 'Two drivers, plush ear pads, a leather strap and a cable. You print the rest. The ear grilles are bare gyroid infill, so your infill finally gets seen.', buy: 'Two drivers and a leather strap land on the bench. Now print the headphones.', done: 'You put them on. For a moment, nobody can hear the printer.',
     parts: [['hmcup', 'Ear cups', 'A pair. The grille is thin gyroid with nothing behind it, so go slow and keep it clean.', 'teal'], ['hmyoke', 'Yokes', 'The two forks the cups hang from. Flat and easy.', 'galaxy'], ['hmband', 'Headband', 'It bends every time you put it on. Print it in PETG. PLA slowly goes slack, so it scores less.', 'blue']],
@@ -56,9 +75,12 @@ export const KITS = {
   blast: { name: 'OutOfParts Preacher', by: 'Foam dart blaster kit', price: 55, rep: 20, box: 'A spring, two steel rods, a barrel, foam darts and a bag of screws that is one screw short. Hence the name. You print everything else.', buy: 'A big spring lands on the bench. So do most of the screws.', done: 'Shuck-shuck. The first foam dart goes straight into the coffee.',
     parts: [['opbody', 'Body', 'Holds the spring and all your fingers in the right places.', 'teal'], ['opgrip', 'Stock and grip', 'The part people hold. Ringing walls get noticed.', 'lime'], ['oppump', 'Pump slide', 'It slides on a steel rod, so a rough print makes a rough pump.', 'white'], ['opsear', 'Trigger and sear', 'Tiny, and it holds back the whole spring. Slow down and print it as solid as you can.', 'red'], ['optip', 'Muzzle', 'Has to be bright orange, so everyone can see it is a toy.', 'orange']],
     who: 'A kid, and a parent who is already sighing', q: 'Does it shoot?', o: [['Foam only. Glasses on, and never at faces', 3], ['It is for display', 1], ['Catch!', 0]] },
+  geo: { name: 'DesperationSound Geoid', by: 'Bookshelf speaker kit', price: 90, rep: 25, box: 'Two paper woofers, two soft dome tweeters, two crossovers, wire, and a bag of fluff that is supposed to be there. You print the boxes.', buy: 'Two woofers, two tweeters and a bag of fluff land on the bench. Now print the boxes.', done: 'The first note rattles every nozzle in the drawer. You turn it up.',
+    parts: [['gecab', 'Cabinets', 'A pair, printed on their backs. A thin box buzzes along with the music, so use 3 walls or more.', 'galaxy'], ['gebaf', 'Front baffles', 'All those angles, and everyone sits facing them. Nowhere to hide a bad layer.', 'teal'], ['gering', 'Accent rings', 'They go round the woofers. Pick the color you want people to ask about.', 'orange'], ['gepost', 'Crossover stand-offs', 'Eight tiny posts for the crossover boards. Give each layer time to cool.', 'white']],
+    who: 'Someone in a band shirt, already reaching for the volume', q: 'Can plastic make a good speaker?', o: [['Yes, if the walls are thick and nothing buzzes', 3], ['It gets loud, anyway', 1], ['What?', 0]] },
 };
 const ORANGE = f => ['orange', 'asaO'].includes(f.id), idOf = k => k.startsWith('kit_') ? k.slice(4) : '', pics = {};
-const CROWD = { smash: { who: 'A nine year old with a clipboard', q: 'How do you take the head off?', o: [['Swing the back end around, fast', 3], ['We do not talk about it', 0], ['With difficulty', 1]] }, kit_head: KITS.head, kit_blast: KITS.blast };
+const CROWD = { smash: { who: 'A nine year old with a clipboard', q: 'How do you take the head off?', o: [['Swing the back end around, fast', 3], ['We do not talk about it', 0], ['With difficulty', 1]] }, kit_head: KITS.head, kit_blast: KITS.blast, kit_geo: KITS.geo };
 
 // ---- the finished things, put together from the real prints -------------------------------
 const flat = (k, f, h) => { const g = new THREE.Group(), m = finishedPrint(k, f, h); m.rotation.x = PI / 2; g.add(m); return g; }; // stands a flat print up: print x and y become across and up
@@ -84,6 +106,19 @@ function buildBlast(f) {
   k.build(own, up); g.scale.setScalar(.45); return g;
 }
 
+function buildGeo(f) {
+  const big = (k, f, h) => { const m = flat(k, f, h); m.scale.setScalar(1 / GS); return m; }, g = new THREE.Group(), own = { cone: material({ color: 0x26282b, roughness: .8 }), rub: material({ color: 0x101113, roughness: .45 }), silk: material({ color: 0x17181b, roughness: .35 }), met: material({ color: 0x3a3d40, roughness: .4, metalness: .7 }), red: material({ color: 0xc22a22, roughness: .4 }) };
+  for (const s of [-1, 1]) {
+    const box = new THREE.Group(), front = new THREE.Group(), k = new Kit(), kb = new Kit(); g.add(box); box.position.set(s * 36.5, 36.4, 0); box.rotation.y = -s * .1; box.add(big('gecab1', f[0], .6)); front.position.z = 46; front.rotation.x = -LEAN; box.add(front);
+    front.add(big('gebaf1', f[1], .55)); const r = big('gering1', f[2], .4); r.position.set(0, WY, 11.4); front.add(r);
+    k.add(new THREE.LatheGeometry([[5.6, -5.5], [15.6, 0]].map(p => new THREE.Vector2(...p)), 48), 'cone', 0, WY, 11, PI / 2); k.add(new THREE.LatheGeometry([[15.6, 0], [15.8, -5.6]].map(p => new THREE.Vector2(...p)), 48), 'cone', 0, WY, 10.6, PI / 2); k.add(new THREE.SphereGeometry(6.3, 28, 12, 0, PI * 2, 0, PI / 2).scale(1, .5, 1), 'silk', 0, WY, 5.6, PI / 2);
+    k.add(new THREE.TorusGeometry(17.4, 2, 12, 56), 'rub', 0, WY, 11); k.add(cyl(20, 1, 40), 'rub', 0, WY, 4, PI / 2); k.add(new THREE.SphereGeometry(4.2, 24, 12, 0, PI * 2, 0, PI / 2).scale(1, .75, 1), 'silk', 0, TY, 10.6, PI / 2); k.add(new THREE.TorusGeometry(6, 1.5, 10, 40), 'rub', 0, TY, 11.8); k.add(cyl(7, 1, 30), 'met', 0, TY, 10.2, PI / 2); k.build(own, front);
+    for (const q of [-1, 1]) kb.add(cyl(1.9, 6, 16), q < 0 ? 'red' : 'rub', q * 4.6, -20, -2, PI / 2); kb.build(own, box);
+  }
+  g.position.z = -20; const G2 = new THREE.Group(); G2.add(g); G2.scale.setScalar(.72); return G2;
+}
+const BUILD = { head: buildHead, blast: buildBlast, geo: buildGeo };
+
 export const Kits = {
   kitS(id) { return (this.save.kits ||= {})[id] ||= { kit: 0, parts: {}, done: 0 }; },
   kitReady(id) { const s = this.save.kits?.[id]; return !!s?.kit && KITS[id].parts.every(p => s.parts[p[0]]); },
@@ -91,8 +126,8 @@ export const Kits = {
   // ---- what you can show off: finished things, never the loose parts of a build
   showOf(k) { if (k === 'smash') return this.dsAll(); const id = idOf(k); if (!id) return this.save.best[k]; if (!KITS[id] || !this.kitReady(id)) return null; const L = KITS[id].parts.map(p => this.save.kits[id].parts[p[0]]); return { s: round(L.reduce((a, q) => a + q.s, 0) / L.length), f: L[0].f }; },
   showName(k) { return k === 'smash' ? 'DeathSmasher' : idOf(k) ? KITS[idOf(k)]?.name : MODELS[k.split(':')[0]]?.name; },
-  showImg(k) { const id = k === 'smash' ? this.dsKey() : k + this.kitFils(idOf(k)).map(f => f.id).join(); if (pics[id]) return pics[id]; const g = new THREE.Group(), m = this.showMake(k), h = k === 'smash' ? 30 : k === 'kit_head' ? 56 : 30; const tilt = new THREE.Group(); m.position.y = -h; m.rotation.y = k === 'kit_blast' ? -.3 : k === 'kit_head' ? .6 : -.75; tilt.add(m); tilt.rotation.x = .24; tilt.position.y = h; g.add(tilt); const u = portrait(this.st, g, [0, h, 0], 330, 280); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return pics[id] = u; },
-  showMake(k) { if (k === 'smash') return this.dsCar().g; const id = idOf(k); return (id === 'head' ? buildHead : buildBlast)(this.kitFils(id)); },
+  showImg(k) { const id = k === 'smash' ? this.dsKey() : k + this.kitFils(idOf(k)).map(f => f.id).join(); if (pics[id]) return pics[id]; const g = new THREE.Group(), m = this.showMake(k), h = k === 'kit_head' ? 56 : k === 'kit_geo' ? 26 : 30; const tilt = new THREE.Group(); m.position.y = -h; m.rotation.y = { kit_blast: -.3, kit_head: .6, kit_geo: -.42 }[k] ?? -.75; tilt.add(m); tilt.rotation.x = .24; tilt.position.y = h; g.add(tilt); const u = portrait(this.st, g, [0, h, 0], 330, 280); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return pics[id] = u; },
+  showMake(k) { if (k === 'smash') return this.dsCar().g; const id = idOf(k); return BUILD[id](this.kitFils(id)); },
   isKit(k) { return k === 'smash' || !!idOf(k); },
   showCrowd() { return this.fp.sel.map(k => CROWD[k]).filter(Boolean); },
   showList() { const L = Object.keys(this.save.best).filter(k => { const m = MODELS[k.split(':')[0]]; return m && !m.part; }).map(k => [k, this.save.best[k]]); if (this.dsReady()) L.push(['smash', this.showOf('smash')]); for (const id in KITS) if (this.kitReady(id)) L.push(['kit_' + id, this.showOf('kit_' + id)]); return L.sort((a, b) => b[1].s - a[1].s); },
@@ -114,7 +149,7 @@ export const Kits = {
   kitShip(j, g) {
     const id = j.kitp; if (!id) return ''; const K = KITS[id], s = this.kitS(id), f = this.fsel, say = t => `<div class="news"><p>${t}</p></div>`; if (g.stars < 2) return say('That one does not fit together. Print it again.');
     if (j.model === 'optip' && !ORANGE(f)) return say('The muzzle has to be bright orange, or no fest will let it in. Print it again in orange.');
-    const slack = j.model === 'hmband' && f.mat === 'PLA'; s.parts[j.model] = { s: round(g.tot * (slack ? .85 : 1)), f: f.id }; const n = K.parts.filter(p => s.parts[p[0]]).length, sl = slack ? ' PLA works, but it goes slack, so it counts for less. PETG keeps its spring.' : ''; if (n < K.parts.length) return say(`${n} of ${K.parts.length} ${K.name} parts done.${sl}`);
+    const slack = j.model === 'hmband' && f.mat === 'PLA' ? ' PLA works, but it goes slack, so it counts for less. PETG keeps its spring.' : j.model === 'gecab' && this.cfg.walls < 3 ? ' With walls this thin the boxes buzz on the low notes, so they count for less. Three walls or more keep them quiet.' : ''; s.parts[j.model] = { s: round(g.tot * (slack ? .85 : 1)), f: f.id }; const n = K.parts.filter(p => s.parts[p[0]]).length, sl = slack; if (n < K.parts.length) return say(`${n} of ${K.parts.length} ${K.name} parts done.${sl}`);
     if (s.done) return say(`The new part is on your ${K.name}.${sl}`); s.done = 1; this.save.rep += K.rep; return `<div class="news"><p><b class="good">Your ${K.name} is finished! +${K.rep} reputation.</b> ${K.done}${sl}</p><img class="kitpic" alt="Your finished ${K.name}" src="${this.showImg('kit_' + id)}"><p>Take it to a fest. It draws a crowd.</p></div>`;
   },
 };
