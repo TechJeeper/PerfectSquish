@@ -62,7 +62,7 @@ export const Uploads = {
     const s = this.save; if ((s.ups ||= []).length >= KEEP) return this.toast(`You can keep ${KEEP} models. Remove one to make room.`); if (!/\.(stl|3mf)$/i.test(f.name)) return this.noUp('The game reads STL and 3MF files. Export your model as one of those and try again.'); if (f.size > LIM.mb * 1e6) return this.noUp(`That file is ${Math.ceil(f.size / 1e6)} MB. The limit on this device is ${LIM.mb} MB. Try a simpler version of the model.`);
     const run = this.upRun = (this.upRun || 0) + 1; this.waitUp('Reading your model', 'It stays on this device.'); const r = await work({ cmd: 'read', file: f, lim: LIM.tri }); if (run !== this.upRun) return; $('modal').hidden = true; if (r.bad) return this.noUp(r.bad);
     const q = r.ok, n = q.names.length, D = this.boxOf(q, -1).D, one = q.known ? 0 : 1; this.dropUp(); this.ud = { ...q, one, src: /3mf$/i.test(f.name) ? '3mf' : 'stl', name: tidy(f.name.replace(/\.[^.]+$/, '')) || 'My model', pick: n > 1 && (D[0] > SPAN[0] || D[1] > SPAN[1]) ? 0 : -1 }; this.fitUp();
-    if (this.state === 'menu') { this.clearPart(); } this.state = 'upload'; this.hideAll(); this.pv?.dispose(); this.pv = null; this.gen = null; this.rig.amax = 99; this.rig.min = 50; this.rig.go({ x: 0, y: 24, z: 0, d: 190, a: -.55, p: .36, f: 30 }, true); this.showUp(); this.upPanel();
+    if (this.state === 'menu') { this.clearPart(); } this.state = 'upload'; this.marks3({ bad: [] }); this.hideAll(); this.pv?.dispose(); this.pv = null; this.gen = null; this.rig.amax = 99; this.rig.min = 50; this.rig.go({ x: 0, y: 24, z: 0, d: 190, a: -.55, p: .36, f: 30 }, true); this.showUp(); this.upPanel();
   },
   stopUp() { this.upRun = (this.upRun || 0) + 1; stopWorker(); $('modal').hidden = true; },
 

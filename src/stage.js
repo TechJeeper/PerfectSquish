@@ -38,7 +38,7 @@ export class Stage {
   }
   makePrinter(opt) { this.printer = new (opt.kind === 'k3' ? Printer : opt.kind === 'mini' ? MiniPrinter : opt.kind === 'sv' ? FlyPrinter : BoxPrinter)(this.r, this.M, this.tex, this.q, opt); this.printer.addMods(u => opt.mods.includes(u)); this.scene.add(this.printer.root); }
   bake(extra = []) {
-    const p = this.printer, hide = [p.fil.m, p.sheetTop, p.part]; this.scene.updateMatrixWorld(true); p.root.traverse(o => { if (o.isMesh && [].concat(o.material)[0].transparent) hide.push(o); }); const was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
+    const p = this.printer, hide = [p.fil.m, p.sheetTop, p.part, ...this.room.spools.map(o => o.group), ...(this.room.dryer ? [this.room.dryer] : [])]; this.scene.updateMatrixWorld(true); p.root.traverse(o => { if (o.isMesh && [].concat(o.material)[0].transparent) hide.push(o); }); const was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
     bakeAO(this.r, this.scene, [...extra, ...p.allMeshes()], { dirs: extra.length ? this.q.ao : Math.min(96, this.q.ao), radius: 760, center: new THREE.Vector3(60, 260, 0) }); hide.forEach((o, i) => o.visible = was[i]);
   }
   hangLight() { const p = this.printer, w = this.work; if (p.o) { p.root.add(w); w.position.set(-130, 392, 110); w.intensity = 62000; w.distance = 760; } else { p.car.add(w); w.position.set(p.mini ? -34 : 30, 34, 40); w.intensity = 5200; w.distance = 150; } }

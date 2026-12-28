@@ -84,6 +84,8 @@ export function makeMaterials(T, q) {
   return M;
 }
 
+// what is printed on a bought plate: its own name, the small print, and no grid on the patterned ones
+const PRINT = { sheet: ['EAST3D', 'PEI SHEET   EXTRA GRIP   DO NOT USE ACETONE'], carbon: ['CARBON FIBER', '      SMOOTH PEI   PATTERN SIDE UP', 1], holo: ['HOLOGRAPHIC', '      KEEP CLEAN   NO GLUE', 1] };
 export class Printer {
   constructor(renderer, M, tex, q) {
     this.M = M; this.root = new THREE.Group(); this.bed = new THREE.Group(); this.gantry = new THREE.Group(); this.car = new THREE.Group(); this.spool = new THREE.Group();
@@ -108,7 +110,8 @@ export class Printer {
   spot(t, v, b) { const g = BED_Y + this.pos.z; return t === 'tangle' ? v.set(6, this.spool.position.y - 20, this.spool.position.z + 90) : t === 'blob' ? v.set(this.pos.x + 2, g + 5, 4) : t === 'belt' ? v.set(-210, g + 63, 0) : v.set(b[0], this.surf() + 1, this.plateZ() - b[2]); }
   faultView(t) { return { tangle: { x: 0, y: 420, z: -30, d: 430, a: -.5, p: .12 }, blob: { d: 130, a: -.2, p: .10 }, belt: { x: -150, y: 170, z: 0, d: 380, a: -.5, p: .16 }, lift: { d: 170, a: .5, p: .2 }, loose: { x: 0, y: 110, z: 20, d: 330, a: -.35, p: .3 } }[t]; }
   motorSpeeds(vx, vy) { return [vx, vy]; }
-  setFil(f, i = 0) { const s = this.slots[i]; if (!s) return; s.fil = f; s.mat.color.set(f.color); s.capMat.color.set(f.color); s.mat.metalness = f.metal || 0; s.mat.roughness = f.rough * .8; const t = this.lines?.[i] || (i ? null : this.filMat); if (t) { t.color.set(f.color); t.metalness = f.metal || 0; t.roughness = f.rough * .8; } if (!i) this.blob.material.color.set(f.color); }
+  showSlot(i, on) { const s = this.slots[i]; if (!s) return; s.group.visible = on; const t = this.lines?.[i]; if (t) t.visible = on; }
+  setFil(f, i = 0) { const s = this.slots[i]; if (!s) return; this.showSlot(i, true); s.fil = f; s.mat.color.set(f.color); s.capMat.color.set(f.color); s.mat.metalness = f.metal || 0; s.mat.roughness = f.rough * .8; const t = this.lines?.[i] || (i ? null : this.filMat); if (t) { t.color.set(f.color); t.metalness = f.metal || 0; t.roughness = f.rough * .8; } if (!i) this.blob.material.color.set(f.color); }
   setRoll(k) { this.slots[0]?.fill?.(this.o ? .5 + k / 2 : k); }
   feed(mm, i = 0) { const s = this.slots[i] || this.slots[0]; s.turn = (s.turn || 0) + mm; s.group.rotation.set(-s.turn / 86, 0, PI / 2); }
   swapTo() { }
@@ -216,16 +219,18 @@ export class Printer {
     this.sheetU = { uBend: { value: 0 }, uSmudge: { value: null }, uMB: { value: 0 }, uClean: { value: 0 }, uPlate: { value: 0 } };
     const BENDV = 'uniform float uBend; vec3 bendP(vec3 p){ if(abs(uBend)<1e-5) return p; float R=1./uBend; float a=p.x*uBend; return vec3(sin(a)*(R-p.y), R-cos(a)*(R-p.y), p.z); }';
     this.BENDV = BENDV;
-    const print = canvasTex(2048, round(2048 * SD / SW), (c, w, h) => {
+    const draw = (c, w, h, kind) => {
+      const P = PRINT[kind], name = P?.[0] || label;
       c.clearRect(0, 0, w, h); const s = w / SW, D = SD; c.strokeStyle = 'rgba(205,200,185,.62)'; c.lineWidth = 2.1; c.setLineDash([14, 9]);
-      for (let x = (SW % 50) / 2 || 25; x < SW; x += 50) { c.beginPath(); c.moveTo(x * s, 11 * s); c.lineTo(x * s, (D - 11) * s); c.stroke(); } for (let y = 16; y < D; y += 50) { c.beginPath(); c.moveTo(0, y * s); c.lineTo(w, y * s); c.stroke(); } c.setLineDash([]);
-      c.fillStyle = 'rgba(214,209,196,.85)'; c.font = `600 ${7.4 * s}px "Barlow Condensed"`; c.letterSpacing = '6px'; c.fillText(label, 8 * s, (D - 4.6) * s); c.letterSpacing = '2px'; c.font = `500 ${4.6 * s}px "Barlow Condensed"`; if (SW > 200) c.fillText(`TEXTURED PEI  ${SW} × ${SD - 22} mm   DO NOT USE ACETONE`, (SW > 250 ? 86 : 58) * s, (D - 5) * s);
+      if (!P?.[2])      for (let x = (SW % 50) / 2 || 25; x < SW; x += 50) { c.beginPath(); c.moveTo(x * s, 11 * s); c.lineTo(x * s, (D - 11) * s); c.stroke(); } for (let y = 16; y < D; y += 50) { c.beginPath(); c.moveTo(0, y * s); c.lineTo(w, y * s); c.stroke(); } c.setLineDash([]);
+      if (P?.[2]) { c.fillStyle = 'rgba(16,17,19,1)'; c.fillRect(0, (D - 13) * s, w, 13 * s); } c.fillStyle = P?.[2] ? '#e9e6dc' : 'rgba(214,209,196,.85)'; c.font = `600 ${7.4 * s}px "Barlow Condensed"`; c.letterSpacing = '6px'; c.fillText(name, 8 * s, (D - 4.6) * s); c.letterSpacing = '2px'; c.font = `500 ${4.6 * s}px "Barlow Condensed"`; if (SW > 200) c.fillText(P?.[1] || `TEXTURED PEI  ${SW} × ${SD - 22} mm   DO NOT USE ACETONE`, (SW > 250 ? 86 : P ? 74 : 58) * s, (D - 5) * s);
       c.lineWidth = 3; c.strokeStyle = c.fillStyle; for (let i = 0; i < 3; i++) { const x = (SW - 34 + i * 9) * s, y = (D - 5) * s; c.beginPath(); c.moveTo(x, y - 5.4 * s); c.lineTo(x + 3.4 * s, y + .4 * s); c.lineTo(x - 3.4 * s, y + .4 * s); c.closePath(); c.stroke(); c.fillRect(x - 1.5, y - 3.6 * s, 3.5, 2.2 * s); }
-    });
+    }, print = canvasTex(2048, round(2048 * SD / SW), (c, w, h) => draw(c, w, h, ''));
+    this.plateLabel = kind => { if (kind === this.plateK) return; this.plateK = kind; draw(print.image.getContext('2d'), print.image.width, print.image.height, kind); print.needsUpdate = true; }; this.plateK = '';
     // oily fingerprints the player wipes away
     this.smC = document.createElement('canvas'); this.smC.width = 512; this.smC.height = 476; this.smudge = new THREE.CanvasTexture(this.smC); this.sheetU.uSmudge.value = this.smudge; this.sheetU.uPrint = { value: print };
     const m = material({ map: tex.pei.map, normalMap: tex.pei.normalMap, normalStrength: .75, gammaMap: true, roughness: 1, metalness: .1 }); m.side = THREE.DoubleSide;
-    m.userData = { ...m.userData, key: 'sheet', uniforms: this.sheetU, vpars: BENDV, vmain: 'transformed = bendP(transformed);', fpars: 'uniform sampler2D uSmudge, uPrint; uniform float uMB, uPlate;' + PLATEGL, fcol: 'vec2 suv=vec2(vObj.x/' + SW + '.+.5, .5-vObj.z/' + SD + '.); vec4 pr=texture2D(uPrint,suv,uMB*.7); diffuseColor.rgb=mix(diffuseColor.rgb,pr.rgb*.55,pr.a*.8); vec3 pv=normalize((vec4(normalize(vViewPosition),0.)*viewMatrix).xyz); if(uPlate>1.5) diffuseColor.rgb=mix(vec3(.10,.10,.12),holoCol(vObj.xz,pv.xzy),.46); else if(uPlate>.5) diffuseColor.rgb=vec3(.115,.12,.13)*(.25+1.7*cfWeave(vObj.xz,pv.xzy)); vec4 sm=texture2D(uSmudge,suv); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.23,.22),sm.r*.62);', };
+    m.userData = { ...m.userData, key: 'sheet', uniforms: this.sheetU, vpars: BENDV, vmain: 'transformed = bendP(transformed);', fpars: 'uniform sampler2D uSmudge, uPrint; uniform float uMB, uPlate;' + PLATEGL, fcol: 'vec2 suv=vec2(vObj.x/' + SW + '.+.5, .5-vObj.z/' + SD + '.); vec4 pr=texture2D(uPrint,suv,uMB*.7); vec3 pv=normalize((vec4(normalize(vViewPosition),0.)*viewMatrix).xyz); if(uPlate>1.5) diffuseColor.rgb=mix(vec3(.10,.10,.12),holoCol(vObj.xz,pv.xzy),.46); else if(uPlate>.5) diffuseColor.rgb=vec3(.115,.12,.13)*(.25+1.7*cfWeave(vObj.xz,pv.xzy)); diffuseColor.rgb=mix(diffuseColor.rgb,pr.rgb*(uPlate>.5?.9:.55),pr.a*(uPlate>.5?.94:.8)); vec4 sm=texture2D(uSmudge,suv); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.23,.22),sm.r*.62);', };
     const b0 = m.onBeforeCompile; m.onBeforeCompile = s => { b0(s); for (const [c, n] of [['normal_fragment_maps', 'normalMap, vNormalMapUv'], ['map_fragment', 'map, vMapUv']]) s.fragmentShader = s.fragmentShader.replace(`#include <${c}>`, THREE.ShaderChunk[c]).replace(`texture2D( ${n} )`, `texture2D( ${n}, uMB )`); s.fragmentShader = s.fragmentShader.replace('float opx = length(fwidth(vObj));', 'float opx = length(fwidth(vObj)); if(uPlate>.5) { roughnessFactor=.3; normal=normalize(mix(normal,vNormal*faceDirection,.85)); } roughnessFactor=mix(roughnessFactor,.22,sm.r*.75); normal=normalize(mix(normal,vNormal*faceDirection,sm.r*.7));'); };
     g.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 2; });
     this.sheetTop = new THREE.Mesh(g, m); this.sheetTop.receiveShadow = true; this.keepMap = tex.pei.map; hookNormalMatrix(this.sheetTop); this.sheet.add(this.sheetTop);

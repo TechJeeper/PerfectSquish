@@ -1,6 +1,16 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.19', name: 'Everything in its place', date: 'December 28, 2026', added: [
+    'K2_Klips by K2_Heaven, in the shop under Filament. Print nine at a time and they go on your rolls. Clipped rolls tangle half as often, and even less with PETG clips.',
+    'The Sunlounger dryer stands on your desk once you buy it, with a roll inside.',
+    'The bench and the printer only show filament you own, and each roll shows how much is left.',
+    'The shelf shows your six best prints, one of each model.',
+  ], fixed: [
+    'Prints on the shelf no longer stand inside each other.',
+    'Every build plate has its own label, including the East3D sheet.',
+    'Red dots from the last sliced model no longer show under a model you upload.',
+  ] },
   { v: '0.18', name: 'New kids on the bench', date: 'December 28, 2026', added: [
     'Rattan Mini: a small, quick bed slinger with one arm that levels itself. Its plate fits up to four copies',
     'Rattan Feeder Lite: four open spools for the Mini, and the cheapest way to print in four colors. Every swap flicks a scrap onto your desk',
