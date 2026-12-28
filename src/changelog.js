@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.21.5', name: 'Ship shape', date: 'December 28, 2026', fixed: [
+    'Tugboat regatta: every boat now races all the way to the finish line, and you see who came first, second and third.',
+  ] },
   { v: '0.21.4', name: 'Ghost busted', date: 'December 28, 2026', fixed: [
     'A finished print no longer leaves a ghost trail when the score slides in.',
   ] },
