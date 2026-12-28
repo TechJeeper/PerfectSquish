@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.20', name: 'Brush with greatness', date: 'December 28, 2026', added: [
+    'Paint your own models. Upload an STL or 3MF, choose Paint this model, and use a brush or fill whole faces. Needs a printer with more than one color.',
+    'Your very first print now tells you whether to press Closer or Higher, and about how many times.',
+  ] },
   { v: '0.19', name: 'Everything in its place', date: 'December 28, 2026', added: [
     'K2_Klips by K2_Heaven, in the shop under Filament. Print nine at a time and they go on your rolls. Clipped rolls tangle half as often, and even less with PETG clips.',
     'The Sunlounger dryer stands on your desk once you buy it, with a roll inside.',

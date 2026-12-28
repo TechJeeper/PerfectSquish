@@ -1,6 +1,6 @@
 // Offline copy of the game. When you change any file, change VERSION too,
 // otherwise returning players keep the copy they already have.
-const VERSION = 'squish-497de1d6f1';
+const VERSION = 'squish-f96a662116';
 const FILES = [
  "./",
  "icons/icon-180.png",
@@ -36,6 +36,7 @@ const FILES = [
  "src/models.js",
  "src/mugs.js",
  "src/orders.js",
+ "src/paint.js",
  "src/plastic.js",
  "src/printer.js",
  "src/props.js",
