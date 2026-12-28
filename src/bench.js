@@ -8,16 +8,16 @@ import { finishedPrint, thumb } from './props.js';
 import { ROLL } from './rolls.js';
 const { max, min, abs, hypot, round, sqrt, PI } = Math, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, $ = id => document.getElementById(id);
 
-// ---- K2_Klips: a small triangle. The end goes through the hole and presses into a slot in the edge ------
-const wedge = (u, v, r) => max(-v, abs(u) * .866 + v * .5) - r, C = -.5, S = .866;
+// ---- K2_Klips: a small hexagon. The end goes through the hole and presses into a slot in the edge ------
+const hex = (u, v, r) => max(abs(v), abs(u) * .866 + abs(v) * .5) - r, C = -.5, S = .866, HEX = 8.4;
 function klip(x, y, z) {
-  let d = max(wedge(x, y, 6.5), hypot(x, y) - 11.9); d = max(d, 1.5 - hypot(x, y));
-  for (let k = 0; k < 3; k++) { const u = k ? C * x + (k > 1 ? S : -S) * y : x, v = k ? (k > 1 ? -S : S) * x + C * y : y; d = max(d, -wedge(u, v - 6.3, 1.35), .95 - hypot(u, v + 4.3), -max(abs(u) - .62, v + 4.3)); if (!k) d = max(d, -max(abs(u) - .5, 6.3 - v)); }
+  let d = max(hex(x, y, HEX), hypot(x, y) - 9.4); d = max(d, 1.5 - hypot(x, y));
+  for (let k = 0; k < 3; k++) { const u = k ? C * x + (k > 1 ? S : -S) * y : x, v = k ? (k > 1 ? -S : S) * x + C * y : y; d = max(d, -hex(u, v - 5.1, 1.75), .95 - hypot(u, v + 4.6), -max(abs(u) - .62, v + 4.6)); if (!k) d = max(d, -max(abs(u) - .5, 5.1 - v)); }
   return max(d, z - 6, -z);
 }
 const near1 = v => clamp(round(v), -1, 1);
-MODELS.klips = { name: 'K2_Klips', f: (x, y, z) => klip(x - 25 * near1(x / 25), y + 2.6 - 21 * near1((y + 2.6) / 21), z), b: [-36.6, 36.6, -30.4, 30.6, 6], infill: 40, part: 1 };
-MODELS.klip1 = { name: 'K2_Klip', f: klip, b: [-11.5, 11.5, -6.7, 12.1, 6], infill: 40, part: 1 };
+MODELS.klips = { name: 'K2_Klips', f: (x, y, z) => klip(x - 22 * near1(x / 22), y - 20 * near1(y / 20), z), b: [-31.6, 31.6, -28.6, 28.6, 6], infill: 40, part: 1 };
+MODELS.klip1 = { name: 'K2_Klip', f: klip, b: [-9.7, 9.7, -8.6, 8.6, 6], infill: 40, part: 1 };
 export const KLIPS = 9;
 
 export const Bench = {
@@ -41,8 +41,8 @@ export const Bench = {
     O.forEach((o, i) => { const id = put[i]; o.group.visible = !!id; o.clip?.removeFromParent(); o.clip = null; if (!id) return; const f = this.fil(id); for (const m of [o.mat, o.capMat]) { m.color.set(f.color); m.metalness = f.metal || 0; } o.mat.roughness = f.rough * .8; o.fill(max(.04, min(1, this.left(id) / ROLL))); if (this.clipped(id) && !(dry && i === 3)) this.clipOn(o, f, i === 3 ? 1.75 : 1.0); });
   },
   clipOn(o, f, a) { // flat side on the windings, the strand through the middle, the end pressed into a slot
-    const g = o.clip = new THREE.Group(), R = o.radius, m = finishedPrint('klip1', this.fil(this.save.klips.f), .4); m.matrixAutoUpdate = false; m.matrix.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)).setPosition(R + 6.6, 0, 3); g.add(m);
-    const t = new THREE.Mesh(tube([[sqrt(R * R - 1000) + .4, 0, -32], [R + 3.4, 0, -15], [R + 6.6, 0, -4], [R + 6.6, 0, 5], [R + 8, 3, 12], [R + 10, 5.6, 11], [R + 8.8, 3.8, 4], [R + 8.8, 3.8, -8]], .88, 48, 8), material({ color: f.color, roughness: .4 })); t.castShadow = true; g.add(t); g.rotation.y = -a; o.group.add(g);
+    const g = o.clip = new THREE.Group(), R = o.radius, m = finishedPrint('klip1', this.fil(this.save.klips.f), .4); m.matrixAutoUpdate = false; m.matrix.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)).setPosition(R + 8.5, 0, 3); g.add(m);
+    const t = new THREE.Mesh(tube([[sqrt(R * R - 1000) + .4, 0, -32], [R + 4.4, 0, -15], [R + 8.5, 0, -4], [R + 8.5, 0, 5], [R + 9.8, 3, 12], [R + 12, 5.6, 11], [R + 10.8, 4, 4], [R + 10.8, 4, -8]], .88, 48, 8), material({ color: f.color, roughness: .4 })); t.castShadow = true; g.add(t); g.rotation.y = -a; o.group.add(g);
   },
   makeDryer() {
     const g = this.dryG = new THREE.Group(), k = new Kit(), M = { shell: material({ color: 0xe9e7e0, roughness: .5 }), dark: material({ color: 0x24282a, roughness: .5 }), sun: material({ color: 0xf2a32a, roughness: .5 }) };
