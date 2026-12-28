@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.21.4', name: 'Ghost busted', date: 'December 28, 2026', fixed: [
+    'A finished print no longer leaves a ghost trail when the score slides in.',
+  ] },
   { v: '0.21.3', name: 'Found the clips', date: 'December 28, 2026', fixed: [
     'K2_Klips are listed under Models too, at the top of the Library.',
   ] },

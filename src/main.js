@@ -73,12 +73,13 @@ class Rig { // orbit camera with damping
   update(dt, w, h) {
     // one value that is not a number would blank the picture for good, so fall back to the last good view
     const ok = this.ok ||= { x: 0, y: 190, z: 0, d: 880, a: -.42, p: .2, f: 30 }; for (const q in ok) { if (Number.isFinite(this.g[q])) ok[q] = this.g[q]; else this.g[q] = ok[q]; if (!Number.isFinite(this.c[q])) this.c[q] = this.g[q]; } if (!Number.isFinite(this.fit)) this.fit = 1; if (!Number.isFinite(this.pc.x + this.pc.y)) this.pc = { x: 0, y: 0 };
-    const c = this.c, g = this.g, k = 1 - exp(-dt * this.k); let m = 0; for (const q in g) { const o = c[q]; c[q] += (g[q] - o) * k; m = max(m, abs(c[q] - o) / (q === 'a' || q === 'p' ? .001 : q === 'f' ? .1 : .35)); }
-    const P = this.pad, fw = max(120, w - P.l - P.r), fh = max(120, h - P.t - P.b), ox = (P.r - P.l) / 2, oy = (P.b - P.t) / 2, kk = this.snap ? 1 : 1 - exp(-dt * 5); this.pc.x += (ox - this.pc.x) * kk; this.pc.y += (oy - this.pc.y) * kk; this.snap = false;
+    const c = this.c, g = this.g, k = 1 - exp(-dt * this.k); let m = 0; const ease = (o, q, to, k, e) => { const r = to - o[q]; if (abs(r) < e) o[q] = to; else { o[q] += r * k; m = 1; } }; // the photo pass stacks frames, so nothing may still be drifting when it starts
+    for (const q in g) ease(c, q, g[q], k, q === 'a' || q === 'p' ? .0012 : q === 'f' ? .02 : .2);
+    const P = this.pad, fw = max(120, w - P.l - P.r), fh = max(120, h - P.t - P.b), ox = (P.r - P.l) / 2, oy = (P.b - P.t) / 2, kk = this.snap ? 1 : 1 - exp(-dt * 5); ease(this.pc, 'x', ox, kk, .4); ease(this.pc, 'y', oy, kk, .4); this.snap = false;
     // keep the subject the same size in whatever space the panels leave free
-    const need = max(h / fh * .92, 1.34 * h / fw * .92, 1); this.fit += (need - this.fit) * (1 - exp(-dt * 6)); if (g !== this.last) { this.last = g; }
+    const need = max(h / fh * .92, 1.34 * h / fw * .92, 1); ease(this, 'fit', need, 1 - exp(-dt * 6), .001); if (g !== this.last) { this.last = g; }
     const d = c.d * this.fit, cp = cos(c.p); let y = c.y + sin(c.p) * d; const cam = this.cam; cam.position.set(c.x + sin(c.a) * cp * d, max(y, 14), c.z + cos(c.a) * cp * d); cam.lookAt(c.x, c.y, c.z); cam.fov = c.f; cam.aspect = w / h; cam.near = clamp(d * .12, 4, 60); cam.far = 6000; cam.setViewOffset(w, h, this.pc.x, this.pc.y, w, h); cam.updateMatrixWorld();
-    if (m > 1) this.moved = 0; else this.moved += dt; this.dist = d;
+    if (m) this.moved = 0; else this.moved += dt; this.dist = d;
   }
 }
 
