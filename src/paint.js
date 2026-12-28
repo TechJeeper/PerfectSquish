@@ -2,6 +2,10 @@
 // smaller pieces first, so a line on a flat wall comes out as a line and not as half a wall.
 import * as THREE from 'three';
 import { FILAMENTS } from './data.js';
+import { MODELS } from './models.js';
+import { sdfGeometry, dropGeometry } from './props.js';
+import { colours, fold } from './mesh.js';
+import { work, tx, LIM } from './uploads.js';
 const { min, max, abs, hypot, sqrt, round } = Math, $ = id => document.getElementById(id), TOUCH = matchMedia('(pointer: coarse)').matches;
 const INKS = ['white', 'orange', 'red', 'macaw', 'lime', 'teal', 'ocean', 'galaxy', 'gum'], SIZES = [['Small', .022], ['Medium', .05], ['Large', .1]], MOST = TOUCH ? 3e5 : 9e5;
 
@@ -54,12 +58,43 @@ export const Paint = {
       <div><h3>Tool</h3><div class="pats duo" style="margin-top:8px"><button data-a="ptool" data-v="brush" class="${p.tool === 'brush' ? 'on' : ''}" aria-pressed="${p.tool === 'brush'}">Brush</button><button data-a="ptool" data-v="fill" class="${p.tool === 'fill' ? 'on' : ''}" aria-pressed="${p.tool === 'fill'}">Fill a face</button></div>
       ${p.tool === 'brush' ? `<div class="pats trio">${SIZES.map(([s], i) => `<button data-a="psize" data-v="${i}" class="${i === p.size ? 'on' : ''}" aria-pressed="${i === p.size}">${s}</button>`).join('')}</div>` : ''}</div>
       <div class="pats duo"><button data-a="pall">Color everything</button><button data-a="pundo" ${p.log.length ? '' : 'disabled'}>Undo</button></div>
-      <p id="pN" class="${n > t ? 'warn' : ''}">${n} ${n > 1 ? 'colors' : 'color'} so far. ${n > t ? `Your printer has ${t}, so the closest ones will be merged.` : `Your printer can do ${t}.`}</p>`, '<button class="go" data-a="pdone">Done painting</button>', 'tall');
+      <p id="pN" class="${n > t ? 'warn' : ''}">${n} ${n > 1 ? 'colors' : 'color'} so far. ${n > t ? `Your printer has ${t}, so the closest ones will be merged.` : `Your printer can do ${t}.`}</p>`, (this.state === 'paint' ? '<button data-a="pback">Cancel</button>' : '') + '<button class="go" data-a="pdone">Done painting</button>', 'tall');
   },
+  // ---- painting whatever is in the slicer ------------------------------------------------
+  paintSlot() {
+    const j = this.job, one = this.tools() < 2; if (one && this.save.n < 3) return ''; const need = j.need, no = one ? 'Needs a printer with more than one color. The cheapest is a Rattan Mini with the Feeder Lite.' : need?.mat && need.mat !== 'PLA' ? `They asked for ${need.mat}, and paint colors are PLA.` : need?.swap ? 'They asked for a color change at one height.' : !j.own && !j.multi && !j.paint && j.fil && j.fil !== 'any' ? 'This customer wants one color.' : '';
+    return `<div><h3>Paint</h3><div class="pats ${j.paint ? 'duo' : 'solo'}" style="margin-top:8px"><button data-a="pslice" ${no ? 'disabled' : ''}>${j.paint ? 'Edit the paint' : 'Paint this model'}</button>${j.paint ? '<button data-a="pwash">Remove the paint</button>' : ''}</div><p class="patT">${no || (j.paint ? 'Hand painted. Good for 4 extra points.' : 'Put any color anywhere with a brush. Good for 4 extra points.')}</p></div>`;
+  },
+  paintSlice() {
+    const j = this.job, M = MODELS[j.model], b = M.b; let u = j.paint?.ud; if (!u) { // the model as triangles, in the colors it would print in now
+      const D = [b[1] - b[0], b[3] - b[2], b[4]], h = min(1.2, max(M.thin ? .55 : .6, Math.cbrt(D[0] * D[1] * D[2]) / 80)), g = sdfGeometry(j.model, h), I = g.index.array, V = g.attributes.position.array, n = I.length / 3, pos = new Float32Array(n * 9), col = new Uint8Array(n), hex = (this.csel || [this.fsel.id]).map(c => this.fil(c).color), pal = [...new Set(hex)], of = this.csel && (M.colN?.(this.csel.length) || M.col);
+      for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { const v = I[i * 3 + k] * 3; pos[i * 9 + k * 3] = V[v]; pos[i * 9 + k * 3 + 1] = -V[v + 2]; pos[i * 9 + k * 3 + 2] = V[v + 1]; } if (of) { const m = normal(pos, i * 9), c = [0, 1, 2].map(k => (pos[i * 9 + k] + pos[i * 9 + 3 + k] + pos[i * 9 + 6 + k]) / 3 - m[k] * .12); col[i] = pal.indexOf(hex[of(...c)] || hex[0]); } }
+      u = { pos, col, item: new Uint8Array(n), side: new Int8Array(n).fill(1), pal, known: 1, long: max(...D), pick: -1, s: 1 }; u.box = this.boxOf(u, -1);
+    }
+    this.keepCfg = { ...this.cfg }; this.gen = null; this.pv?.dispose(); this.pv = null; this.marks3({ bad: [] }); this.state = 'paint'; this.hideAll(); this.ud = { ...u }; const D = u.box.D; this.rig.go({ x: 0, y: D[2] * .45, z: 0, d: 95 + max(...D) * 1.75 }); this.paintOn();
+  },
+  paintLeave() { this.pnt = null; this.state = 'slice'; this.dropUp(); this.keep(); },
+  keep() { const k = this.keepCfg, c = this.cfg; for (const q of ['lh', 'speed', 'infill', 'pat', 'walls', 'supports', 'brim', 'copies', 'glue', 'plate']) c[q] = k[q]; this.slicePanel(); this.reslice(); },
+  async paintDone() {
+    const j = this.job, u = this.ud, t = this.tools(); this.paintKeep(); const w = u.pal.map(() => 0), P = u.pos; for (let i = 0; i < u.col.length; i++) { const o = i * 9, a = [0, 1, 2].map(k => P[o + 3 + k] - P[o + k]), b = [0, 1, 2].map(k => P[o + 6 + k] - P[o + k]); w[u.col[i]] += hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
+    const f = fold(u.pal, w, t); if (f.pal.length < 2) { this.toast('That is all one color. Pick a second one and brush it on, or go back and choose a filament.', 4); return this.paintOn(); }
+    this.waitUp('Drying the paint', 'Working out which nozzle prints what.'); const run = this.upRun = (this.upRun || 0) + 1, r = await work({ cmd: 'solid', pos: P, col: u.col.map(c => f.map[c]), many: true, cells: min(LIM.cells, 5e6) }); if (run !== this.upRun) return; $('modal').hidden = true; if (r.bad) { this.paintOn(); return this.toast('This shape could not be painted. ' + r.bad, 5); }
+    const ids = f.pal.map(h => FILAMENTS.find(q => q.color === h && q.mat === 'PLA' && !q.fx)?.id || h.toLowerCase()), o = j.orig || j; this.pnt = null; this.state = 'slice'; this.dropUp(); this.snd.play('set'); this.take({ ...o, orig: o, multi: 1, fil: 'any', paint: { ud: u, pal: ids, low: r.ok.low, col: colours(r.ok.g) } }); this.keep();
+  },
+  overlay(j) { // while a painted job is on, its model wears the paint. Everything that asks about colors just works
+    const o = this.ovl; if (o) { Object.assign(o.M, o.was); this.ovl = null; } const P = j?.paint; if (!P) return; const M = MODELS[j.model], { col, colN, colours, use, base } = M; this.ovl = { M, was: { col, colN, colours, use, base } }; Object.assign(M, { col: P.col, colN: undefined, colours: P.pal, use: undefined, base: 0 });
+  },
+  // a painted print keeps its paint for the shelf and the fest table: the latest one of each model
+  paintReg(id, g, pal) { const k = id.slice(2), B = MODELS[k]; if (!B) return false; MODELS[id] = { ...B, name: B.name + ', painted', f: (x, y, z) => B.f(x, y, z), col: colours(g), colN: undefined, use: undefined, base: 0, colours: pal, swapAt: undefined }; return true; },
+  keepPaint(j) {
+    const P = j.paint; if (!P || !this.csel) return j.model; const id = 'p_' + j.model, B = this.save.best; for (const k of Object.keys(B)) if (k.split(':')[0] === id) delete B[k]; dropGeometry(id); this.overlay(); this.paintReg(id, P.low, [...this.csel]); this.overlay(j); tx(['low'], 'readwrite', s => s.put(P.low, id)).catch(() => {}); return id;
+  },
+  async initPaint() { const B = this.save.best || {}; for (const k of Object.keys(B)) if (k.startsWith('p_')) { const [id, c] = k.split(':'); let g = null; try { g = await tx(['low'], 'readonly', s => s.get(id)); } catch { continue; } if (!g || !this.paintReg(id, g, (c || '').split(','))) delete B[k]; } },
+
   paintAct(a, v) {
-    const p = this.pnt; if (a === 'paint') return this.paintOn(); if (!p) return; if (a === 'pink') p.ink = v; if (a === 'ptool') { p.tool = v; p.ring.visible = false; } if (a === 'psize') p.size = +v;
+    const p = this.pnt; if (a === 'pslice') return this.paintSlice(); if (a === 'pwash') { this.keepCfg = { ...this.cfg }; this.take(this.job.orig); return this.keep(); } if (a === 'pback') return this.paintLeave(); if (a === 'paint') return this.paintOn(); if (!p) return; if (a === 'pink') p.ink = v; if (a === 'ptool') { p.tool = v; p.ring.visible = false; } if (a === 'psize') p.size = +v;
     if (a === 'pall') { this.paintBegin(); const c = this.paintInk(p.ink); for (let i = 0; i < p.n; i++) this.paintSet(i, c); this.paintEnd(); } if (a === 'pundo') this.paintUndo();
-    if (a === 'pdone') { this.paintKeep(); this.showUp(); return this.upPanel(); } const b = $('panel').querySelector('.body'), s = b.scrollTop; this.paintPanel(); $('panel').querySelector('.body').scrollTop = s;
+    if (a === 'pdone' && this.state === 'paint') return this.paintDone(); if (a === 'pdone') { this.paintKeep(); this.showUp(); return this.upPanel(); } const b = $('panel').querySelector('.body'), s = b.scrollTop; this.paintPanel(); $('panel').querySelector('.body').scrollTop = s;
   },
   paintKeep() { // hand the finished paint job back, without colors nothing uses any more
     const p = this.pnt, u = this.ud, n = p.n; u.pos = p.pos.slice(0, n * 9); u.item = p.item.slice(0, n); u.side = p.side.slice(0, n); const map = [], pal = [], col = new Uint8Array(n); for (let i = 0; i < n; i++) { const c = p.col[i]; if (map[c] === undefined) { map[c] = pal.length; pal.push(u.pal[c]); } col[i] = map[c]; } u.col = col; u.pal = pal; if (p.did) { u.known = true; u.mine = 1; u.merged = false; } this.pnt = null;

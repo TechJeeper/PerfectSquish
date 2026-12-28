@@ -10,16 +10,16 @@ const { min, max, abs, round, hypot, cbrt } = Math, $ = i => document.getElement
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tidy = s => String(s).replace(/[^\p{L}\p{N} .,+()-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 20).trim();
 // what a device can chew through: file size, triangles, cells in the solid, and the box a model may fill in cubic mm
-const LIM = TOUCH ? { mb: 60, tri: 6e5, cells: 5e6, box: 17e4 } : { mb: 120, tri: 2e6, cells: 1e7, box: 32e4 }, SPAN = [150, 130, 110], KEEP = 12;
+export const LIM = TOUCH ? { mb: 60, tri: 6e5, cells: 5e6, box: 17e4 } : { mb: 120, tri: 2e6, cells: 1e7, box: 32e4 }, SPAN = [150, 130, 110], KEEP = 12;
 
 // ---- the browser's own storage ---------------------------------------------------
 let db = null; const open = () => db ||= new Promise((ok, no) => { const r = indexedDB.open('perfect-squish-files', 1); r.onupgradeneeded = () => { r.result.createObjectStore('low'); r.result.createObjectStore('full'); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
-const tx = async (S, mode, f) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction(S, mode), r = f(...S.map(s => t.objectStore(s))); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
+export const tx = async (S, mode, f) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction(S, mode), r = f(...S.map(s => t.objectStore(s))); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
 const unpack = async p => !p ? null : p.z ? new Uint8Array(await new Response(new Blob([p.b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : p.b;
 
 // ---- the worker, with the page itself as a stand-in where workers cannot load modules ------
 let W = null; const stopWorker = () => { W?.terminate(); W = null; };
-function work(msg) {
+export function work(msg) {
   return new Promise(done => {
     stopWorker(); let up = false; const here = () => { stopWorker(); setTimeout(() => import('./meshworker.js').then(m => m.run(msg)).then(done, () => done({ bad: 'The game could not read that file.' })), 60); };
     try { W = new Worker(new URL('./meshworker.js', import.meta.url), { type: 'module' }); } catch { return here(); }
@@ -37,13 +37,16 @@ function register(u, g) {
 
 export const Uploads = {
   async initUps() {
-    this.save.ups ||= []; this.dropZone(); if (!this.save.ups.length) return;
+    this.save.ups ||= []; this.dropZone(); await this.initYours(); await this.initPaint();
+  },
+  async initYours() {
+    if (!this.save.ups.length) return;
     try { for (const u of [...this.save.ups]) { const g = await tx(['low'], 'readonly', s => s.get(u.id)); if (g) register(u, g); else this.forget(u.id); } } catch { for (const u of [...this.save.ups]) if (!MODELS[u.id]) this.forget(u.id, true); }
   },
   upOf(id) { return this.save.ups?.find(u => u.id === id); },
   forget(id, soft) { // soft: storage would not open this time, so keep the entry for the next visit
     const s = this.save, c = s.cm; if (c?.sub?.split(':')[0] === id) c.sub = ''; if (c?.last?.k?.split(':')[0] === id) c.last = null; if (soft) return;
-    s.ups = s.ups.filter(u => u.id !== id); delete s.stock[id]; for (const k of Object.keys(s.best)) if (k.split(':')[0] === id) delete s.best[k]; s.shelf = s.shelf.filter(q => q.m !== id); dropGeometry(id); delete MODELS[id];
+    s.ups = s.ups.filter(u => u.id !== id); delete s.stock[id]; for (const k of Object.keys(s.best)) if ([id, 'p_' + id].includes(k.split(':')[0])) delete s.best[k]; s.shelf = s.shelf.filter(q => q.m !== id); dropGeometry(id); delete MODELS[id];
   },
   async wipeUps() { try { await tx(['low', 'full'], 'readwrite', (a, b) => { a.clear(); b.clear(); }); } catch { } },
 
@@ -64,7 +67,7 @@ export const Uploads = {
     const q = r.ok, n = q.names.length, D = this.boxOf(q, -1).D, one = q.known ? 0 : 1; this.pnt = null; this.dropUp(); this.ud = { ...q, one, src: /3mf$/i.test(f.name) ? '3mf' : 'stl', name: tidy(f.name.replace(/\.[^.]+$/, '')) || 'My model', pick: n > 1 && (D[0] > SPAN[0] || D[1] > SPAN[1]) ? 0 : -1 }; this.fitUp();
     if (this.state === 'menu') { this.clearPart(); } this.state = 'upload'; this.marks3({ bad: [] }); this.hideAll(); this.pv?.dispose(); this.pv = null; this.gen = null; this.rig.amax = 99; this.rig.min = 50; this.rig.go({ x: 0, y: 24, z: 0, d: 190, a: -.55, p: .36, f: 30 }, true); this.showUp(); this.upPanel();
   },
-  stopUp() { this.upRun = (this.upRun || 0) + 1; stopWorker(); $('modal').hidden = true; },
+  stopUp() { this.upRun = (this.upRun || 0) + 1; stopWorker(); $('modal').hidden = true; if (this.state === 'paint' && !this.pnt) this.paintOn(true); },
 
   // ---- turning and sizing ------------------------------------------------------------
   boxOf(u, pick) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], P = u.pos; for (let i = 0; i < P.length; i += 3) { if (pick >= 0 && u.item[i / 9 | 0] !== pick) continue; for (let a = 0; a < 3; a++) { const v = P[i + a]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; } } return { lo, hi, D: hi.map((v, a) => v - lo[a]) }; },
@@ -87,7 +90,7 @@ export const Uploads = {
     const C = [[0, 0, -1], [0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], ...[...bins.values()].sort((a, b) => b[3] - a[3]).slice(0, 8).map(b => { const l = hypot(b[0], b[1], b[2]) || 1; return [b[0] / l, b[1] / l, b[2] / l]; })]; let best = null; C.forEach((d, i) => { const s = this.sideUp(F, d, tol), v = s.foot - s.ov * 1.6 + (i ? 0 : u.long ** 2 * .002); if (!best || v > best.v) best = { v, d, i }; });
     if (best.i) { this.spinUp(best.d); this.fitUp(true); this.showUp(); this.upPanel(); } else this.toast('It is already on its best side.');
   },
-  dropUp() { const m = this.uM; if (m) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); this.uM = null; } if (this.state !== 'upload') this.ud = null; },
+  dropUp() { const m = this.uM; if (m) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); this.uM = null; } if (this.state !== 'upload' && this.state !== 'paint') this.ud = null; },
   showUp() {
     this.dropUp(); const u = this.ud, P = u.pos, n = u.pick < 0 ? P.length : u.item.reduce((a, v) => a + (v === u.pick ? 9 : 0), 0), Q = new Float32Array(n), C = new Uint8Array(n), B = u.box, cx = (B.lo[0] + B.hi[0]) / 2, cy = (B.lo[1] + B.hi[1]) / 2, k = u.pal.map(h => { const c = new THREE.Color(h); return [c.r, c.g, c.b].map(v => round(v * 255)); }); let o = 0;
     for (let i = 0; i < P.length; i += 9) { if (u.pick >= 0 && u.item[i / 9] !== u.pick) continue; const c = k[u.col[i / 9]]; for (let j = 0; j < 9; j += 3, o += 3) { Q[o] = P[i + j] - cx; Q[o + 1] = P[i + j + 2] - B.lo[2]; Q[o + 2] = cy - P[i + j + 1]; C[o] = c[0]; C[o + 1] = c[1]; C[o + 2] = c[2]; } }

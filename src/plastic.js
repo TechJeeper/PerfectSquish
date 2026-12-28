@@ -99,7 +99,7 @@ export const Plastic = {
   faceOf(k) { return FACE[k] || (MODELS[k].kind === 'tag' ? 'the back of the sign' : ''); },
   // points beyond the usual score: soft where soft is right, patterned where it shows
   extras() {
-    const out = [], k = this.job.model; if (this.fsel.mat === 'TPU' && this.soft(k) > 0) out.push([4, 'Squishy TPU']); if (this.plateN() && this.faceOf(k) && this.stamp() > .6) out.push([4, `${PLATES[this.plateN()].short} on ${this.faceOf(k)}`]); return out;
+    const out = [], k = this.job.model; if (this.job.paint && this.csel) out.push([4, 'Hand painted']); if (this.fsel.mat === 'TPU' && this.soft(k) > 0) out.push([4, 'Squishy TPU']); if (this.plateN() && this.faceOf(k) && this.stamp() > .6) out.push([4, `${PLATES[this.plateN()].short} on ${this.faceOf(k)}`]); return out;
   },
 
   // ---- pick it up and turn it over --------------------------------------------------------

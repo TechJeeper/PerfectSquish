@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.21', name: 'Paint job', date: 'December 28, 2026', added: [
+    'Paint any model right in the slicer, library models and orders included. Brush colors on or fill whole faces, and it prints that way. Needs a printer with more than one color.',
+    'Hand painted prints score 4 extra points, and keep their colors on the shelf and at fests.',
+  ] },
   { v: '0.20', name: 'Brush with greatness', date: 'December 28, 2026', added: [
     'Paint your own models. Upload an STL or 3MF, choose Paint this model, and use a brush or fill whole faces. Needs a printer with more than one color.',
     'Your very first print now tells you whether to press Closer or Higher, and about how many times.',

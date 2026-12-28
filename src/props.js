@@ -37,7 +37,7 @@ export function finishedPrint(key, fil, h) {
   if (MODELS[key].stand) { const b = MODELS[key].b; g = g.clone().rotateX(PI / 2).translate(0, -b[2], -b[4] / 2); } // printed lying down, shown on its wheels
   const vc = !!multi || !!fil.fx || !!fil.bands, m = new THREE.Mesh(g, material({ color: vc ? '#ffffff' : fil.color, vertexColors: vc, roughness: fil.rough ?? .5, metalness: fil.metal || 0, layers: .2 })); m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); return m;
 }
-export function dropGeometry(key) { for (const k in cache) if (k.startsWith(key + '0') || k.startsWith(key + '1')) { cache[k].dispose(); delete cache[k]; } }
+export function dropGeometry(key) { if (key.startsWith('p_')) for (const k in thumbs) if (k.startsWith(key)) delete thumbs[k]; for (const k in cache) if (k.startsWith(key + '0') || k.startsWith(key + '1')) { cache[k].dispose(); delete cache[k]; } }
 // small rendered portraits for the order cards
 const thumbs = {};
 export function thumb(stage, key, fil) {
