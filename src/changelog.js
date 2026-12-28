@@ -1,6 +1,12 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.16.1', name: 'Longer bouts', date: 'December 27, 2026', added: [
+    'A new icon: one very happy squish',
+    'More things for UnrealSam to shout',
+  ], fixed: [
+    'DeathSmasher rounds last about three times as long. Heads take more hits and lean further as the neck gives way',
+  ] },
   { v: '0.16', name: 'Off with their heads', date: 'December 27, 2026', added: [
     'DeathSmasher, rebuilt after proper research into the real thing. Five tracked cars with little riders, clubs mounted on the back, and a kill switch in the neck. Knock a head off and that car stops',
     'UnrealSam, announcer, referee and author of the rulebook',
