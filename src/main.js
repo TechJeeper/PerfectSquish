@@ -25,6 +25,7 @@ import { Mugs } from './mugs.js';
 import { Bench } from './bench.js';
 import { Paint } from './paint.js';
 import { Install } from './install.js';
+import { Update } from './update.js';
 import { Uploads, matched } from './uploads.js';
 import { VERSION } from './changelog.js';
 import { PIN_UP, PIN_DOWN } from './printer.js';
@@ -112,7 +113,10 @@ class Game {
 
   async boot() {
     const bar = (p, m) => { $('bootBar').style.width = p * 100 + '%'; if (m) $('bootMsg').textContent = m; }; const tick = () => new Promise(r => setTimeout(r, 16));
+    if (window.squishStop?.on) return; document.documentElement.classList.add('run'); // the page has already said what is blocked
+    const upd = this.updateFirst(m => bar(.02, m));
     await Promise.race([Promise.all(['500 20px', '600 20px', '700 20px'].map(w => document.fonts.load(w + ' "Barlow Condensed"'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
+    if (await upd) return; bar(.03, 'Heating up');
     this.st = new Stage(this.cv, this.q); this.rig = new Rig(this.st.cam); let i = 0;
     this.cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.modal('<h2>The graphics driver restarted</h2><p>Your shop is saved. Reload to carry on.</p><button class="go" onclick="location.reload()">Reload</button>'); });
     for (const m of this.st.build(this.machineOpt())) { bar(.05 + .6 * i++ / 7, m); await tick(); }
@@ -120,7 +124,7 @@ class Game {
     bar(.68, 'Slicing a tugboat'); await tick(); const gen = slice('tug', { lh: .2, infill: 15, walls: 2, speed: 80, accel: 2500 }); let n = 0, r; for (const s of gen) { r = s.result || r; if (++n % 40 === 0) { bar(.68 + .26 * s.p); await tick(); } }
     this.demo = r; bar(.96, 'Warming the nozzle'); await tick(); this.menu(true); this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.snd.motors(0, 0); this.snd.c?.suspend(); } else if (this.snd.on) this.snd.c?.resume(); this.last = 0; });
-    this.frame(performance.now()); bar(1); $('boot').classList.add('off'); setTimeout(() => $('boot').remove(), 900); this.pwa(); this.booted = true;
+    this.frame(performance.now()); bar(1); $('boot').classList.add('off'); setTimeout(() => $('boot').remove(), 900); this.pwa(); this.booted = true; this.updateLater(); this.updateNow();
   }
   pwa() {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => { });
@@ -143,6 +147,7 @@ class Game {
 
   // ---- menu -----------------------------------------------------------------
   menu(first) {
+    if (!first && this.freshIn) setTimeout(() => this.updateNow(), 0);
     this.state = 'menu'; this.job = null; this.pnt = null; this.upRun = (this.upRun || 0) + 1; this.overlay(); this.hideAll(); this.mount(this.demo, this.fil('orange'), {}); this.pt = this.demo.time * .52; this.speed = 1; this.tl = 0; this.temp = { n: 215, b: 60, tn: 215, tb: 60 };
     this.fm.deposit(0, this.S); this.pr.sheet.position.set(0, 0, 0); this.pr.sheet.rotation.set(0, 0, 0); this.pr.sheetU.uBend.value = 0; this.rig.min = 90; this.pr.door(false); this.rig.amax = this.pr.o ? 1.2 : 1.35; this.rig.go(this.pr.views().menu, first);
     const e = document.createElement('div'); e.id = 'title'; e.innerHTML = `<h1>Perfect Squish</h1><p>${this.save.name && this.save.n ? `Welcome back, ${this.nm()}. ` : ''}${this.save.n ? 'From a $20 bench to guest of honor at Spoolstock. Slice it, squish it, save it from spaghetti.' : 'Run a tiny 3D printing shop. Print what people order, earn money, and buy better printers.'}</p><div><button class="go" data-a="open">${this.save.n ? 'Back to work' : 'Open the shop'}</button><button class="quiet" data-a="settings">Settings</button></div>${this.credits()}`; $('ui').append(e); if (this.booted) this.appTip();
@@ -495,6 +500,6 @@ class Game {
     if (raw < 200 && !this.gen) this.ft = lerp(this.ft, raw, .04); if ((this.adT = (this.adT || 0) + dt) > 2.5 && this.photoN === 0 && !this.gen) { this.adT = 0; const z = this.st; if (this.ft > 24 && z.scale > .55) { z.scale = max(.55, z.scale * .86); this.rescale = 1; } else if (this.ft < 18 && z.scale < 1 && !this.upd) { z.scale = min(1, z.scale * 1.07); this.upd = this.ups = (this.ups || 0) + 1; setTimeout(() => { this.upd = 0; }, 12000 * this.ups); this.rescale = 1; } }
   }
 }
-Object.assign(Game.prototype, Community, Studio, Build, Share, Orders, Faults, CoolMakes, MakerSet, ZedZee, Events, Smash, Hints, Mugs, Bench, Paint, Plastic, Rolls, Install, Uploads); watch(Game.prototype);
+Object.assign(Game.prototype, Community, Studio, Build, Share, Orders, Faults, CoolMakes, MakerSet, ZedZee, Events, Smash, Hints, Mugs, Bench, Paint, Plastic, Rolls, Install, Uploads, Update); watch(Game.prototype);
 const G = window.__game = new Game();
-G.boot().catch(e => { console.error(e); const m = document.getElementById('bootMsg'); if (m) m.textContent = /webgl|context/i.test(e.message) ? 'This browser could not start WebGL 2. Try updating it, or turn on hardware acceleration.' : 'Something went wrong while loading. Reload to try again.'; });
+G.boot().catch(e => { console.error(e); window.squishStop?.(/webgl|context|precision|float/i.test(e.message) ? 'gl' : 'err', e.message); });

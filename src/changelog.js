@@ -1,6 +1,13 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.22.1', name: 'Unblocked', date: 'December 28, 2026', added: [
+    'If a browser or an ad blocker stops the game from running, the page now says so and tells you what to change.',
+    'The installed game checks for a new version when you open it, and starts straight into it.',
+  ], fixed: [
+    'No more plain white page when a blocker stops part of the site.',
+    'Browsers that scramble graphics to stop tracking no longer get a patchy, camouflage colored workshop.',
+  ] },
   { v: '0.22', name: 'New faces', date: 'December 28, 2026', added: [
     'Zed, Zee and UnrealSam have been completely resculpted: real faces, hair, hands and clothes, eyes that look around, and mouths that move when they talk.',
     'A gentler start: the first repair comes with a hint, the nozzle help stays for three prints, and the slicer hides what you do not need yet.',

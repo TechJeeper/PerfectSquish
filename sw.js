@@ -1,6 +1,6 @@
 // Offline copy of the game. When you change any file, change VERSION too,
 // otherwise returning players keep the copy they already have.
-const VERSION = 'squish-4d8bfb4bfd';
+const VERSION = 'squish-6fbe897b3b';
 const FILES = [
  "./",
  "index.html",
@@ -42,6 +42,7 @@ const FILES = [
  "src/stats.js",
  "src/studio.js",
  "src/textures.js",
+ "src/update.js",
  "src/uploads.js",
  "src/zednzee.js",
  "style.css"
@@ -74,5 +75,5 @@ self.addEventListener('install', e => e.waitUntil(Promise.all([fill(VERSION, FIL
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('squish-') && n !== VERSION && n !== LIB).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(VERSION).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || caches.match(e.request, { ignoreSearch: true, cacheName: LIB })).then(r => r || fetch(e.request).catch(() => e.request.mode === 'navigate' ? caches.match('./') : Response.error())));
+  e.respondWith(caches.open(VERSION).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || caches.match(e.request, { ignoreSearch: true, cacheName: LIB })).catch(() => null).then(r => r || fetch(e.request).catch(() => e.request.mode === 'navigate' ? caches.match('./') : Response.error())));
 });

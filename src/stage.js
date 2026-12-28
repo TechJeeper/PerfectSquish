@@ -20,8 +20,11 @@ export function pickTier() {
 }
 export class Stage {
   constructor(canvas, q) {
+    // privacy settings can hide these numbers, or the format every picture here is drawn in
+    const P = window.WebGL2RenderingContext?.prototype, f = P?.getShaderPrecisionFormat; if (f && !f.ok) (P.getShaderPrecisionFormat = function (...a) { return f.apply(this, a) || { precision: 23, rangeMin: 127, rangeMax: 127 }; }).ok = 1;
     this.q = q; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.BasicShadowMap; r.info.autoReset = false;
+    const gl = r.getContext(); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('No float color buffers');
     installShadows(q.taps, q.block);
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b0d0e); this.cam = new THREE.PerspectiveCamera(30, 1, 20, 6000); this.pipe = new Pipeline(r, q); this.scale = 1;
   }

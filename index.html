@@ -33,11 +33,31 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/squish-192.png">
 <link rel="apple-touch-icon" href="icons/squish-180.png">
-<link rel="stylesheet" href="style.css">
+<style>/* works even when everything else is blocked */
+html,body{background:#101213}#boot{position:fixed;inset:0;background:#101213;color:#f3f2ee;overflow:auto;z-index:5;box-sizing:border-box;padding:24px;display:grid;place-items:center;font:16px/1.45 Barlow,system-ui,sans-serif}#boot>div{width:min(360px,100%);display:grid;gap:14px}#boot h1{font:700 52px/.95 "Barlow Condensed",system-ui,sans-serif;margin:0}#boot p{margin:0}
+#ver{background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}
+#stuck{visibility:hidden;max-height:0;overflow:hidden;animation:stuck 0s 20s forwards!important}@keyframes stuck{to{visibility:visible;max-height:none}}
+.run #stuck{animation:none!important}.stop #stuck{visibility:visible;max-height:none;animation:none!important}.stop #bootMsg,.stop #boot .bar{display:none}.stop #boot{z-index:99}
+#stuck h2{font-size:24px;line-height:1.15;margin:0 0 8px}#stuck p,#stuck ul{margin:0 0 12px;font-size:16px;line-height:1.45}#stuck ul{padding-left:20px}#stuck li{margin:0 0 6px}#stuck a{color:#ff9a63}#stuck .again{display:inline-block;background:#07635f;color:#fff;font-weight:700;padding:12px 20px;border-radius:8px;text-decoration:none;margin:2px 0 12px}
+</style>
+<noscript><style>#stuck{visibility:visible;max-height:none;animation:none!important}#bootMsg,#boot .bar,#ver{display:none}</style></noscript>
+<script>
+// Says what is wrong when the game cannot start. Kept in the page so that a blocked file cannot take it down too.
+window.squishStop=function(k,d){if(squishStop.on||window.__game&&__game.booted)return;squishStop.on=k;var g=function(i){return document.getElementById(i)},go=function(){var H=document.documentElement;H.classList.remove('run');H.classList.add('stop');
+var T={gl:['3D graphics are blocked or switched off','The game draws everything in 3D with WebGL 2, and this browser would not start it.'],err:['The game could not start','Something went wrong while loading. Reload first. If it happens again, one of these usually helps.'],file:['Part of the game was blocked','Your browser, or an add-on in it, stopped a file the game needs.']}[k];
+g('stH').textContent=T[0];g('stP').textContent=T[1];g('stG').hidden=k!=='gl';if(d){g('stD').textContent='Details for a bug report: '+String(d).slice(0,160);g('stD').hidden=false}};
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',go);else go()};
+addEventListener('error',function(e){var t=e.target,u=t&&(t.src||t.href);if(u){if(/style\.css|\/src\//.test(u)&&/LINK|SCRIPT/.test(t.tagName))squishStop('file',u.split('/').slice(3).join('/')+(navigator.onLine===false?' (no connection)':''))}else if((e.filename||'').indexOf(location.origin)===0&&/\/src\/|\/vendor\/|import|module/i.test(e.filename+e.message))squishStop('err',e.message)},true);
+</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://3dpgame.com/#site","url":"https://3dpgame.com/","name":"Perfect Squish","inLanguage":"en"},{"@type":["VideoGame","WebApplication"],"@id":"https://3dpgame.com/#game","name":"Perfect Squish","url":"https://3dpgame.com/","description":"A realistic 3D game about running a small 3D print shop. Take orders, slice models, tune the first layer, fix faults mid print, and take your table to RepRap fests.","image":["https://3dpgame.com/icons/share-2.jpg","https://3dpgame.com/about/wide.jpg"],"screenshot":["https://3dpgame.com/about/first.jpg","https://3dpgame.com/about/infill.jpg","https://3dpgame.com/about/printer.jpg"],"genre":["Simulation","Management"],"applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL 2","gamePlatform":["Web browser","Mobile web browser"],"playMode":"SinglePlayer","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"USD","availability":"https://schema.org/InStock"},"author":{"@type":"Person","name":"TechJeeper","url":"https://techjeeper.com"},"keywords":"3D printing game, 3D printer simulator, print shop game, browser game"}]}</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
+<div id="boot"><div><h1>Perfect Squish</h1><p id="bootMsg">Heating up</p><div class="bar"><i id="bootBar"></i></div><div id="stuck" role="alert"><h2 id="stH">Something is blocking the game</h2><p id="stP">It needs JavaScript and 3D graphics. A script blocker or a privacy setting may be stopping them, or the connection may be very slow.</p>
+<ul><li id="stG" hidden>Turn on hardware acceleration (also called graphics acceleration) in the browser’s settings, and update the browser if it is old.</li><li><b>Brave:</b> tap the lion icon by the address bar and turn Shields off for this site.</li><li><b>NoScript, uBlock or another blocker:</b> allow 3dpgame.com.</li><li>Still stuck? Try a different browser.</li></ul>
+<a class="again" href="./">Reload the game</a><p>Is it still not working? <a href="https://github.com/TechJeeper/PerfectSquish/issues">Tell us about it</a>, or read <a href="about/">about the game</a>.</p><p id="stD" hidden></p></div><button id="ver" type="button" data-log>Version</button></div></div>
+<!-- after the loading screen, so that can show even if this file is blocked or slow -->
+<link rel="stylesheet" href="style.css">
 <canvas id="view" aria-label="3D view of the print workshop"></canvas>
 <div id="ui">
   <header id="top" hidden>
@@ -55,8 +75,6 @@
   <div id="app" role="status" hidden></div>
   <div id="modal" hidden></div>
 </div>
-<div id="boot"><div><h1>Perfect Squish</h1><p id="bootMsg">Heating up</p><div class="bar"><i id="bootBar"></i></div><button id="ver" type="button" data-log>Version</button></div></div>
-<noscript>Perfect Squish is a free 3D printing game. It needs JavaScript and WebGL 2. <a href="about/">About the game</a></noscript>
 <script type="module" src="src/changelog.js"></script>
 <script type="module" src="src/main.js"></script>
 <script data-goatcounter="https://3dpgame.goatcounter.com/count"
