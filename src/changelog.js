@@ -1,6 +1,14 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.18', name: 'New kids on the bench', date: 'December 28, 2026', added: [
+    'Rattan Mini: a small, quick bed slinger with one arm that levels itself. Its plate fits up to four copies',
+    'Rattan Feeder Lite: four open spools for the Mini, and the cheapest way to print in four colors. Every swap flicks a scrap onto your desk',
+    'Smoothie Carbon: a lot of enclosed printer for the money, with a side fan your viewers will complain about',
+    'Cutie Plus: a heated chamber that keeps ASA flat, and a power bill to match',
+    'So-Low SV-Ate: the bed stands still and the whole gantry climbs. Fits twelve copies, and gets better over its first four prints',
+    'The printer shop is sorted into Starter, Fast and enclosed, Multicolor and For tinkerers',
+  ] },
   { v: '0.17.2', name: 'Three of a kind', date: 'December 28, 2026', fixed: [
     'CoolMakes is now hosted by Cal, Jose and Tim, and all three have something to say about your print',
   ] },

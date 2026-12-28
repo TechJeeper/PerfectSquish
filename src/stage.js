@@ -4,6 +4,7 @@ import { installShadows, Pipeline, bakeAO, SH, frameU, material, hookNormalMatri
 import { bake } from './textures.js';
 import { Printer, makeMaterials } from './printer.js';
 import { BoxPrinter } from './machines.js';
+import { MiniPrinter, FlyPrinter } from './machines2.js';
 import { buildRoom } from './room.js';
 
 export const TIERS = {
@@ -35,12 +36,12 @@ export class Stage {
     this.bake(this.room.bakeList);
     yield 'Polishing the rods'; this.environment();
   }
-  makePrinter(opt) { this.printer = opt.kind === 'k3' ? new Printer(this.r, this.M, this.tex, this.q) : new BoxPrinter(this.r, this.M, this.tex, this.q, opt); this.printer.addMods(u => opt.mods.includes(u)); this.scene.add(this.printer.root); }
+  makePrinter(opt) { this.printer = new (opt.kind === 'k3' ? Printer : opt.kind === 'mini' ? MiniPrinter : opt.kind === 'sv' ? FlyPrinter : BoxPrinter)(this.r, this.M, this.tex, this.q, opt); this.printer.addMods(u => opt.mods.includes(u)); this.scene.add(this.printer.root); }
   bake(extra = []) {
     const p = this.printer, hide = [p.fil.m, p.sheetTop, p.part]; this.scene.updateMatrixWorld(true); p.root.traverse(o => { if (o.isMesh && [].concat(o.material)[0].transparent) hide.push(o); }); const was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
     bakeAO(this.r, this.scene, [...extra, ...p.allMeshes()], { dirs: extra.length ? this.q.ao : Math.min(96, this.q.ao), radius: 760, center: new THREE.Vector3(60, 260, 0) }); hide.forEach((o, i) => o.visible = was[i]);
   }
-  hangLight() { const p = this.printer, w = this.work; if (p.o) { p.root.add(w); w.position.set(-130, 392, 110); w.intensity = 62000; w.distance = 760; } else { p.car.add(w); w.position.set(30, 34, 40); w.intensity = 5200; w.distance = 150; } }
+  hangLight() { const p = this.printer, w = this.work; if (p.o) { p.root.add(w); w.position.set(-130, 392, 110); w.intensity = 62000; w.distance = 760; } else { p.car.add(w); w.position.set(p.mini ? -34 : 30, 34, 40); w.intensity = 5200; w.distance = 150; } }
   swapPrinter(opt) { this.work.removeFromParent(); this.printer.dispose(); this.makePrinter(opt); this.printer.set(0, 0, 58); this.bake(); this.hangLight(); return this.printer; }
   lights() {
     const L = (c, i, x, y, z, tx, ty, tz, ang, size, sm) => { const l = new THREE.SpotLight(c, i, 0, ang, .55, 0); l.position.set(x, y, z); l.target.position.set(tx, ty, tz); l.castShadow = true; l.shadow.mapSize.set(sm, sm); l.shadow.camera.near = SH.near; l.shadow.camera.far = SH.far; l.shadow.bias = 0; l.shadow.normalBias = sm < 2000 ? 2.4 : 1.5; l.shadow.radius = size / (2 * Math.tan(ang)); this.scene.add(l, l.target); return l; };

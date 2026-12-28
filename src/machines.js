@@ -3,18 +3,19 @@
 import * as THREE from 'three';
 import { Kit } from './core.js';
 import { canvasTex } from './textures.js';
-import { Printer, rbox, cyl, bcyl, ring, tube, shapeGeo, rrect, circ, poly, screw, nema, loft, makeSpool, ROD_Z } from './printer.js';
+import { Printer, rbox, cyl, bcyl, ring, tube, shapeGeo, rrect, circ, poly, screw, nema, loft, makeSpool, tint, ROD_Z } from './printer.js';
 
 const { PI, sin, cos, max, min, abs } = Math;
-const W = 196, D = 190, H = 458, NOZ = 318;
-const lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * t * (t * (6 * t - 15) + 10); };
-const label = (w, h, fn, mw, mh) => { const t = canvasTex(w, h, (c, a, b) => { c.clearRect(0, 0, a, b); c.fillStyle = '#e4e6e4'; c.textBaseline = 'middle'; fn(c, a, b); }); return new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 })); };
-const F = (w, s) => `${w} ${s}px "Barlow Condensed",sans-serif`;
+export const W = 196, D = 190, H = 458, NOZ = 318;
+export const lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * t * (t * (6 * t - 15) + 10); };
+export const label = (w, h, fn, mw, mh) => { const t = canvasTex(w, h, (c, a, b) => { c.clearRect(0, 0, a, b); c.fillStyle = '#e4e6e4'; c.textBaseline = 'middle'; fn(c, a, b); }); return new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 })); };
+export const F = (w, s) => `${w} ${s}px "Barlow Condensed",sans-serif`;
 
 export class BoxPrinter extends Printer {
   constructor(renderer, M, tex, q, opt) { BoxPrinter.o = opt; super(renderer, M, tex, q); }
   assemble(tex) {
-    const o = this.o = BoxPrinter.o; this.st = { r1: { fr: 'shell', in: 'inside', name: 'RATTAN  R1', acc: '#9fd8c9' }, cube: { fr: 'coat', in: 'inside', name: 'KESTREL CUBE', acc: '#23b8ae' }, q4: { fr: 'shellW', in: 'shell', name: 'Clackmaker Q4', acc: '#e6ab08' }, mag: { fr: 'blackp', in: 'inside', name: 'MAGPIE', acc: o.accent } }[o.kind]; this.kind = o.kind === 'mag' ? 'cube' : o.kind; this.isMag = o.kind === 'mag';
+    const o = this.o = BoxPrinter.o; this.st = { r1: { fr: 'shell', in: 'inside', name: 'RATTAN  R1', acc: '#9fd8c9' }, cube: { fr: 'coat', in: 'inside', name: 'KESTREL CUBE', acc: '#23b8ae' }, q4: { fr: 'shellW', in: 'shell', name: 'Clackmaker Q4', acc: '#e6ab08' }, mag: { fr: 'blackp', in: 'inside', name: 'MAGPIE', acc: o.accent }, smooth: { fr: 'shell', in: 'inside', name: 'SMOOTHIE', acc: '#5aa9ff', tag: 'CARBON', c: 0x3a4350, trim: 0x2f7fe0 }, cutie: { fr: 'shell', in: 'inside', name: 'CUTIE PLUS', acc: '#ff8a3d', tag: 'PLUS', c: 0x17181a, trim: 0xf0702a } }[o.kind]; this.v = o.kind; this.kind = o.kind === 'mag' ? 'cube' : this.st.c ? 'r1' : o.kind; this.isMag = o.kind === 'mag';
+    if (this.st.c) this.M = { ...this.M, shell: tint(this.M, 'shell', this.st.c), orange: tint(this.M, 'orange', this.st.trim) };
     if (this.isMag) { const b = this.M.petg, m = b.clone(); m.onBeforeCompile = b.onBeforeCompile; m.customProgramCacheKey = b.customProgramCacheKey; m.userData = { ...b.userData }; m.color.set(o.accent); this.M = { ...this.M, petg: m, coat: this.M.blackp, shell: this.M.blackp }; } this.extra = []; this.ports = [];
     this.tools = o.tools || 1; this.dockY = 146; this.mt = this.tools > 1; this.rz = !this.mt ? ROD_Z : this.kind === 'q4' ? 24 : 22; // a tool changer carries its beam and carriage in front of the tool, so it can reach the row at the back without crossing it
     this.doorA = 1.9; this.doorT = 1.9;
@@ -23,8 +24,8 @@ export class BoxPrinter extends Printer {
     if (this.mt && o.kind === 'q4') { this.mount.jets = this.tg.map(g => [g, 22, 54, -9]); this.mount.claw = [this.car, -9, 60, 37, .72]; } else if (this.mt) { this.mount.jet = [this.car, 20, 58, 47, -1.15]; this.mount.claw = [this.car, 8, 62, 43]; } else if (o.kind !== 'cube' && !(this.isMag && this.tools > 1)) { this.mount.jets = [[this.tg[0], 28, 56, 8]]; this.mount.claws = [[this.tg[0], 0, 74, 33.5, .8]]; }
   }
   shell() {
-    const k = new Kit(), s = this.st, q4 = this.kind === 'q4', cube = this.kind === 'cube', mg = this.isMag, A = s.fr, r = cube ? 4 : q4 ? 26 : 12;
-    const out = cube ? poly([[-W, 34], [-W + 20, 12], [W - 20, 12], [W, 34], [W, H - 24], [W - 24, H], [-W + 24, H], [-W, H - 24]]) : rrect(-W, 12, W, H, r);
+    const k = new Kit(), s = this.st, q4 = this.kind === 'q4', cube = this.kind === 'cube', mg = this.isMag, A = s.fr, sm_ = this.v === 'smooth', cu = this.v === 'cutie', r = cube ? 4 : sm_ ? 34 : q4 ? 26 : 12;
+    const out = cube || cu ? poly([[-W, 34], [-W + 20, 12], [W - 20, 12], [W, 34], [W, H - 24], [W - 24, H], [-W + 24, H], [-W, H - 24]]) : rrect(-W, 12, W, H, r);
     const oy1 = H - (q4 ? 62 : 44); this.oy1 = oy1;
     if (mg) this.frame(k, oy1); else k.add(shapeGeo(out, [rrect(-158, 62, 158, oy1, q4 ? 16 : 9)], 13, 2, 10), A, 0, 0, D - 6); k.add(shapeGeo(rrect(-162, 58, 162, oy1 + 4, 11), [rrect(-157, 63, 157, oy1 - 1, 8)], 8, .8, 10), 'black', 0, 0, D - 12);
     if (!mg) k.add(shapeGeo(out, [], 6, 1, 8), A, 0, 0, -D + 3); k.add(rbox(2 * W - 30, H - 60, 2, .5), s.in, 0, H / 2 + 14, -D + 8);
@@ -54,6 +55,14 @@ export class BoxPrinter extends Printer {
       k.add(rbox(24, 40, 18, 3), 'black', x * 171, NOZ + 61, 173); screw(k, x * 172.4, NOZ + 82, 166, 'y', 2.8); k.add(ring(6.6, 2, 18, 24, .7), 'alu', x * 158, NOZ + 61, -160);
       if (cube) { k.add(rbox(12, 8, 330, 1), 'steel', x * 172, NOZ + 36, 0); for (let i = 0; i < 12; i++) k.add(cyl(1.6, .5, 10), 'dark', x * 172, NOZ + 40.1, -150 + i * 27); } else k.add(cyl(5, 344, 28), 'chrome', x * 172, NOZ + 36, 0, PI / 2);
     }
+    if (sm_) { // the big side fan everybody hears, behind a round grille, and a blue stripe down the front
+      for (let i = 0; i < 5; i++) k.add(ring(54 - i * 10, 51.4 - i * 10, 3, 48, .6), 'black', -W - 1.5, 176, 60, 0, 0, PI / 2); for (let i = 0; i < 3; i++) k.add(rbox(2.4, 108, 3.4, 1), 'black', -W - 1.5, 176, 60, i * PI / 3, 0, 0);
+      k.add(ring(60, 53, 9, 56, 2), 'blackp', -W + 1, 176, 60, 0, 0, PI / 2); const f = this.bigFan = this.makeFan(50, 'shell'); f.position.set(-W + 6, 176, 60); f.rotation.order = 'YXZ'; f.rotation.y = PI / 2; this.root.add(f); this.fans0 = [f];
+      k.add(rbox(4, H - 96, 2, .8), 'orange', -W + 11, H / 2 + 4, D + 1);
+    }
+    if (cu) { // orange trim round the door and vents above the heater
+      k.add(shapeGeo(rrect(-167, 53, 167, oy1 + 9, 12), [rrect(-163.6, 56.4, 163.6, oy1 + 5.6, 10)], 2, .5, 10), 'orange', 0, 0, D + 1.4); for (let i = 0; i < 6; i++) k.add(rbox(26, 3, 1.4, .6), 'black', -W + 34, 24 + i * 5, D + 1);
+    }
     // glass
     const gm = this.glass = new THREE.MeshPhysicalMaterial({ color: q4 ? 0x3b4146 : 0x6d7a80, roughness: .05, transparent: true, opacity: q4 ? .10 : .07, depthWrite: false, specularIntensity: 1, envMapIntensity: 1.3 });
     const pane = (g, x, y, z, ry = 0, p = this.root) => { const m = new THREE.Mesh(g, gm); m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 4; p.add(m); return m; };
@@ -64,7 +73,7 @@ export class BoxPrinter extends Printer {
     this.statics = k.build(this.M, this.root);
     // door, hinged on the right
     const d = this.doorG = new THREE.Group(); d.position.set(163, 0, D + 3); this.root.add(d); const dh = oy1 - 52, dk = new Kit();
-    dk.add(shapeGeo(rrect(-326, 52, 0, oy1 + 8, 11), [rrect(-314, 64, -12, oy1 - 4, 6)], 5, 1, 8), 'black', 0, 0, 0); dk.add(rbox(8, 70, 14, 3), s.fr === 'coat' ? 'petg' : s.fr, -318, (oy1 + 60) / 2, 7); for (const y of [100, oy1 - 40]) dk.add(bcyl(5, 34, 1), 'steel', 2, y, -2);
+    dk.add(shapeGeo(rrect(-326, 52, 0, oy1 + 8, 11), [rrect(-314, 64, -12, oy1 - 4, 6)], 5, 1, 8), 'black', 0, 0, 0); dk.add(rbox(8, sm_ ? 190 : 70, 14, 3), s.fr === 'coat' ? 'petg' : s.c ? 'orange' : s.fr, -318, (oy1 + 60) / 2, 7); for (const y of [100, oy1 - 40]) dk.add(bcyl(5, 34, 1), 'steel', 2, y, -2);
     if (cube) dk.add(rbox(20, dh - 10, 2.2, .8), 'petg', -14, (oy1 + 60) / 2, 3.4);
     this.extra.push(dk.build(this.M, d)); pane(rbox(306, dh - 8, 2.4, .8), -163, (oy1 + 60) / 2, 0, 0, d);
     // lights inside
@@ -110,14 +119,14 @@ export class BoxPrinter extends Printer {
   nozzleKit(k, sock = 'black') { k.add(cyl(4.1, 3, 6), 'brass', 0, 5.9, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.9, 3.4], [3.05, 4.5]].map(p => new THREE.Vector2(...p)), 28), 'brass', 0, 0, 0); k.add(rbox(16, 10, 14, 2), sock, 0, 12.4, 0); k.add(rbox(14, 3, 12, 1), 'alu', 0, 18.4, 0); }
   makeFan(r, mat = 'black') { const f = new Kit(), hub = r * .42; f.add(bcyl(hub, 5, 1), mat, 0, 0, 0, PI / 2); for (let i = 0; i < 9; i++) { const b = new THREE.BoxGeometry(r - hub, 4.4, .8, 5, 1, 1); b.translate((r + hub) / 2, 0, 0); b.rotateX(.6); f.add(b, mat, 0, 0, 0, 0, 0, i / 9 * 2 * PI); } const g = new THREE.Group(); this.extra.push(f.build(this.M, g)); return g; }
   heads() {
-    const c = this.car, kind = this.kind; this.tg = []; this.fans = []; this.dockX = [];
+    const c = this.car, kind = this.kind; this.tg = []; this.fans = [...(this.fans0 || [])]; this.dockX = [];
     this.blob = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35 })); this.blob.scale.set(0, 0, 0); this.blob.position.set(1.6, 3.4, 1.2); c.add(this.blob);
     if (kind === 'cube' && this.tools < 2 && !this.isMag) { const b = this.blob; this.carriage(); c.remove(b); const g = new THREE.Group(); this.root.add(g); this.tg.push(g); return; }
     const cover = (k, mat, w = 46, z = 8, dep = 38) => { const s = w / 46; k.add(shapeGeo(poly([[-23, 98], [23, 98], [25, 92], [25, 42], [12, 21], [8, 17.5], [-8, 17.5], [-12, 21], [-25, 42], [-25, 92]].map(p => [p[0] * s, p[1]])), [], dep, 2.6), mat, 0, 0, z); };
     if (kind === 'r1' || this.isMag && this.tools < 2) { const mg = this.isMag;
       const g = new THREE.Group(), k = new Kit(); this.root.add(g); this.nozzleKit(k, 'black'); cover(k, mg ? 'petg' : 'shell', 48, 4, 44); if (mg) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.add(rbox(9, 2.4, 3, 1), 'black', s * (19 - i * .5), 88 - i * 5.4, 33.5, 0, 0, -s * .5);
       k.add(shapeGeo(poly([[-18, 90], [18, 90], [20, 84], [20, 45], [11, 29], [-11, 29], [-20, 45], [-20, 84]]), [circ(0, 56, 13.6)], 6, 1.2, 20), 'black', 0, 0, 27); k.add(ring(14.4, 13.2, 1.6, 40, .3), 'alu', 0, 56, 30.4, PI / 2); k.add(loft([[-30, 46, 10, 15, 12], [-26, 32, 9, 14, 13], [-19, 20, 7, 10, 14], [-12, 11, 5, 5.5, 14], [-7.5, 7.4, 3.5, 3.2, 13]]), 'black'); if (!mg) k.add(rbox(8, 26, 14, 2.5), 'orange', -28, 74, 4);
-      k.add(ring(5, 2.2, 9, 24, .8), 'alu', 6, 101, 0); k.add(rbox(20, 9, 26, 3), 'black', -10, 101, -4); this.extra.push(k.build(this.M, g)); const f = this.makeFan(12.8); f.position.set(0, 56, 26.6); g.add(f); this.fans.push(f); const l = label(256, 96, x => { x.font = F(700, 64); if (mg) return; x.fillText('R1', 18, 50); x.fillStyle = '#9fd8c9'; x.fillRect(104, 28, 120, 9); x.fillRect(104, 52, 74, 9); }, 21, 8); l.position.set(2, 80, 30.3); g.add(l); this.tg.push(g);
+      k.add(ring(5, 2.2, 9, 24, .8), 'alu', 6, 101, 0); k.add(rbox(20, 9, 26, 3), 'black', -10, 101, -4); this.extra.push(k.build(this.M, g)); const f = this.makeFan(12.8); f.position.set(0, 56, 26.6); g.add(f); this.fans.push(f); const l = label(256, 96, x => { x.font = F(700, 64); if (mg) return; if (this.st.tag) { x.fillStyle = this.st.acc; x.textAlign = 'center'; x.fillText(this.st.tag, 128, 50); return; } x.fillText('R1', 18, 50); x.fillStyle = '#9fd8c9'; x.fillRect(104, 28, 120, 9); x.fillRect(104, 52, 74, 9); }, 21, 8); l.position.set(2, 80, 30.3); g.add(l); this.tg.push(g);
     }
     if (kind === 'q4') {
       // Tools hang on two pins at the back and show their coupling to the front: three steel balls for the carriage to seat on.
@@ -148,13 +157,13 @@ export class BoxPrinter extends Printer {
   lever(x, y, z, len, mat) { const g = this.latch = new THREE.Group(), k = new Kit(); g.position.set(x, y, z); this.car.add(g); k.add(bcyl(4.2, 4, .8), 'steel', 0, 0, 0, PI / 2); k.add(rbox(5, len, 3, 1.4), mat, 0, len / 2, .4); this.extra.push(k.build(this.M, g)); } // upright is locked, sideways is open
   spools() {
     const k = new Kit(), n = this.o.spools || 1; this.slots = []; this.lines = [];
-    const at = n === 1 ? [[1, 268, 14]] : [[-1, 330, 30], [-1, 126, 30], [1, 330, 30], [1, 126, 30]];
+    const at = n === 1 ? [[this.v === 'cutie' ? -1 : 1, 268, 14]] : [[-1, 330, 30], [-1, 126, 30], [1, 330, 30], [1, 126, 30]];
     if (this.o.feeder) { // four spools under a smoked lid on top
       const Y = H + 8, fk = new Kit(); fk.add(rbox(372, 62, 236, 14, 4), 'shell', 0, Y + 32, -30); fk.add(rbox(340, 6, 206, 3), 'dark', 0, Y + 62, -30); for (let i = 0; i < 4; i++) { fk.add(rbox(60, 18, 14, 4), 'black', -126 + i * 84, Y + 34, 92); fk.add(cyl(2.2, 8, 12), 'white', -126 + i * 84, Y + 34, 100, PI / 2); } this.extra.push(fk.build(this.M, this.root));
       for (let i = 0; i < 4; i++) { const s = makeSpool(this.M, 0x888888, .8, i); s.group.rotation.z = PI / 2; const g = new THREE.Group(); g.add(s.group); g.position.set(-126 + i * 84, Y + 116, -30); this.root.add(g); this.slots.push(s); this.lines.push(null); if (!i) this.spool.position.copy(g.position); }
       const lm = new THREE.MeshPhysicalMaterial({ color: 0x20262a, roughness: .06, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide }); const cg = new THREE.CylinderGeometry(116, 116, 364, 56, 1, true, -PI / 2, PI); cg.rotateZ(PI / 2); cg.rotateX(-PI / 2 * 0); const lid = new THREE.Mesh(cg, lm); lid.position.set(0, Y + 62, -30); lid.rotation.x = 0; lid.renderOrder = 5; this.root.add(lid); this.feedLid = lid; this.lid.visible = false; this.spoolObj = this.slots[0]; this.hParts = null; return;
     }
-    at.slice(0, n).forEach(([s, y, z], i) => { const x = s * (W + 46); k.add(bcyl(12, 84, 2), 'blackp', s * (W + 40), y, z, 0, 0, PI / 2); k.add(ring(17, 10, 6, 32, 1), this.kind === 'q4' ? 'yel' : this.kind === 'cube' ? 'petg' : 'shell', s * (W + 84), y, z, 0, 0, PI / 2); k.add(rbox(8, 44, 44, 4), 'blackp', s * (W + 3), y, z);
+    at.slice(0, n).forEach(([s, y, z], i) => { const x = s * (W + 46); k.add(bcyl(12, 84, 2), 'blackp', s * (W + 40), y, z, 0, 0, PI / 2); k.add(ring(17, 10, 6, 32, 1), this.kind === 'q4' ? 'yel' : this.kind === 'cube' ? 'petg' : this.st.c ? 'orange' : 'shell', s * (W + 84), y, z, 0, 0, PI / 2); k.add(rbox(8, 44, 44, 4), 'blackp', s * (W + 3), y, z);
       const o = makeSpool(this.M, 0x888888, [.86, .7, .78, .6][i], i); o.group.rotation.z = PI / 2; const g = i ? new THREE.Group() : this.spool; if (i) this.root.add(g); g.add(o.group); g.position.set(x, y - 14, z); this.slots.push(o);
       const m = new THREE.MeshPhysicalMaterial({ color: 0x888888, roughness: .35 }), top = this.kind === 'cube' && this.tools > 1 ? [[s * 200, H + 6, -60], [s * 176, H + 84, -60], [s * 130, H + 70, -50]] : [[s * (W + 20), H - 60, -130], [s * (W + 4), H - 40, -D - 12], [s * 130, H - 30, -D - 14]];
       const t = new THREE.Mesh(tube([[x, y - 14 + o.radius * .5, z - o.radius * .86], [x, max(y + o.radius * .8, y + 60), z - o.radius * 1.02], ...top], .95, 80, 8), m); t.castShadow = true; this.root.add(t); this.lines.push(m); });
@@ -162,10 +171,10 @@ export class BoxPrinter extends Printer {
   }
   front() {
     const g = this.lcdG = new THREE.Group(), kind = this.kind, k = new Kit(); this.root.add(g); const scr = new THREE.Mesh(new THREE.PlaneGeometry(kind === 'cube' ? 52 : 60, kind === 'cube' ? 29.2 : 33.75), this.screenTex()); this.screen = scr;
-    if (kind === 'r1') { g.position.set(-126, H - 21, D + 1); k.add(rbox(70, 39, 4, 3), 'dark', 0, 0, 0); scr.position.z = 2.3; } else if (kind === 'q4') { g.position.set(122, H - 32, D + 1); k.add(rbox(70, 42, 4, 4), 'dark', 0, 0, 0); scr.position.z = 2.3; }
+    if (kind === 'r1') { const c = this.v === 'cutie'; g.position.set(c ? 112 : -126, H - 21, D + 1); k.add(rbox(c ? 78 : 70, 39, 4, 3), 'dark', 0, 0, 0); scr.position.z = 2.3; } else if (kind === 'q4') { g.position.set(122, H - 32, D + 1); k.add(rbox(70, 42, 4, 4), 'dark', 0, 0, 0); scr.position.z = 2.3; }
     else { g.position.set(0, 34, D + 12); g.rotation.x = -.42; k.add(rbox(110, 42, 20, 5), 'black', 0, 0, 0); k.add(bcyl(8, 9, 1.2, 32), 'petg', 41, 0, 12, PI / 2); k.add(rbox(3, 28, 1.4, .6), 'petg', -48, 0, 10); scr.position.set(-9, 0, 10.3); }
     g.add(scr); this.lParts = k.build(this.M, g);
-    const s = this.st, l = label(1024, 128, (c) => { c.fillStyle = kind === 'q4' ? '#2a2d2f' : '#d7dad8'; c.letterSpacing = kind === 'q4' ? '1px' : '16px'; c.font = F(kind === 'q4' ? 700 : 600, 88); c.fillText(s.name, 6, 68); }, 128, 16); if (kind === 'cube') l.position.set(-84, H - 23, D + (this.isMag ? 13.4 : 1.1)); if (this.isMag && this.o.serial) { const p = label(256, 72, (c) => { c.fillStyle = '#b9bcbd'; c.beginPath(); c.roundRect(2, 2, 252, 68, 10); c.fill(); c.fillStyle = '#1a1c1e'; c.font = F(700, 50); c.textAlign = 'center'; c.fillText(this.o.serial, 128, 38); for (const x of [14, 242]) { c.beginPath(); c.arc(x, 36, 5, 0, 7); c.fill(); } }, 50, 14); p.position.set(118, H - 23, D + 13.5); this.root.add(p); } if (kind === 'cube') void 0; else if (kind === 'r1') l.position.set(6, H - 21, D + 1.1); else l.position.set(-104, H - 32, D + 1.1); this.root.add(l);
+    const s = this.st, l = label(1024, 128, (c) => { c.fillStyle = kind === 'q4' ? '#2a2d2f' : '#d7dad8'; c.letterSpacing = kind === 'q4' ? '1px' : '16px'; c.font = F(kind === 'q4' ? 700 : 600, 88); c.fillText(s.name, 6, 68); if (this.v === 'smooth') { c.fillStyle = s.acc; c.fillText('CARBON', 470, 68); } if (this.v === 'cutie') { const x = 590; c.fillStyle = s.acc; c.beginPath(); c.moveTo(x, 104); c.bezierCurveTo(x - 74, 58, x - 42, 6, x, 40); c.bezierCurveTo(x + 42, 6, x + 74, 58, x, 104); c.fill(); } }, 128, 16); if (kind === 'cube') l.position.set(-84, H - 23, D + (this.isMag ? 13.4 : 1.1)); if (this.isMag && this.o.serial) { const p = label(256, 72, (c) => { c.fillStyle = '#b9bcbd'; c.beginPath(); c.roundRect(2, 2, 252, 68, 10); c.fill(); c.fillStyle = '#1a1c1e'; c.font = F(700, 50); c.textAlign = 'center'; c.fillText(this.o.serial, 128, 38); for (const x of [14, 242]) { c.beginPath(); c.arc(x, 36, 5, 0, 7); c.fill(); } }, 50, 14); p.position.set(118, H - 23, D + 13.5); this.root.add(p); } if (kind === 'cube') void 0; else if (kind === 'r1') l.position.set(this.v === 'cutie' ? -92 : 6, H - 21, D + 1.1); else l.position.set(-104, H - 32, D + 1.1); this.root.add(l);
   }
   dynamicBox() {
     this.dynamic(); this.bedCable.m.visible = false; this.fil.m.visible = false; const n = this.tg.length; this.ptfe = [];

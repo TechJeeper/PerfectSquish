@@ -14,8 +14,10 @@ class Grow {
 }
 
 // How many of a model fit on the plate, and where each one goes. Gaps leave room for the nozzle, and for a brim.
-export function layout(key, n = 9, brim = false) {
-  const b = MODELS[key].b, g = brim ? 18 : 9, w = b[1] - b[0], h = b[3] - b[2], cols = max(1, Math.floor((196 + g) / (w + g))), rows = max(1, Math.floor((156 + g) / (h + g))), fit = min(9, cols * rows), N = max(1, min(n, fit));
+// what the printer on the bench can fit: printable width and depth, purge line position, most copies
+export const PLATE = { w: 196, h: 156, line: -96, max: 9 };
+export function layout(key, n = 12, brim = false) {
+  const b = MODELS[key].b, g = brim ? 18 : 9, w = b[1] - b[0], h = b[3] - b[2], cols = max(1, Math.floor((PLATE.w + g) / (w + g))), rows = max(1, Math.floor((PLATE.h + g) / (h + g))), fit = min(PLATE.max, cols * rows), N = max(1, min(n, fit));
   let best = null; for (let c = 1; c <= min(cols, N); c++) { const r = ceil(N / c); if (r > rows) continue; const s = max(c * (w + g), r * (h + g)); if (!best || s < best.s) best = { s, c, r }; }
   const at = []; for (let i = 0; i < N; i++) { const r = Math.floor(i / best.c), k = i % best.c, inRow = min(best.c, N - r * best.c); at.push([(k - (inRow - 1) / 2) * (w + g), (r - (best.r - 1) / 2) * (h + g)]); }
   return { fit, at };
@@ -254,7 +256,7 @@ export function* slice(key, p) {
     const d = D[k], LS = paths.length;
     if (k === 0) {
       // purge line along the front edge, then a two loop skirt to dial in Z
-      const pl = [-85, -96]; for (let i = 1; i <= 24; i++) pl.push(-85 + i * 5, -96);
+      const pl = [-85, PLATE.line]; for (let i = 1; i <= 24; i++) pl.push(-85 + i * 5, PLATE.line);
       emit(pl, T.SKIRT, 0, false);
       const rx = (bx1 - bx0) * S / 2 + pad + 3, ry = (by1 - by0) * S / 2 + pad + 3, cx = (bx0 + bx1) * S / 2, cy = (by0 + by1) * S / 2;
       for (const o of [LW * 2, LW, 0]) emit(roundRect(cx, cy, rx + o, ry + o, 6 + o), T.SKIRT, 0, true);

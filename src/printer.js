@@ -5,8 +5,10 @@ import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
 import { Kit, material, hookNormalMatrix, PLATEGL } from './core.js';
 import { canvasTex } from './textures.js';
 
-const { PI, sin, cos, max, min, abs, hypot } = Math;
+const { PI, sin, cos, max, min, abs, hypot, round } = Math;
 export const BED_Y = 88, ROD_Z = -16;
+// a material of the shared set in another color, keeping its shader
+export const tint = (M, name, hex, o) => { const b = M[name], m = b.clone(); m.onBeforeCompile = b.onBeforeCompile; m.customProgramCacheKey = b.customProgramCacheKey; m.userData = { ...b.userData }; m.color.set(hex); return Object.assign(m, o); };
 export const PIN_UP = 4.2, PIN_DOWN = -2.6; // probe tip against the nozzle tip, tucked away and dropped
 export const rbox = (w, h, d, r = 2, s = 3) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
 export const cyl = (r, h, n = 24, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n, h > 60 ? Math.ceil(h / 9) : 1);
@@ -93,6 +95,7 @@ export class Printer {
     this.mount = { touch: [this.root, 236, 300, -40, -.35], jet: [this.car, 30, 60, 6], claw: [this.car, 6, 108, 25], bar: [this.root, 0, 392, -50, 250], halo: [this.lcdG, 0, 4.6, 36.8, 130] };
   }
   // ---- what the game needs to know about any machine
+  get SW() { return 250; } get SD() { return 232; } // steel sheet, width and depth
   surf() { return BED_Y; }
   plateZ() { return this.pos.y; }
   tip(v) { return v.set(this.pos.x, BED_Y + this.pos.z, 0); }
@@ -120,7 +123,7 @@ export class Printer {
       const s = new THREE.Mesh(new THREE.PlaneGeometry(118, 66.4), new THREE.MeshPhysicalMaterial({ color: 0x050505, emissive: 0xffffff, emissiveMap: this.tt2(), emissiveIntensity: 1.2, roughness: .14 })); s.position.z = 4.7; g.add(s); out.push(k.build(M, g)); this.touchG = g;
     }
     if (has('glow')) { const [p, x, y, z, w] = mt.bar, g = G(mt.bar), k = new Kit(); k.add(rbox(w + 14, 9, 12, 2), 'alu', 0, 0, 0); out.push(k.build(M, g)); led(g, w, 2.4, 7, 0, -4.4, 1.5, 3.4); const l = new THREE.PointLight(0xfff0dc, mt.barI || 9000, 700, 2); l.position.set(0, -16, 34); g.add(l); void p; void x; void y; void z; }
-    this.pin = null; if (has('pstouch') && this.car && !this.o) { // probe beside the hotend, with a pin that drops to feel the plate
+    this.pin = null; if (has('pstouch') && this.car && !this.o && !this.mini) { // probe beside the hotend, with a pin that drops to feel the plate
       // The cooling ducts need the right side, so then it moves left. Heights are above the nozzle tip. Flange, body, cone, barrel and nose as on the real thing; the pin only shows when it is needed.
       const g = new THREE.Group(), k = new Kit(), left = has('jet'), f = left ? 1 : -1; this.pinX = left ? -49 : 32; g.position.set(this.pinX, 0, left ? 15 : 13); this.car.add(g);
       k.add(shapeGeo(p => { p.moveTo(-9, -5); p.lineTo(9, -5); p.absarc(9, 0, 5, -PI / 2, PI / 2, false); p.lineTo(-9, 5); p.absarc(-9, 0, 5, PI / 2, PI * 1.5, false); }, [], 2.6, .4, 14), 'shellW', 0, 41, 0, PI / 2);
@@ -208,26 +211,26 @@ export class Printer {
   }
   makeSheet(tex, label) {
     // removable spring steel sheet, bendable in the shader
-    const g = new THREE.PlaneGeometry(250, 232, 90, 60); g.rotateX(-PI / 2); this.sheet = new THREE.Group(); this.bed.add(this.sheet);
+    const SW = this.SW, SD = this.SD, g = new THREE.PlaneGeometry(SW, SD, 90, 60); g.rotateX(-PI / 2); this.sheet = new THREE.Group(); this.bed.add(this.sheet);
     const rim = [], N = g.attributes.position.count; g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(N).fill(1), 1));
     this.sheetU = { uBend: { value: 0 }, uSmudge: { value: null }, uMB: { value: 0 }, uClean: { value: 0 }, uPlate: { value: 0 } };
     const BENDV = 'uniform float uBend; vec3 bendP(vec3 p){ if(abs(uBend)<1e-5) return p; float R=1./uBend; float a=p.x*uBend; return vec3(sin(a)*(R-p.y), R-cos(a)*(R-p.y), p.z); }';
     this.BENDV = BENDV;
-    const print = canvasTex(2048, 1900, (c, w, h) => {
-      c.clearRect(0, 0, w, h); const s = w / 250; c.strokeStyle = 'rgba(205,200,185,.62)'; c.lineWidth = 2.1; c.setLineDash([14, 9]);
-      for (let x = 25; x < 250; x += 50) { c.beginPath(); c.moveTo(x * s, 11 * s); c.lineTo(x * s, 221 * s); c.stroke(); } for (let y = 16; y < 232; y += 50) { c.beginPath(); c.moveTo(0, y * s); c.lineTo(w, y * s); c.stroke(); } c.setLineDash([]);
-      c.fillStyle = 'rgba(214,209,196,.85)'; c.font = `600 ${7.4 * s}px "Barlow Condensed"`; c.letterSpacing = '6px'; c.fillText(label, 8 * s, 227.4 * s); c.letterSpacing = '2px'; c.font = `500 ${4.6 * s}px "Barlow Condensed"`; c.fillText('TEXTURED PEI  250 × 210 mm   DO NOT USE ACETONE', 58 * s, 227 * s);
-      c.lineWidth = 3; c.strokeStyle = c.fillStyle; for (let i = 0; i < 3; i++) { const x = (216 + i * 9) * s, y = 227 * s; c.beginPath(); c.moveTo(x, y - 5.4 * s); c.lineTo(x + 3.4 * s, y + .4 * s); c.lineTo(x - 3.4 * s, y + .4 * s); c.closePath(); c.stroke(); c.fillRect(x - 1.5, y - 3.6 * s, 3.5, 2.2 * s); }
+    const print = canvasTex(2048, round(2048 * SD / SW), (c, w, h) => {
+      c.clearRect(0, 0, w, h); const s = w / SW, D = SD; c.strokeStyle = 'rgba(205,200,185,.62)'; c.lineWidth = 2.1; c.setLineDash([14, 9]);
+      for (let x = (SW % 50) / 2 || 25; x < SW; x += 50) { c.beginPath(); c.moveTo(x * s, 11 * s); c.lineTo(x * s, (D - 11) * s); c.stroke(); } for (let y = 16; y < D; y += 50) { c.beginPath(); c.moveTo(0, y * s); c.lineTo(w, y * s); c.stroke(); } c.setLineDash([]);
+      c.fillStyle = 'rgba(214,209,196,.85)'; c.font = `600 ${7.4 * s}px "Barlow Condensed"`; c.letterSpacing = '6px'; c.fillText(label, 8 * s, (D - 4.6) * s); c.letterSpacing = '2px'; c.font = `500 ${4.6 * s}px "Barlow Condensed"`; if (SW > 200) c.fillText(`TEXTURED PEI  ${SW} × ${SD - 22} mm   DO NOT USE ACETONE`, (SW > 250 ? 86 : 58) * s, (D - 5) * s);
+      c.lineWidth = 3; c.strokeStyle = c.fillStyle; for (let i = 0; i < 3; i++) { const x = (SW - 34 + i * 9) * s, y = (D - 5) * s; c.beginPath(); c.moveTo(x, y - 5.4 * s); c.lineTo(x + 3.4 * s, y + .4 * s); c.lineTo(x - 3.4 * s, y + .4 * s); c.closePath(); c.stroke(); c.fillRect(x - 1.5, y - 3.6 * s, 3.5, 2.2 * s); }
     });
     // oily fingerprints the player wipes away
     this.smC = document.createElement('canvas'); this.smC.width = 512; this.smC.height = 476; this.smudge = new THREE.CanvasTexture(this.smC); this.sheetU.uSmudge.value = this.smudge; this.sheetU.uPrint = { value: print };
     const m = material({ map: tex.pei.map, normalMap: tex.pei.normalMap, normalStrength: .75, gammaMap: true, roughness: 1, metalness: .1 }); m.side = THREE.DoubleSide;
-    m.userData = { ...m.userData, key: 'sheet', uniforms: this.sheetU, vpars: BENDV, vmain: 'transformed = bendP(transformed);', fpars: 'uniform sampler2D uSmudge, uPrint; uniform float uMB, uPlate;' + PLATEGL, fcol: 'vec2 suv=vec2(vObj.x/250.+.5, .5-vObj.z/232.); vec4 pr=texture2D(uPrint,suv,uMB*.7); diffuseColor.rgb=mix(diffuseColor.rgb,pr.rgb*.55,pr.a*.8); vec3 pv=normalize((vec4(normalize(vViewPosition),0.)*viewMatrix).xyz); if(uPlate>1.5) diffuseColor.rgb=mix(vec3(.10,.10,.12),holoCol(vObj.xz,pv.xzy),.46); else if(uPlate>.5) diffuseColor.rgb=vec3(.115,.12,.13)*(.25+1.7*cfWeave(vObj.xz,pv.xzy)); vec4 sm=texture2D(uSmudge,suv); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.23,.22),sm.r*.62);', };
+    m.userData = { ...m.userData, key: 'sheet', uniforms: this.sheetU, vpars: BENDV, vmain: 'transformed = bendP(transformed);', fpars: 'uniform sampler2D uSmudge, uPrint; uniform float uMB, uPlate;' + PLATEGL, fcol: 'vec2 suv=vec2(vObj.x/' + SW + '.+.5, .5-vObj.z/' + SD + '.); vec4 pr=texture2D(uPrint,suv,uMB*.7); diffuseColor.rgb=mix(diffuseColor.rgb,pr.rgb*.55,pr.a*.8); vec3 pv=normalize((vec4(normalize(vViewPosition),0.)*viewMatrix).xyz); if(uPlate>1.5) diffuseColor.rgb=mix(vec3(.10,.10,.12),holoCol(vObj.xz,pv.xzy),.46); else if(uPlate>.5) diffuseColor.rgb=vec3(.115,.12,.13)*(.25+1.7*cfWeave(vObj.xz,pv.xzy)); vec4 sm=texture2D(uSmudge,suv); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.23,.22),sm.r*.62);', };
     const b0 = m.onBeforeCompile; m.onBeforeCompile = s => { b0(s); for (const [c, n] of [['normal_fragment_maps', 'normalMap, vNormalMapUv'], ['map_fragment', 'map, vMapUv']]) s.fragmentShader = s.fragmentShader.replace(`#include <${c}>`, THREE.ShaderChunk[c]).replace(`texture2D( ${n} )`, `texture2D( ${n}, uMB )`); s.fragmentShader = s.fragmentShader.replace('float opx = length(fwidth(vObj));', 'float opx = length(fwidth(vObj)); if(uPlate>.5) { roughnessFactor=.3; normal=normalize(mix(normal,vNormal*faceDirection,.85)); } roughnessFactor=mix(roughnessFactor,.22,sm.r*.75); normal=normalize(mix(normal,vNormal*faceDirection,sm.r*.7));'); };
     g.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 2; });
     this.sheetTop = new THREE.Mesh(g, m); this.sheetTop.receiveShadow = true; this.keepMap = tex.pei.map; hookNormalMatrix(this.sheetTop); this.sheet.add(this.sheetTop);
     // edge of the sheet
-    const eg = new THREE.BoxGeometry(250, .7, 232, 90, 1, 1); eg.translate(0, -.36, 0); eg.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(eg.attributes.position.count).fill(.8), 1));
+    const eg = new THREE.BoxGeometry(SW, .7, SD, 90, 1, 1); eg.translate(0, -.36, 0); eg.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(eg.attributes.position.count).fill(.8), 1));
     const em = material({ color: 0x55534e, roughness: .4, metalness: .9 }); em.userData = { ...em.userData, key: 'edge', uniforms: this.sheetU, vpars: BENDV, vmain: 'transformed = bendP(transformed);' };
     this.sheetEdge = new THREE.Mesh(eg, em); this.sheetEdge.castShadow = true; hookNormalMatrix(this.sheetEdge); this.sheet.add(this.sheetEdge);
     const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = s => { s.uniforms.uBend = this.sheetU.uBend; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + BENDV).replace('#include <begin_vertex>', 'vec3 transformed = bendP(position);'); }; this.sheetEdge.customDepthMaterial = dm;
@@ -241,12 +244,12 @@ export class Printer {
     c.globalCompositeOperation = 'source-over'; this.smudge.needsUpdate = true; this.dirt0 = this.dirtLeft();
   }
   film(b, a) { // a coat of adhesive under the part, b = part bounds in mm
-    const c = this.smC.getContext('2d'), u = v => (v / 250 + .5) * 512, w = v => (v / 232 + .5) * 476, x0 = u(b[0] - 9), x1 = u(b[1] + 9), y0 = w(-b[3] - 9), y1 = w(-b[2] + 9); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineWidth = 15; let k = 0;
+    const c = this.smC.getContext('2d'), u = v => (v / this.SW + .5) * 512, w = v => (v / this.SD + .5) * 476, x0 = u(b[0] - 9), x1 = u(b[1] + 9), y0 = w(-b[3] - 9), y1 = w(-b[2] + 9); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineWidth = 15; let k = 0;
     for (let y = y0 + 6; y < y1; y += 12, k++) { c.strokeStyle = `rgba(235,235,235,${a * (.8 + .4 * ((k * 7) % 5) / 5)})`; c.beginPath(); c.moveTo(x0 + (k * 5) % 9, y); c.lineTo(x1 - (k * 11) % 10, y + (k % 2 ? 3 : -3)); c.stroke(); } c.restore(); this.smudge.needsUpdate = true;
   }
   fadeDirt(a) { const c = this.smC.getContext('2d'); c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(0, 0, 512, 476); this.smudge.needsUpdate = true; } // 1 = spotless
   dirtLeft() { const d = this.smC.getContext('2d').getImageData(0, 0, 512, 476).data; let s = 0; for (let i = 0; i < d.length; i += 20) s += max(0, d[i] - 10); return s; }
-  wipe(x, z, px, pz) { const c = this.smC.getContext('2d'); const u = v => (v / 250 + .5) * 512, w = v => (v / 232 + .5) * 476; c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 78; c.lineCap = 'round'; c.beginPath(); c.moveTo(u(px), w(pz)); c.lineTo(u(x) + .1, w(z)); c.stroke(); this.smudge.needsUpdate = true; }
+  wipe(x, z, px, pz) { const c = this.smC.getContext('2d'); const u = v => (v / this.SW + .5) * 512, w = v => (v / this.SD + .5) * 476; c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 78 * 250 / this.SW; c.lineCap = 'round'; c.beginPath(); c.moveTo(u(px), w(pz)); c.lineTo(u(x) + .1, w(z)); c.stroke(); this.smudge.needsUpdate = true; }
   makeGantry() {
     const k = new Kit(), g = this.gantry; // origin: nozzle tip height, rods at +38 / +84
     for (const y of [40, 86]) k.add(cyl(4, 344, 28), 'chrome', 0, y, ROD_Z, 0, 0, PI / 2);

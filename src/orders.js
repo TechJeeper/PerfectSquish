@@ -52,8 +52,8 @@ export const Orders = {
   },
   // people who know you own a fast printer expect it sooner
   due(j) {
-    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 90, wacky: 92, rigid: 92, toasty: 75 }[j.model] || j.mins) * (M.id === 'r1' ? 2.9 : M.id === 'q4' ? 1 : 1.3)) };
-    return M.box ? { ...j, mins: max(9, round(j.mins * .55)) } : j;
+    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 90, wacky: 92, rigid: 92, toasty: 75 }[j.model] || j.mins) * (M.swapT > 30 ? 2.9 : M.id === 'q4' ? 1 : 1.3)) };
+    return M.box || M.fast ? { ...j, mins: max(9, round(j.mins * .55)) } : j;
   },
   // ---- a second bench: spare printers that work while you do
   benchCard() { const s = this.save, b = s.bench || 0, p = [900, 1500][b]; if (!p || s.machines.length < b + 2) return s.machines.length < 2 || b ? '' : ''; return `<div class="shop"><h3>${b ? 'Third' : 'Second'} bench</h3><p>${b ? 'Room for one more.' : 'A spare printer earns while you work on another.'} Give it an order and it is ready when you ship your next one.${s.money < p ? ` <b class="need">$${p - s.money} to go.</b>` : ''}</p><button data-a="bench" ${s.money < p ? 'disabled' : ''}>$${p}</button></div>`; },
