@@ -1,4 +1,5 @@
 // The workbench around the printer.
+import { mugWrap } from './mugs.js';
 import * as THREE from 'three';
 import { Kit, material, hookNormalMatrix } from './core.js';
 import { rbox, cyl, bcyl, ring, tube, shapeGeo, rrect, circ, screw, makeSpool } from './printer.js';
@@ -66,7 +67,8 @@ export function buildRoom(M, tex, q) {
   // folded microfibre cloth: a height field that drapes over itself
   { const g = new THREE.PlaneGeometry(128, 100, 70, 56); g.rotateX(-PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); const e = min(64 - abs(x), 50 - abs(z)); const a = hypot(x * .8 + 14, z); let y = 10 * (1 - Math.exp(-e / 5)) + 2.6 * sin(x * .09 + z * .04) * sin(z * .07 - 1) + 1.6 * sin(x * .05 - z * .13); y += (x > 8 + z * .1 ? 5.5 : 0) * min(1, max(0, (x - 8 - z * .1) / 3)); if (e < .1) y = .4; p.setXYZ(i, x + 3 * sin(z * .06), max(.4, y), z + 2.4 * sin(x * .07)); void a; } g.computeVertexNormals(); aoAttr(g); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.6, uv.getY(i) * 2); const m = new THREE.Mesh(g, surf(tex.cloth, { normalStrength: 1 })); m.position.set(-300, 0, 215); m.rotation.y = .4; m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); root.add(m); bakeList.push(m); root.userData.cloth = m; }
   // mug
-  k.add(new THREE.LatheGeometry(V2([0, 0], [34, 0], [38, 3], [40, 10], [41, 88], [40.2, 90.4], [38.2, 90.4], [37.4, 88], [36.5, 10], [0, 7]), 56), 'ceramic', 480, 0, -120); k.add(new THREE.CircleGeometry(37.3, 40), 'coffee', 480, 72, -120, -PI / 2); k.add(tube([[520, 74, -120], [542, 72, -118], [548, 48, -116], [538, 26, -117], [518, 22, -120]], 5, 36, 14), 'ceramic');
+  k.add(new THREE.LatheGeometry(V2([0, 0], [34, 0], [38, 3], [40, 10], [41, 88], [40.2, 90.4], [38.2, 90.4], [37.4, 88], [36.5, 10], [0, 7]), 56), 'mugT', 480, 0, -120); k.add(new THREE.CylinderGeometry(41.2, 40.25, 76, 112, 6, true), 'mugB', 480, 47.5, -120); k.add(new THREE.CircleGeometry(37.3, 40), 'coffee', 480, 72, -120, -PI / 2); k.add(tube([[520, 74, -120], [542, 72, -118], [548, 48, -116], [538, 26, -117], [518, 22, -120]], 5, 36, 14), 'mugT'); mats.mugT = material({ color: 0x111111, roughness: .22 }); mats.mugB = material({ color: 0x1b1a1a, roughness: .24, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const mug = mugWrap(); mug.trim = mats.mugT; mug.body = mats.mugB; mug.wrap = new THREE.Mesh(mug.g, material({ map: mug.map, transparent: true, roughness: .24, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); mug.wrap.position.set(480, 47.5, -120); mug.wrap.rotation.y = -.36 - PI; mug.wrap.receiveShadow = true; hookNormalMatrix(mug.wrap); root.add(mug.wrap); bakeList.push(mug.wrap);
   // scrap curls: purge lines and brims
   mats.scrapA = material({ color: 0xff5a1f, roughness: .4 }); mats.scrapB = material({ color: 0x168c86, roughness: .4 });
   let s = 5; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -77,5 +79,5 @@ export function buildRoom(M, tex, q) {
   const lab = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#efeee8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d4f86'; c.fillRect(0, 0, w, 120); c.fillStyle = '#fff'; c.font = '700 84px "Barlow Condensed"'; c.fillText('IPA 99%', 34, 90); c.fillStyle = '#222'; c.font = '600 46px "Barlow Condensed"'; c.fillText('Isopropyl alcohol', 34, 196); c.font = '500 34px "Barlow Condensed"'; ['Wipe plate before every print.', 'Highly flammable.', 'Keep away from hot nozzles.'].forEach((t, i) => c.fillText(t, 34, 262 + i * 46)); c.fillStyle = '#c22'; c.save(); c.translate(420, 440); c.rotate(PI / 4); c.lineWidth = 8; c.strokeStyle = '#c22'; c.strokeRect(-38, -38, 76, 76); c.restore(); });
   const lb = new THREE.Mesh(new THREE.CylinderGeometry(34.3, 34.3, 66, 40, 1, true, -.95, 1.9), new THREE.MeshStandardMaterial({ map: lab, roughness: .5 })); lb.position.set(-392, 56, -96); lb.rotation.y = .1; root.add(lb);
   bakeList.push(...Object.entries(parts).filter(([n]) => !['bottle', 'liquid'].includes(n)).map(e => e[1]));
-  return { root, bakeList, spools, shelf: { x0: 230, x1: 575, y: 339, z: -268 }, mat: matG };
+  return { root, bakeList, spools, shelf: { x0: 230, x1: 575, y: 339, z: -268 }, mat: matG, mug };
 }

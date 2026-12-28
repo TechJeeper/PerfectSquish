@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.17', name: 'Mug life', date: 'December 27, 2026', added: [
+    'The mug on the desk has a print on it now. Seven to choose from: Printventory, CoolMakes, Verrari3D, ZombieHamster, one for each side of the bag debate, and one covered in stickers',
+    'Tap the mug to swap it, or pick one in Settings',
+  ] },
   { v: '0.16.1', name: 'Longer bouts', date: 'December 27, 2026', added: [
     'A new icon: one very happy squish',
     'More things for UnrealSam to shout',
