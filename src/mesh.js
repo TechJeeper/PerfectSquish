@@ -136,6 +136,9 @@ export function fold(pal, w, n) {
   g.sort((a, b) => b.w - a.w); const map = new Uint8Array(max(pal.length, 1)); g.forEach((q, i) => q.m.forEach(j => { map[j] = i; })); return { pal: g.map(q => q.c), w: g.map(q => q.w), map };
 }
 
+// when there are too many colors, the ones somebody brushed on are the last to go
+export function keepInk(u, w) { const all = w.reduce((a, b) => a + b, 0); u.pal.forEach((c, i) => { if (w[i] > 0 && u.brush?.includes(c)) w[i] += all; }); }
+
 // ---- triangles to solid ---------------------------------------------------------
 // Rays along all three axes count how often they enter and leave the surface, then vote. A hole spoils a few rays in
 // one direction, and the other two directions outvote it. Overlapping parts simply join.

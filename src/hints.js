@@ -2,7 +2,7 @@
 const SHOP = { // the weakest part of the last print, and the cheapest thing that helps
   first: 'The first layer held that print back. The shop has glue from $4 and a sheet that grips.',
   clean: 'Those strings cost you points. The shop has a pocket torch that burns them off in one pass.',
-  surface: 'A cooler or a steadier printer makes smoother walls. Have a look at the parts in the shop.',
+  surface: 'Parts that cool the plastic or steady the printer make smoother walls. Look under Shop, Parts.',
   accuracy: 'Corners a bit off? The shop has parts that keep the printer steady.',
   time: 'Cutting it close on time? The shop has faster nozzles and faster printers.',
 };

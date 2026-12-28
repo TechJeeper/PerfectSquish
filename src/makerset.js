@@ -80,7 +80,7 @@ class Cams {
 #include <colorspace_fragment>
 }` }); m.add(new THREE.Mesh(m.geometry, c.capM)); c.ready = 0;
   }
-  unload(c) { if (!c.mesh) return; c.mesh.removeFromParent(); c.mesh.material.dispose(); c.capM.dispose(); if (c.own) c.mesh.geometry.dispose(); c.mesh = null; }
+  unload(c) { if (!c.mesh) return; c.mesh.removeFromParent(); c.mesh.material.dispose(); c.capM.dispose(); c.mesh.geometry.dispose(); c.mesh = null; }
   shoot(c, dt, size) {
     const r = this.G.st.r, M = this.M, K = c.mk, h = max(.6, c.prog * c.H), [W, H] = size; if (!c.mesh && c.st !== 'clean') this.load(c);
     if (!c.rt || c.rt.width !== W || c.rt.height !== H) { c.rt?.dispose(); c.rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }); }

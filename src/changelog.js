@@ -1,6 +1,24 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.22', name: 'New faces', date: 'December 28, 2026', added: [
+    'Zed, Zee and UnrealSam have been completely resculpted: real faces, hair, hands and clothes, eyes that look around, and mouths that move when they talk.',
+    'A gentler start: the first repair comes with a hint, the nozzle help stays for three prints, and the slicer hides what you do not need yet.',
+    'UnrealSam watches from the corner during a DeathSmasher fight, and you can leave a match early.',
+  ], fixed: [
+    'The picture no longer stays blurry for the rest of the visit after a slow moment.',
+    'The Models tab opens at once, and the pictures fill in as you look.',
+    'Phones with fast screens stay cooler and use less battery.',
+    'Fests, the DeathSmasher arena and MakerSet give their memory back when you leave.',
+    'Updates download much less, because the parts that did not change are kept.',
+    'Going to the title screen while painting no longer breaks touch and mouse.',
+    'Repainting an order no longer pays you twice, and the paint bonus needs some actual paint.',
+    'Pressing Escape while the game is working on a model now cancels it properly.',
+    'Colors you brush on are never merged away. Fill stops at other colors, and Undo is always in reach.',
+    'DeathSmasher results say where you finished, and list all five drivers.',
+    'The top bar fits on small phones and no longer slips behind the panel in landscape.',
+    'The Cutie Plus only adds to the power bill when it heats its chamber for ASA.',
+  ] },
   { v: '0.21.5', name: 'Ship shape', date: 'December 28, 2026', fixed: [
     'Tugboat regatta: every boat now races all the way to the finish line, and you see who came first, second and third.',
   ] },

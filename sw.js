@@ -1,16 +1,8 @@
 // Offline copy of the game. When you change any file, change VERSION too,
 // otherwise returning players keep the copy they already have.
-const VERSION = 'squish-b1af281161';
+const VERSION = 'squish-4d8bfb4bfd';
 const FILES = [
  "./",
- "icons/icon-180.png",
- "icons/icon-192.png",
- "icons/icon-512.png",
- "icons/maskable-512.png",
- "icons/squish-180.png",
- "icons/squish-192.png",
- "icons/squish-512.png",
- "icons/squish-mask-512.png",
  "index.html",
  "manifest.webmanifest",
  "src/audio.js",
@@ -26,6 +18,7 @@ const FILES = [
  "src/faults.js",
  "src/filament.js",
  "src/hints.js",
+ "src/hosts.js",
  "src/install.js",
  "src/machines.js",
  "src/machines2.js",
@@ -51,7 +44,19 @@ const FILES = [
  "src/textures.js",
  "src/uploads.js",
  "src/zednzee.js",
- "style.css",
+ "style.css"
+];
+// three.js, fonts and icons hardly ever change, so an update does not download them again
+const LIB = 'squish-lib-53ef50ed5e';
+const LIBFILES = [
+ "icons/icon-180.png",
+ "icons/icon-192.png",
+ "icons/icon-512.png",
+ "icons/maskable-512.png",
+ "icons/squish-180.png",
+ "icons/squish-192.png",
+ "icons/squish-512.png",
+ "icons/squish-mask-512.png",
  "vendor/BufferGeometryUtils.js",
  "vendor/RoundedBoxGeometry.js",
  "vendor/THREE_LICENSE",
@@ -64,9 +69,10 @@ const FILES = [
  "vendor/three.core.js",
  "vendor/three.module.js"
 ];
-self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('squish-') && n !== VERSION).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+const fill = (n, L) => caches.open(n).then(c => c.addAll(L.map(f => new Request(f, { cache: 'reload' }))));
+self.addEventListener('install', e => e.waitUntil(Promise.all([fill(VERSION, FILES), caches.has(LIB).then(h => h || fill(LIB, LIBFILES).catch(x => caches.delete(LIB).then(() => { throw x; })))]).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('squish-') && n !== VERSION && n !== LIB).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(VERSION).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request).catch(() => e.request.mode === 'navigate' ? caches.match('./') : Response.error())));
+  e.respondWith(caches.open(VERSION).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || caches.match(e.request, { ignoreSearch: true, cacheName: LIB })).then(r => r || fetch(e.request).catch(() => e.request.mode === 'navigate' ? caches.match('./') : Response.error())));
 });

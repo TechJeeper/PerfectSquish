@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { FILAMENTS } from './data.js';
 import { MODELS } from './models.js';
 import { sdfGeometry, dropGeometry } from './props.js';
-import { colours, fold } from './mesh.js';
+import { colours, fold, keepInk } from './mesh.js';
 import { work, tx, LIM } from './uploads.js';
 const { min, max, abs, hypot, sqrt, round } = Math, $ = id => document.getElementById(id), TOUCH = matchMedia('(pointer: coarse)').matches;
 const INKS = ['white', 'orange', 'red', 'macaw', 'lime', 'teal', 'ocean', 'galaxy', 'gum'], SIZES = [['Small', .022], ['Medium', .05], ['Large', .1]], MOST = TOUCH ? 3e5 : 9e5;
@@ -50,15 +50,15 @@ export const Paint = {
     (p.sent ||= []).push(i);
   },
   paintSend(all) { const p = this.pnt, S = p.sent || []; p.sent = []; p.g.setDrawRange(0, p.n * 3); if (!S.length && !all) return; for (const k of ['position', 'normal', 'color']) { const a = p.g.attributes[k]; if (!all && S.length < 3000) { S.sort((x, y) => x - y); let s = S[0], e = s; for (const i of S) { if (i > e + 40) { a.addUpdateRange(s * 9, (e - s + 1) * 9); s = i; } e = i; } a.addUpdateRange(s * 9, (e - s + 1) * 9); } else a.clearUpdateRanges(); a.needsUpdate = true; } this.photoN = 0; },
-  paintInk(hex) { const u = this.ud; let k = u.pal.indexOf(hex); if (k < 0) { u.pal = [...u.pal, hex]; k = u.pal.length - 1; } return k; },
+  paintInk(hex) { const u = this.ud; (u.brush ||= []).includes(hex) || u.brush.push(hex); let k = u.pal.indexOf(hex); if (k < 0) { u.pal = [...u.pal, hex]; k = u.pal.length - 1; } return k; },
   paintPanel() {
     const p = this.pnt, t = this.tools(), used = new Set(); for (let i = 0; i < p.n; i++) if (this.ud.pick < 0 || p.item[i] === this.ud.pick) used.add(p.col[i]); const n = used.size;
-    this.panel(`<h2>Paint</h2><p>${p.tool === 'fill' ? 'Tap a face to color it up to the next sharp edge.' : 'Drag on the model to paint.'} ${TOUCH ? 'Use two fingers to turn and zoom.' : 'Drag beside it to turn it.'}</p>
+    this.panel(`<h2>Paint</h2><p>${p.tool === 'fill' ? 'Tap a face to color it, up to the next sharp edge or other color.' : 'Drag on the model to paint.'} ${TOUCH ? 'Use two fingers to turn and zoom.' : 'Drag beside it to turn it.'}</p>
       <div class="inks" role="group" aria-label="Color">${p.inks.map(h => `<button data-a="pink" data-v="${h}" class="${h === p.ink ? 'on' : ''}" aria-pressed="${h === p.ink}" aria-label="${FILAMENTS.find(f => f.color === h)?.name || 'Color ' + h}"><i style="background:${h}"></i></button>`).join('')}</div>
       <div><h3>Tool</h3><div class="pats duo" style="margin-top:8px"><button data-a="ptool" data-v="brush" class="${p.tool === 'brush' ? 'on' : ''}" aria-pressed="${p.tool === 'brush'}">Brush</button><button data-a="ptool" data-v="fill" class="${p.tool === 'fill' ? 'on' : ''}" aria-pressed="${p.tool === 'fill'}">Fill a face</button></div>
       ${p.tool === 'brush' ? `<div class="pats trio">${SIZES.map(([s], i) => `<button data-a="psize" data-v="${i}" class="${i === p.size ? 'on' : ''}" aria-pressed="${i === p.size}">${s}</button>`).join('')}</div>` : ''}</div>
-      <div class="pats duo"><button data-a="pall">Color everything</button><button data-a="pundo" ${p.log.length ? '' : 'disabled'}>Undo</button></div>
-      <p id="pN" class="${n > t ? 'warn' : ''}">${n} ${n > 1 ? 'colors' : 'color'} so far. ${n > t ? `Your printer has ${t}, so the closest ones will be merged.` : `Your printer can do ${t}.`}</p>`, (this.state === 'paint' ? '<button data-a="pback">Cancel</button>' : '') + '<button class="go" data-a="pdone">Done painting</button>', 'tall');
+      <div class="pats solo"><button data-a="pall">Color everything</button></div>
+      <p id="pN" class="${n > t ? 'warn' : ''}">${n} ${n > 1 ? 'colors' : 'color'} so far. ${n > t ? `Your printer has ${t}, so some of the model’s own colors will be merged. Yours stay.` : `Your printer can do ${t}.`}</p>`, `<button data-a="pback">Cancel</button><button data-a="pundo" ${p.log.length ? '' : 'disabled'}>Undo</button><button class="go" data-a="pdone">Done</button>`, 'tall');
   },
   // ---- painting whatever is in the slicer ------------------------------------------------
   paintSlot() {
@@ -73,13 +73,13 @@ export const Paint = {
     }
     this.keepCfg = { ...this.cfg }; this.gen = null; this.pv?.dispose(); this.pv = null; this.marks3({ bad: [] }); this.state = 'paint'; this.hideAll(); this.ud = { ...u }; const D = u.box.D; this.rig.go({ x: 0, y: D[2] * .45, z: 0, d: 95 + max(...D) * 1.75 }); this.paintOn();
   },
-  paintLeave() { this.pnt = null; this.state = 'slice'; this.dropUp(); this.keep(); },
+  paintLeave() { this.upRun = (this.upRun || 0) + 1; this.pnt = null; this.state = 'slice'; this.dropUp(); this.keep(); },
   keep() { const k = this.keepCfg, c = this.cfg; for (const q of ['lh', 'speed', 'infill', 'pat', 'walls', 'supports', 'brim', 'copies', 'glue', 'plate']) c[q] = k[q]; this.slicePanel(); this.reslice(); },
   async paintDone() {
-    const j = this.job, u = this.ud, t = this.tools(); this.paintKeep(); const w = u.pal.map(() => 0), P = u.pos; for (let i = 0; i < u.col.length; i++) { const o = i * 9, a = [0, 1, 2].map(k => P[o + 3 + k] - P[o + k]), b = [0, 1, 2].map(k => P[o + 6 + k] - P[o + k]); w[u.col[i]] += hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
-    const f = fold(u.pal, w, t); if (f.pal.length < 2) { this.toast('That is all one color. Pick a second one and brush it on, or go back and choose a filament.', 4); return this.paintOn(); }
+    const j = this.job, u = this.ud, t = this.tools(); this.paintKeep(); if (!u.mine) { this.toast('Nothing painted yet.'); return this.paintLeave(); } const w = u.pal.map(() => 0), P = u.pos; for (let i = 0; i < u.col.length; i++) { const o = i * 9, a = [0, 1, 2].map(k => P[o + 3 + k] - P[o + k]), b = [0, 1, 2].map(k => P[o + 6 + k] - P[o + k]); w[u.col[i]] += hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
+    keepInk(u, w); const f = fold(u.pal, w, t); if (f.pal.length < 2) { this.toast('That is all one color. Pick a second one and brush it on, or go back and choose a filament.', 4); return this.paintOn(); }
     this.waitUp('Drying the paint', 'Working out which nozzle prints what.'); const run = this.upRun = (this.upRun || 0) + 1, r = await work({ cmd: 'solid', pos: P, col: u.col.map(c => f.map[c]), many: true, cells: min(LIM.cells, 5e6) }); if (run !== this.upRun) return; $('modal').hidden = true; if (r.bad) { this.paintOn(); return this.toast('This shape could not be painted. ' + r.bad, 5); }
-    const ids = f.pal.map(h => FILAMENTS.find(q => q.color === h && q.mat === 'PLA' && !q.fx)?.id || h.toLowerCase()), o = j.orig || j; this.pnt = null; this.state = 'slice'; this.dropUp(); this.snd.play('set'); this.take({ ...o, orig: o, multi: 1, fil: 'any', paint: { ud: u, pal: ids, low: r.ok.low, col: colours(r.ok.g) } }); this.keep();
+    const ids = f.pal.map(h => FILAMENTS.find(q => q.color === h && q.mat === 'PLA' && !q.fx)?.id || h.toLowerCase()), o = j.orig || j; this.pnt = null; this.state = 'slice'; this.dropUp(); this.snd.play('set'); this.take({ ...o, got: j.got, gotR: j.gotR, orig: o, multi: 1, fil: 'any', paint: { ud: u, pal: ids, low: r.ok.low, col: colours(r.ok.g) } }); this.keep();
   },
   overlay(j) { // while a painted job is on, its model wears the paint. Everything that asks about colors just works
     const o = this.ovl; if (o) { Object.assign(o.M, o.was); this.ovl = null; } const P = j?.paint; if (!P) return; const M = MODELS[j.model], { col, colN, colours, use, base } = M; this.ovl = { M, was: { col, colN, colours, use, base } }; Object.assign(M, { col: P.col, colN: undefined, colours: P.pal, use: undefined, base: 0 });
@@ -87,12 +87,12 @@ export const Paint = {
   // a painted print keeps its paint for the shelf and the fest table: the latest one of each model
   paintReg(id, g, pal) { const k = id.slice(2), B = MODELS[k]; if (!B) return false; MODELS[id] = { ...B, name: B.name + ', painted', f: (x, y, z) => B.f(x, y, z), col: colours(g), colN: undefined, use: undefined, base: 0, colours: pal, swapAt: undefined }; return true; },
   keepPaint(j) {
-    const P = j.paint; if (!P || !this.csel) return j.model; const id = 'p_' + j.model, B = this.save.best; for (const k of Object.keys(B)) if (k.split(':')[0] === id) delete B[k]; dropGeometry(id); this.overlay(); this.paintReg(id, P.low, [...this.csel]); this.overlay(j); tx(['low'], 'readwrite', s => s.put(P.low, id)).catch(() => {}); return id;
+    const P = j.paint; if (!P || !this.csel) return j.model; const id = 'p_' + j.model, B = this.save.best, c = this.save.cm; if (c?.sub?.split(':')[0] === id) c.sub = id + ':' + this.csel.join(); this.shelfK = ''; for (const k of Object.keys(B)) if (k.split(':')[0] === id) delete B[k]; dropGeometry(id); this.overlay(); this.paintReg(id, P.low, [...this.csel]); this.overlay(j); tx(['low'], 'readwrite', s => s.put(P.low, id)).catch(() => {}); return id;
   },
   async initPaint() { const B = this.save.best || {}; for (const k of Object.keys(B)) if (k.startsWith('p_')) { const [id, c] = k.split(':'); let g = null; try { g = await tx(['low'], 'readonly', s => s.get(id)); } catch { continue; } if (!g || !this.paintReg(id, g, (c || '').split(','))) delete B[k]; } },
 
   paintAct(a, v) {
-    const p = this.pnt; if (a === 'pslice') return this.paintSlice(); if (a === 'pwash') { this.keepCfg = { ...this.cfg }; this.take(this.job.orig); return this.keep(); } if (a === 'pback') return this.paintLeave(); if (a === 'paint') return this.paintOn(); if (!p) return; if (a === 'pink') p.ink = v; if (a === 'ptool') { p.tool = v; p.ring.visible = false; } if (a === 'psize') p.size = +v;
+    const p = this.pnt; if (a === 'pslice') return this.paintSlice(); if (a === 'pwash') { this.keepCfg = { ...this.cfg }; const j = this.job; this.take({ ...j.orig, got: j.got, gotR: j.gotR }); return this.keep(); } if (a === 'pback') { if (this.state === 'paint') return this.paintLeave(); this.pnt = null; this.dropUp(); this.showUp(); return this.upPanel(); } if (a === 'paint') return this.paintOn(); if (!p) return; if (a === 'pink') p.ink = v; if (a === 'ptool') { p.tool = v; p.ring.visible = false; } if (a === 'psize') p.size = +v;
     if (a === 'pall') { this.paintBegin(); const c = this.paintInk(p.ink); for (let i = 0; i < p.n; i++) this.paintSet(i, c); this.paintEnd(); } if (a === 'pundo') this.paintUndo();
     if (a === 'pdone' && this.state === 'paint') return this.paintDone(); if (a === 'pdone') { this.paintKeep(); this.showUp(); return this.upPanel(); } const b = $('panel').querySelector('.body'), s = b.scrollTop; this.paintPanel(); $('panel').querySelector('.body').scrollTop = s;
   },
@@ -129,14 +129,14 @@ export const Paint = {
     }
   },
   paintDown(e, P) { // true when the brush takes this touch
-    const p = this.pnt; if (!p) return false; if (p.on) { // a second finger: this was meant to turn the model, not to paint it
+    const p = this.pnt; if (!p || !this.ud) return false; if (p.on) { // a second finger: this was meant to turn the model, not to paint it
       const f = p.on; p.on = null; const L = p.log.length; this.paintEnd(); if (this.t - f.t < .35 && p.log.length > L) this.paintUndo(); P.set(f.id, { x: f.x, y: f.y, sx: f.x, sy: f.y, t: this.t, st: '', off: false }); return false;
     }
     if (P.size || e.button > 0) return false; const h = this.paintHit(e.clientX, e.clientY); if (!h) return false; p.on = { id: e.pointerId, x: e.clientX, y: e.clientY, t: this.t, last: h }; this.paintBegin();
-    if (p.tool === 'fill') { const c = this.paintInk(p.ink), g = p.grp[h.k]; for (let i = 0; i < p.n; i++) if (p.grp[i] === g) this.paintSet(i, c); this.snd.play('set'); } else this.paintDab(h.p, h.n); this.paintSend(); return true;
+    if (p.tool === 'fill') { const c = this.paintInk(p.ink), g = p.grp[h.k], was = p.col[h.k]; for (let i = 0; i < p.n; i++) if (p.grp[i] === g && p.col[i] === was) this.paintSet(i, c); this.snd.play('set'); } else this.paintDab(h.p, h.n); this.paintSend(); return true;
   },
   paintMove(e) {
-    const p = this.pnt, f = p?.on; if (!p) return false; if (!f || f.id !== e.pointerId) { if (e.pointerType === 'mouse' && !e.buttons && p.tool === 'brush') { const t = performance.now(); if (t - (p.hov || 0) > 40) { p.hov = t; this.paintRing(this.paintHit(e.clientX, e.clientY)); } } return false; }
+    const p = this.pnt, f = p?.on; if (!p || !this.ud) return false; if (!f || f.id !== e.pointerId) { if (e.pointerType === 'mouse' && !e.buttons && p.tool === 'brush') { const t = performance.now(); if (t - (p.hov || 0) > 40) { p.hov = t; this.paintRing(this.paintHit(e.clientX, e.clientY)); } } return false; }
     f.x = e.clientX; f.y = e.clientY; if (p.tool === 'fill') return true; const h = this.paintHit(f.x, f.y); if (!h) { f.last = null; return true; } const a = f.last?.p, r = SIZES[p.size][1] * this.ud.long, l = a ? hypot(a[0] - h.p[0], a[1] - h.p[1], a[2] - h.p[2]) : 0; if (a && l < r * .2) return true;
     const n = l < r * 8 ? min(6, max(1, Math.ceil(l / (r * .6)))) : 1; for (let i = 1; i <= n; i++) this.paintDab(a && n > 1 ? h.p.map((v, k) => a[k] + (v - a[k]) * i / n) : h.p, h.n); f.last = h; this.paintRing(h); this.paintSend(); return true;
   },

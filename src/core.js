@@ -185,7 +185,7 @@ export class Pipeline {
     const e = camera.projectionMatrix.elements; e[8] += lx / f * e[0] * -1 + jx * 2 / this.w; e[9] += ly / f * e[5] * -1 + jy * 2 / this.h;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     const au = camera.matrixAutoUpdate, wa = camera.matrixWorldAutoUpdate; camera.matrixAutoUpdate = false; camera.matrixWorldAutoUpdate = false; camera.matrixWorld.multiply(new THREE.Matrix4().makeTranslation(lx, ly, 0)); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-    r.setRenderTarget(this.main); r.render(scene, camera); this.mAcc.uniforms.T.value = this.main.texture; this.mAcc.uniforms.k.value = 1 / n; const ac = r.autoClear; r.autoClear = false; this.pass(this.mAcc, this.acc); r.autoClear = ac;
+    r.setRenderTarget(this.main); const sa = r.shadowMap.autoUpdate; if (i) r.shadowMap.autoUpdate = false; r.render(scene, camera); r.shadowMap.autoUpdate = sa; this.mAcc.uniforms.T.value = this.main.texture; this.mAcc.uniforms.k.value = 1 / n; const ac = r.autoClear; r.autoClear = false; this.pass(this.mAcc, this.acc); r.autoClear = ac;
     camera.projectionMatrix.copy(pm); camera.projectionMatrixInverse.copy(pm).invert(); camera.matrixWorld.copy(mw); camera.matrixWorldInverse.copy(mi); camera.matrixAutoUpdate = au; camera.matrixWorldAutoUpdate = wa; frameU.uFrame.value = 0;
     this.mNorm.uniforms.T.value = this.acc.texture; this.pass(this.mNorm, this.nrm); this.post(this.nrm.texture, camera, 0, false, null);
   }
