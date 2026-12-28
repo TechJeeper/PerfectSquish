@@ -13,7 +13,7 @@ export const family = f => f.mat === 'Silk' ? 'PLA' : f.mat;
 // what is worth printing soft. Anything else that is not the player's own file goes floppy.
 const SOFT = new Set(['gyroid', 'toadstool', 'tug', 'rocket', 'fisher', 'toasty', 'smtire']);
 // what has a flat face people actually see
-const FACE = { gear: 'the face of the gear', hook: 'the side of the hook', dragon: 'the belly of the dragon', heep: 'the door of the Heep', cube: 'the bottom of the cube', smbody: 'the belly of the bot' };
+const FACE = { gear: 'the face of the gear', hook: 'the side of the hook', dragon: 'the belly of the dragon', heep: 'the door of the Heep', cube: 'the bottom of the cube', smbody: 'the belly of the car' };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => { const p = rgb(a), q = rgb(b); return hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 const mixC = (a, b, k) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => round(v + (q[i] - v) * k)).join()})`; };
 const lum = h => { const p = rgb(h); return (p[0] * .3 + p[1] * .59 + p[2] * .11) / 255; };

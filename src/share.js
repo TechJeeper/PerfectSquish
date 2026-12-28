@@ -19,7 +19,7 @@ export const ACH = [
   { id: 'live', t: 'Chat is watching', d: '100 viewers on one stream', say: '100 people watched my first layer go down. Live.', ok: s => s.peak >= 100 },
   { id: 'makerset', t: 'Spaghetti patrol', d: 'Reported ten failed prints on MakerSet', say: 'Ten strangers’ prints turned to spaghetti on MakerSet. I spotted every one.', ok: s => s.ms?.saved >= 10 },
   { id: 'zednzee', t: 'Zed-n-Zee regular', d: 'Watched four episodes of Zed-n-Zee', say: 'Four episodes of Zed-n-Zee and I still do not know how to pronounce Z offset.', ok: s => s.zz?.done >= 4 },
-  { id: 'smasher', t: 'Hammer time', d: 'Won a DeathSmasher fight', say: 'I 3D printed a combat robot, took it to a fest, and it won.', ok: s => s.ds?.w >= 1 },
+  { id: 'smasher', t: 'Hammer time', d: 'Won a DeathSmasher fight', say: 'I 3D printed a tiny tank with a rider, took it to a fest, and knocked everybody\u2019s head off.', ok: s => s.ds?.w >= 1 },
   { id: 'blob', t: 'The blob of death', d: 'Lost a hotend to a blob, and carried on', say: 'My printer ate itself. I chipped off the blob of death and printed on.', ok: s => s.blobs >= 1 && !s.nozBad },
   { id: 'coolmakes', t: 'As seen on CoolMakes', d: 'Interviewed on the show', say: 'I got interviewed on CoolMakes about my tiny print shop. I brought the spaghetti.', ok: s => s.cm?.iv >= 1 },
   { id: 'prairie', t: 'Best table in the barn', d: 'Won Prairie RepRap Fest', say: 'I won Prairie RepRap Fest with a table of my own prints.', ok: s => wins(s, 'f1') },

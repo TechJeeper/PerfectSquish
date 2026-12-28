@@ -1,6 +1,14 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.16', name: 'Off with their heads', date: 'December 27, 2026', added: [
+    'DeathSmasher, rebuilt after proper research into the real thing. Five tracked cars with little riders, clubs mounted on the back, and a kill switch in the neck. Knock a head off and that car stops',
+    'UnrealSam, announcer, referee and author of the rulebook',
+    'New DeathSmasher parts to print: chassis, rider and head, bonker, and TPU tracks. Parts you already printed still count',
+    'Hints for the Shop and Community tabs if you have not opened them yet, based on how your last print went',
+  ], fixed: [
+    'The DeathSmasher arena is concrete with race barriers and a crowd fence. The health bars and the giant nozzle are gone',
+  ] },
   { v: '0.15', name: 'Hammer time', date: 'December 27, 2026', added: [
     'Zed-n-Zee, a weekly live show with two hosts, a whiteboard and a chat. Eight episodes about real printing problems, with questions that earn reputation',
     'Color changes on printers with one nozzle. Pick a layer in the slicer, change the roll when it pauses, and purge the old color. Great for signs with colored letters',
