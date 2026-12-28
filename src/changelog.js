@@ -1,6 +1,19 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.23', name: 'New trouble', date: 'December 28, 2026', added: [
+    'Four new things can go wrong while you print: a strand of plastic stops the fan, the nozzle clogs, a color change jams in the feeder, or a support breaks loose. Each has its own clues and its own fix.',
+    'The first time you meet one of them, the card tells you what it is.',
+    'Very rarely, the power goes out.',
+    'Two new kits at East3D: Headamommy headphones and the OutOfParts Preacher, a foam dart blaster. Print the parts, finish the kit for reputation, and show it off at a fest.',
+    'Everything that takes more than one print now has its own folder under Models, in Kits.',
+    'Your finished DeathSmasher can go on your fest table, or to CoolMakes. The loose parts of a build no longer show up there one by one.',
+  ], fixed: [
+    'Fest games keep their big button on screen on small phones.',
+    'On an upright phone, the camera moves so you can see what broke under the card.',
+    'The clues for a stuck spool are clearer, so you can tell it from a clogged nozzle.',
+    'Cleaning the nozzle is now called wiping it, because you can unclog it too.',
+  ] },
   { v: '0.22.2', name: 'Fresh coffee', date: 'December 28, 2026', added: [
     'There is a different mug on the desk every time you open the game. To stick with a favorite, choose Keep this one in Settings.',
   ] },

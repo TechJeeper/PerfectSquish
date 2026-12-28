@@ -76,14 +76,17 @@ function car(f) {
 }
 
 export const Smash = {
+  dsAll() { const p = this.save.ds?.parts, L = p ? BITS.map(b => p[b[0]]) : []; return L.length && L.every(Boolean) ? { s: round(L.reduce((a, q) => a + q.s, 0) / 4), f: L[0].f } : null; }, // the whole car, as one thing to show
+  dsKey() { return 'smash' + BITS.map(b => this.save.ds.parts[b[0]].f).join(); },
+  dsN() { const d = this.ds(); return BITS.filter(b => d.parts[b[0]]?.h > 0).length; },
+  dsCar() { const r = car(BITS.map(b => this.fil(this.save.ds.parts[b[0]].f))); r.hdG.position.set(-1, 44, 0); r.club.rotation.y = 1.7; return r; },
   ds() { return this.save.ds ||= { kit: 0, parts: {}, w: 0, n: 0 }; },
   dsReady() { const d = this.save.ds; return !!d?.kit && BITS.every(b => d.parts[b[0]]?.h > 0); },
   dsWhy() { const d = this.save.ds; if (!d?.kit) return 'The kit is in the shop, under Parts.'; const n = BITS.filter(b => !(d.parts[b[0]]?.h > 0)).map(b => b[1].toLowerCase()); return `Yours still needs: ${n.join(', ')}.`; },
   dsCard() {
-    const d = this.ds(), p = this.price({ price: 75 }); if (!d.kit) return `<h3>DeathSmasher</h3><div class="shop"><h3>DeathSmasher kit</h3><p>Two motors, a big servo, a radio and a bag of screws. You print the other 95%: tracks, hull, rider and weapon. Knock heads off at any fest.</p><button data-a="dsbuy" ${this.save.money < p ? 'disabled' : ''}>$${p}</button></div>`;
-    return `<h3>DeathSmasher</h3><p>${this.dsReady() ? 'Ready to fight. Pick the DeathSmasher arena at your next fest.' : 'Print these four parts, then take it to a fest.'}${d.n ? ` ${d.n} ${d.n > 1 ? 'fights' : 'fight'}, ${d.w} won.` : ''}</p>${BITS.map(([k, n, t, f]) => { const q = d.parts[k]; return `<div class="job" style="cursor:default"><img alt="" ${thumbAttr(this.st, k, this.fil(q?.f || f))}><h3>${n}</h3><span>${t}</span><div class="prow">${q ? `<b class="${q.h > 35 ? '' : 'need'}">${q.h > 0 ? `Scored ${q.s}, ${round(q.h)}% left` : 'Destroyed'}</b>` : ''}<button data-a="dsprint" data-v="${k}">${q ? 'Reprint' : 'Print it'}</button></div></div>`; }).join('')}`;
+    const d = this.ds(); return `<p>${this.dsReady() ? 'Ready to fight. Pick the DeathSmasher arena at your next fest.' : 'Print these four parts, then take it to a fest.'}${d.n ? ` ${d.n} ${d.n > 1 ? 'fights' : 'fight'}, ${d.w} won.` : ''}</p>${BITS.map(([k, n, t, f]) => { const q = d.parts[k]; return `<div class="job" style="cursor:default"><img alt="" ${thumbAttr(this.st, k, this.fil(q?.f || f))}><h3>${n}</h3><span>${t}</span><div class="prow">${q ? `<b class="${q.h > 35 ? '' : 'need'}">${q.h > 0 ? `Scored ${q.s}, ${round(q.h)}% left` : 'Destroyed'}</b>` : ''}<button data-a="dsprint" data-v="${k}">${q ? 'Reprint' : 'Print it'}</button></div></div>`; }).join('')}`;
   },
-  dsBuy() { const p = this.price({ price: 75 }), d = this.ds(); if (d.kit || this.save.money < p) return; this.save.money -= p; d.kit = 1; this.store(); this.purse(); this.snd.play('cash'); this.board('parts'); $('panel').querySelector('[data-a=dsprint]')?.scrollIntoView({ block: 'center' }); this.toast('A bag of motors lands on the bench. Now print the car.', 4); },
+  dsBuy() { const p = this.price({ price: 75 }), d = this.ds(); if (d.kit || this.save.money < p) return; this.save.money -= p; d.kit = 1; this.store(); this.purse(); this.snd.play('cash'); this.kitGo('smash'); this.toast('A bag of motors lands on the bench. Now print the car.', 4); },
   dsPrint(k) { this.ownJob(k, { ds: 1, ...(k === 'smtire' ? { tip: 'TPU grips the concrete. Tracks in hard plastic work, but they slide.' } : {}) }); },
   dsShip(j, g) { if (!j.ds || g.stars < 2) return j.ds ? '<div class="news"><p>UnrealSam would not let that part past inspection. Print it again.</p></div>' : ''; const d = this.ds(); d.parts[j.model] = { s: g.tot, f: this.fsel.id, h: 100, tpu: this.fsel.mat === 'TPU' ? 1 : 0 }; this.store(); const n = BITS.filter(b => d.parts[b[0]]?.h > 0).length; return `<div class="news"><p>${n < 4 ? `${n} of 4 DeathSmasher parts ready.` : 'Your DeathSmasher is complete. Take it to a fest.'}</p></div>`; },
 

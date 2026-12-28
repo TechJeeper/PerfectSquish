@@ -345,7 +345,7 @@ export class Printer {
     const sy = this.spool.position.y, R = this.spoolObj.radius; this.bendTube(this.fil, [[x - 8.5, gy + 134, 8], [x - 8.5, gy + 158, 7], [x * .6 - 4, gy + 158 + (sy - gy - 158) * .5, -4 + sway], [x * .12 + 2, sy - R * .25, this.spool.position.z + R * .985], [2, sy + R * .3, this.spool.position.z + R * .955]]);
   }
   update(dt, st) {
-    if (!st.still) { this.fan1.rotation.z += dt * 47; this.fan2.rotation.z += dt * (st.fan ? 39 : 0); }
+    if (!st.still && !st.dark) { this.fan1.rotation.z += dt * 47; this.fan2.rotation.z += dt * (st.fan ? 39 : 0); }
   }
   allMeshes() { return [this.statics, this.bedParts, this.gParts, this.cParts, this.hParts, this.lParts, ...(this.extra || []), ...(this.modParts || [])].flatMap(o => o ? Object.values(o) : []); }
 }

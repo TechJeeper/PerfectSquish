@@ -359,7 +359,7 @@ export function* slice(key, p) {
   for (const q of pathsOut) { const h = layers[q.k].h; for (let i = q.s + 1; i < q.e; i++) vol += hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) * W[i] * h * 0.93; }
   grams = vol * 1.24e-3;
   const foot = D[0].reduce((a, v) => a + (v < 0 ? 1 : 0), 0) * G * G;
-  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
+  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sagN: hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
 }
 
 function dilate(a, d, nx, ny) {

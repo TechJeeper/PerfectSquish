@@ -142,10 +142,11 @@ export class FilamentMesh {
 
   // cross-section at a point given live state; returns {w,h,cy,ridge,dx}
   // which of the last few layers had nothing under them here
-  sagRows(k) { const N = this.R.sag.need, out = []; for (let j = 0; j < 9 && k - j > 0; j++) if (N[k - j]) out.push([N[k - j], (1 - j / 9) ** 2]); return out.length ? out : null; }
+  sagRows(k) { const N = this.sg.need, out = []; for (let j = 0; j < 9 && k - j > 0; j++) if (N[k - j]) out.push([N[k - j], (1 - j / 9) ** 2]); return out.length ? out : null; }
   sagBead(rows, x, y, i, p, st, o) {
-    const { x0, y0, nx, ny, G } = this.R.sag, H = (a, b) => { const c = Math.round((a - (p.ox || 0) - x0) / G), d = Math.round((b - (p.oy || 0) - y0) / G); if (c < 0 || d < 0 || c >= nx || d >= ny) return 0; const q = d * nx + c; let m = 0; for (const [n, w] of rows) if (n[q] && w > m) m = w; return m; };
-    const s = (H(x, y) + H(x + 1, y) + H(x - 1, y) + H(x, y + 1) + H(x, y - 1)) / 5 * st.droop; if (s < .02) return; const f = p.id * 1.7, a = Math.sin(i * .19 + f), b = Math.sin(i * .083 + f * 2.3), deep = h1(p.id * 3 + 1) > .45 ? 8.5 * max(0, b) ** 3 : 0;
+    if (st.fell && x * st.fell.x + y * st.fell.y < st.fell.c - 3) return; // the rest of the support is still standing
+    const { x0, y0, nx, ny, G } = this.sg, H = (a, b) => { const c = Math.round((a - (p.ox || 0) - x0) / G), d = Math.round((b - (p.oy || 0) - y0) / G); if (c < 0 || d < 0 || c >= nx || d >= ny) return 0; const q = d * nx + c; let m = 0; for (const [n, w] of rows) if (n[q] && w > m) m = w; return m; };
+    const s = (H(x, y) + H(x + 1, y) + H(x - 1, y) + H(x, y + 1) + H(x, y - 1)) / 5 * (st.droop || 1); if (s < .02) return; const f = p.id * 1.7, a = Math.sin(i * .19 + f), b = Math.sin(i * .083 + f * 2.3), deep = h1(p.id * 3 + 1) > .45 ? 8.5 * max(0, b) ** 3 : 0;
     o.top = max(o.h, o.top - s * (1.1 + 1.5 * a * a + deep)); o.dx += s * (a * .5 + b * .9); o.w = o.w * (1 - .15 * s); o.h = min(.42, o.h * (1 + s));
   }
   bead(i, p, L, st, o) {
@@ -157,10 +158,11 @@ export class FilamentMesh {
       if (gap > dia * 0.92) dx = (gap - dia * 0.92) * 2.2 * noise1(i * 0.83 + p.id * 9);
     } else if (p.k < 4 && st.dz0) { w *= 1 + max(0, -st.dz0) * [0, 1.1, 0.5, 0.2][p.k]; }
     if (st.pristine) { o.w = w0 * 1.0; o.h = h0 * 1.02; o.top = z1; o.ridge = 0; o.dx = 0; return o; }
-    let fl = st.flow; if (st.gap) fl *= noise1(i * .13 + p.k * 5.3 + p.id) < st.gap * 2 - 1 ? .02 : 1;
+    let fl = st.flow; if (st.gap) fl *= noise1((R.X[i] + R.Y[i] * 1.3) * .55 + p.k * 5.3) < st.gap * 2 - 1 ? .02 : 1;
     if (st.cold > 0) fl *= 1 - st.cold * (0.22 + 0.30 * max(0, noise1(i * 0.31 + p.k * 3.1)));
     w *= fl; if (fl < 0.75) h *= 0.6 + 0.4 * fl / 0.75;
     w *= 1 + 0.022 * noise1(i * 0.7 + p.k * 11.3) * st.wobble;
+    if (st.soft) { const a = noise1(i * .11 + p.k * .7), b = noise1(i * .037 + p.id * .31); w *= 1 + st.soft * (.12 + .2 * a); dx += st.soft * (.2 * a + .34 * b); top -= st.soft * .06 * (1 + a); } // no cooling: it slumps before it sets
     if (st.line) { w *= .34; h *= .72; } // cold restart after a pause: a thin, sunken layer
     const ov = R.O[i];
     if (ov > 0.30 && p.type !== T.SUPPORT) {
@@ -202,7 +204,7 @@ export class FilamentMesh {
       if (this.nextPt > iEnd) break;
       const lim = min(iEnd, p.e - 1);
       // per layer placement noise: what makes real walls catch light unevenly
-      const sg = st.droop && R.sag && p.type !== T.SUPPORT ? this.sagRows(p.k) : null; const jx = st.pristine ? 0 : noise1(p.k * 1.37) * 0.013 * st.wobble + st.shiftX, jy = st.pristine ? 0 : noise1(p.k * 1.91 + 40) * 0.013 * st.wobble + st.shiftY;
+      this.sg = st.fell ? R.sagN : R.sag; const sg = (st.droop || st.fell) && this.sg && p.type !== T.SUPPORT ? this.sagRows(p.k) : null; const jx = st.pristine ? 0 : noise1(p.k * 1.37) * 0.013 * st.wobble + st.shiftX, jy = st.pristine ? 0 : noise1(p.k * 1.91 + 40) * 0.013 * st.wobble + st.shiftY;
       for (let i = this.nextPt; i <= lim; i++) {
         let ax, ay, bx, by; const f = i === p.s, l = i === p.e - 1;
         if (f && p.closed) { ax = X[p.e - 1] - X[p.e - 2]; ay = Y[p.e - 1] - Y[p.e - 2]; } else if (!f) { ax = X[i] - X[i - 1]; ay = Y[i] - Y[i - 1]; }
@@ -212,10 +214,10 @@ export class FilamentMesh {
         let tx = ax + bx, ty = ay + by, tl = hypot(tx, ty), m = 1; const c = ax * bx + ay * by;
         if (this.sharp[i]) { tx = ax; ty = ay; } else { tx /= tl; ty /= tl; m = min(1.42, 1 / sqrt(max(0.3, (1 + c) / 2))); }
         const sx = -ty, sy = tx;
-        this.bead(i, p, L, st, o); if (sg) this.sagBead(sg, X[i], Y[i], i, p, st, o);
+        this.mute = st.fell && p.type === T.SUPPORT && X[i] * st.fell.x + Y[i] * st.fell.y > st.fell.c; this.bead(i, p, L, st, o); if (sg) this.sagBead(sg, X[i], Y[i], i, p, st, o);
         const x = X[i] + jx + sx * o.dx, y = Y[i] + jy + sy * o.dx, rj = 118 + noise1(p.k * 2.3) * 110;
         const nMac = R.E[i] === 1 && p.type === T.OUTER ? [NX[i], NZ[i], -NY[i]] : o.tx || o.ty ? (l => [o.tx / l, 1 / l, -o.ty / l])(hypot(o.tx, 1, o.ty)) : [0, R.E[i] === 2 ? -1 : 1, 0];
-        const info = (v, ex) => { for (let k = 0; k < RV; k++) { const q = (v + k) * 4; this.mac[q] = nMac[0] * 127; this.mac[q + 1] = nMac[1] * 127; this.mac[q + 2] = nMac[2] * 127; this.mac[q + 3] = (nMac[1] ? FLATV : WALLV)[k]; this.inf[q] = p.type; this.inf[q + 1] = ex ? 255 : 0; this.inf[q + 2] = rj; this.inf[q + 3] = p.tool || 0; this.tt[v + k] = R.tm[i] / 1; } };
+        const info = (v, ex) => { for (let k = 0; k < RV; k++) { const q = (v + k) * 4; this.mac[q] = nMac[0] * 127; this.mac[q + 1] = nMac[1] * 127; this.mac[q + 2] = nMac[2] * 127; this.mac[q + 3] = (nMac[1] ? FLATV : WALLV)[k]; this.inf[q] = p.type; this.inf[q + 1] = ex ? 255 : 0; this.inf[q + 2] = rj; this.inf[q + 3] = st.lock ?? (p.tool || 0); this.tt[v + k] = R.tm[i] / 1; } };
         const ex = this.listOf(p, i) !== 1;
         if (f) { const v = this.ring++ * RV; this.writeRing(this.pos, this.nor, v, x - ax * o.w * 0.32, y - ay * o.w * 0.32, o.top, o.w, o.h, sx, sy, 1, o.ridge * 0.5, 0.52, 4, [-ax, -ay]); info(v, ex); }
         const v = this.ring++ * RV; this.writeRing(this.pos, this.nor, v, x, y, o.top, o.w, o.h, sx, sy, m, o.ridge, 1, 4, Z2); info(v, ex);
@@ -241,6 +243,7 @@ export class FilamentMesh {
     }
   }
   quads(L, a, b) {
+    if (this.mute) return; // nothing left standing to print it on
     const I = L.idx; let n = L.n;
     for (let j = 0; j < RV; j++) { const q = (j + 1) % RV; I[n++] = a + j; I[n++] = b + j; I[n++] = a + q; I[n++] = a + q; I[n++] = b + j; I[n++] = b + q; }
     L.n = n;
@@ -263,7 +266,7 @@ export class FilamentMesh {
     this.writeRing(this.hp, this.hn, RV, loc.x + st.shiftX, loc.y + st.shiftY, o.top, o.w, o.h, -dy, dx, 1, o.ridge, 1, 3, [0, 0]);
     this.writeRing(this.hp, this.hn, 2 * RV, loc.x + st.shiftX + dx * o.w * .3, loc.y + st.shiftY + dy * o.w * .3, o.top, o.w, o.h, -dy, dx, 1, 0, .5, 3, [dx, dy]);
     const g = h.geometry; g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
-    const mc = g.attributes.aMacro.array; for (let k = 0; k < 18; k++) { mc[k * 4 + 1] = 1; mc[k * 4 + 3] = [.72, .72, 0, -.72, -.72, 0][k % 6]; } const ia = g.attributes.aInfo; for (let k = 0; k < 18; k++) ia.array[k * 4 + 3] = (p.tool || 0) / 255; ia.needsUpdate = true; g.attributes.aMacro.needsUpdate = true;
+    const mc = g.attributes.aMacro.array; for (let k = 0; k < 18; k++) { mc[k * 4 + 1] = 1; mc[k * 4 + 3] = [.72, .72, 0, -.72, -.72, 0][k % 6]; } const ia = g.attributes.aInfo; for (let k = 0; k < 18; k++) ia.array[k * 4 + 3] = (st.lock ?? (p.tool || 0)) / 255; ia.needsUpdate = true; g.attributes.aMacro.needsUpdate = true;
     h.visible = true;
   }
   dispose() { for (const l of this.lists) l.mesh.geometry.dispose(); this.head.geometry.dispose(); this.group.removeFromParent(); }

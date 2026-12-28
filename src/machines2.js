@@ -97,7 +97,7 @@ export class MiniPrinter extends Printer {
     const cx = -119; let x = px; if (u < .06) x = lerp(px, cx, sm(u / .06)); else if (u < .94) x = cx + (u > .8 ? 8 * sin(u * 260) * (1 - abs(u - .87) / .07) : 0); else x = lerp(cx, px, sm((u - .94) / .06));
     const b = u > .3 && u < .8 ? (u - .3) * 12 % 1 : 0; this.blob.scale.set(b * 4.2, b * 3.4, b * 4.2); return { x, y: py, ev: u < .3 ? 0 : u < .8 ? 1 : 2 };
   }
-  update(dt) { this.fan1.rotation.z += dt * 47; }
+  update(dt, st) { if (!st.dark && st.stuck !== this.fan1) this.fan1.rotation.z += dt * 47; }
   spot(t, v, b) { const s = this.spool.position, g = BED_Y + this.pos.z; return t === 'tangle' ? v.set(s.x, s.y, s.z + 90) : t === 'belt' ? v.set(-40, g + 62, AZ) : super.spot(t, v, b); }
 }
 
@@ -139,7 +139,7 @@ export class FlyPrinter extends BoxPrinter {
     const top = H + 46; this.bendTube(this.cable, [[x - 12, Y + 100, -y - 26], [x - 14, Y + 122, -y - 34], [x * .7 - 14, max(Y + 160, lerp(Y, top, .75)), lerp(-y, -150, .45)], [-26, top, -150], [-34, H + 30, -186], [-36, H - 6, -194]]); this.tubeFor(0); void sway;
   }
   tubeFor() { const t = this.ptfe?.[0], p = this.tg?.[0]?.position; if (!t || !p) return; const top = H + 62; this.bendTube(t, [[p.x + 6, p.y + 105, p.z], [p.x + 6, p.y + 130, p.z - 6], [lerp(p.x, 60, .4), max(p.y + 170, lerp(p.y, top, .8)), lerp(p.z, -120, .5)], [90, top, -140], [150, H + 26, -180], [176, H - 40, -204]]); }
-  update(dt, st) { for (const f of this.fans) f.rotation.z += dt * (st.fan ? 44 : 18); }
+  update(dt, st) { if (!st.dark) for (const f of this.fans) if (f !== st.stuck) f.rotation.z += dt * (st.fan ? 44 : 18); }
   door() { }
   surf() { return BY; }
   tip(v) { return v.set(this.pos.x, BY + this.pos.z, -this.pos.y); }

@@ -211,7 +211,7 @@ export class BoxPrinter extends Printer {
   }
   setTool(i) { if (this.latch) this.latch.rotation.z = 0; if (!this.dockX.length || this.active === i || !this.tg[i]) return; const o = this.active; this.active = i; if (o >= 0) { this.dock(o); this.tubeFor(o); } }
   door(open) { this.doorT = open ? 1.9 : 0; }
-  update(dt, st) { for (const f of this.fans) f.rotation.z += dt * (st.fan ? 44 : 18); if (this.fan1) { this.fan1.rotation.z += dt * 47; this.fan2.rotation.z += dt * (st.fan ? 39 : 0); } this.doorA += (this.doorT - this.doorA) * (1 - Math.exp(-dt * 3)); this.doorG.rotation.y = this.doorA; }
+  update(dt, st) { if (!st.dark) for (const f of this.fans) if (f !== st.stuck) f.rotation.z += dt * (st.fan ? 44 : 18); if (this.fan1 && !st.dark) { this.fan1.rotation.z += dt * 47; this.fan2.rotation.z += dt * (st.fan ? 39 : 0); } this.doorA += (this.doorT - this.doorA) * (1 - Math.exp(-dt * 3)); this.doorG.rotation.y = this.doorA; }
   surf() { return NOZ - this.pos.z; }
   plateZ() { return 0; }
   tip(v) { return v.set(this.pos.x, NOZ, -this.pos.y); }
