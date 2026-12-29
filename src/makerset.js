@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Kit, material, hookNormalMatrix } from './core.js';
 import { MODELS } from './models.js';
 import { FILAMENTS } from './data.js';
-import { finishedPrint } from './props.js';
+import { finishedPrint, disposeGeo } from './props.js';
 import { rbox, cyl, bcyl } from './printer.js';
 import { SAY, tint, speak, someone } from './chat.js';
 
@@ -80,7 +80,7 @@ class Cams {
 #include <colorspace_fragment>
 }` }); m.add(new THREE.Mesh(m.geometry, c.capM)); c.ready = 0;
   }
-  unload(c) { if (!c.mesh) return; c.mesh.removeFromParent(); c.mesh.material.dispose(); c.capM.dispose(); c.mesh.geometry.dispose(); c.mesh = null; }
+  unload(c) { if (!c.mesh) return; c.mesh.removeFromParent(); c.mesh.material.dispose(); c.capM.dispose(); disposeGeo(c.mesh.geometry); c.mesh = null; }
   shoot(c, dt, size) {
     const r = this.G.st.r, M = this.M, K = c.mk, h = max(.6, c.prog * c.H), [W, H] = size; if (!c.mesh && c.st !== 'clean') this.load(c);
     if (!c.rt || c.rt.width !== W || c.rt.height !== H) { c.rt?.dispose(); c.rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }); }
@@ -109,7 +109,7 @@ class Cams {
     for (const [c, q] of list) if (c.rt && c.ready) { this.qm.uniforms.t.value = c.rt.texture; this.qm.uniforms.T.value = t + c.i; this.qm.uniforms.off.value = c.st === 'clean' ? 1 : 0; r.setViewport(round(q.x * k), round((this.G.h - q.y - q.h) * k), round(q.w * k), round(q.h * k)); r.render(this.qs, this.qc); }
     r.setViewport(0, 0, cv.width, cv.height); r.autoClear = ac;
   }
-  drop(cams) { for (const c of cams) { this.unload(c); c.rt?.dispose(); } this.s.traverse(o => o.geometry?.dispose()); for (const k in this.M) this.M[k].dispose(); this.nestM.dispose(); this.shT.dispose(); this.shade.material.dispose(); this.qm.dispose(); }
+  drop(cams) { for (const c of cams) { this.unload(c); c.rt?.dispose(); } this.s.traverse(o => disposeGeo(o.geometry)); for (const k in this.M) this.M[k].dispose(); this.nestM.dispose(); this.shT.dispose(); this.shade.material.dispose(); this.qm.dispose(); }
 }
 
 export const MakerSet = {

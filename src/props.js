@@ -4,9 +4,11 @@ import { fxColor, glowAt, glowK } from './filament.js';
 import { MODELS, gradient } from './models.js';
 import { material, hookNormalMatrix } from './core.js';
 
-const cache = {}, min = Math.min, PI = Math.PI;
+const cache = {}, cachedGeos = new WeakSet(), min = Math.min, PI = Math.PI;
+export const keepGeo = g => (cachedGeos.add(g), g);
+export const disposeGeo = g => { if (g && !cachedGeos.has(g)) g.dispose?.(); };
 export function sdfGeometry(key, h = 0.9) {
-  const id = key + h; return cache[id] ||= netSDF(MODELS[key].f, MODELS[key].b, h);
+  const id = key + h; return cache[id] ||= keepGeo(netSDF(MODELS[key].f, MODELS[key].b, h));
 }
 // b: x0, x1, y0, y1, top and, when it is not the bed, bottom
 export function netSDF(f, b, h, skip) {
@@ -68,5 +70,5 @@ export function thumb(stage, key, fil) {
   const r = stage.r, W = 280, rt = new THREE.WebGLRenderTarget(W, W, { samples: 4, colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); s.environment = stage.env.texture; s.environmentIntensity = .95;
   const m = finishedPrint(key, fil, 1.0); s.add(m); const b = MODELS[key].b, c = new THREE.Vector3((b[0] + b[1]) / 2, (MODELS[key].stand ? b[3] - b[2] : b[4]) / 2, 0), R = Math.hypot(b[1] - b[0], b[3] - b[2], b[4]) / 2;
   const l = new THREE.DirectionalLight(0xfff0dc, 2.6); l.position.set(-1.2, 2, 1.6); s.add(l); const cam = new THREE.PerspectiveCamera(24, 1, 1, 2000); cam.position.set(key === 'hook' ? .35 : -.62, key === 'hook' ? 1.3 : .52, 1).normalize().multiplyScalar(R / Math.sin(.21) * .94).add(c); cam.lookAt(c);
-  const u = shoot(r, rt, s, cam, W); m.geometry.dispose(); m.material.dispose(); return thumbs[id] = u;
+  const u = shoot(r, rt, s, cam, W); disposeGeo(m.geometry); m.material.dispose(); return thumbs[id] = u;
 }

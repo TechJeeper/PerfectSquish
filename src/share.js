@@ -55,7 +55,7 @@ export const Share = {
     const s = this.save, old = !s.ach; s.ach ||= []; const nu = ACH.filter(a => !s.ach.includes(a.id) && a.ok(s)); if (!nu.length) return; s.ach.push(...nu.map(a => a.id)); if (old && s.n > 1) return; this.achQ = [...(this.achQ || []), ...nu]; clearTimeout(this.achT); this.achT = setTimeout(() => this.achShow(), 900);
   },
   achShow() {
-    const a = this.achQ?.[0], e = $('ach'); if (!a) { e.hidden = true; return; } if (!$('modal').hidden && !this.sh || this.busy || this.fp?.e?.on || this.arena?.cnt > 0 || this.arena?.go) { this.achT = setTimeout(() => this.achShow(), 1200); return; }
+    const a = this.achQ?.[0], e = $('ach'); if (!a) { e.hidden = true; return; } if (!$('modal').hidden && !this.sh || this.busy || this.ms || this.zz || this.fp?.e?.on || this.arena?.cnt > 0 || this.arena?.go) { this.achT = setTimeout(() => this.achShow(), 1200); return; }
     e.innerHTML = `<div><small>Achievement</small><b>${a.t}</b></div><button class="go" data-a="share" data-v="${a.id}">Share</button><button data-a="achx" aria-label="Dismiss">Close</button>`; e.hidden = false; this.snd.play('done'); this.achT = setTimeout(() => { this.achQ.shift(); e.hidden = true; this.achT = setTimeout(() => this.achShow(), 600); }, 9000);
   },
   achDrop() { clearTimeout(this.achT); this.achQ?.shift(); $('ach').hidden = true; if (this.achQ?.length) this.achT = setTimeout(() => this.achShow(), 600); },

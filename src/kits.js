@@ -3,7 +3,7 @@
 // and the DesperationSound Geoid of the Deposition Sound FDMGeo speakers.
 import * as THREE from 'three';
 import { MODELS } from './models.js';
-import { finishedPrint, thumbAttr, portrait } from './props.js';
+import { finishedPrint, thumbAttr, portrait, disposeGeo } from './props.js';
 import { material, Kit } from './core.js';
 import { rbox, cyl } from './printer.js';
 import { PARTS } from './build.js';
@@ -126,7 +126,7 @@ export const Kits = {
   // ---- what you can show off: finished things, never the loose parts of a build
   showOf(k) { if (k === 'smash') return this.dsAll(); const id = idOf(k); if (!id) return this.save.best[k]; if (!KITS[id] || !this.kitReady(id)) return null; const L = KITS[id].parts.map(p => this.save.kits[id].parts[p[0]]); return { s: round(L.reduce((a, q) => a + q.s, 0) / L.length), f: L[0].f }; },
   showName(k) { return k === 'smash' ? 'DeathSmasher' : idOf(k) ? KITS[idOf(k)]?.name : MODELS[k.split(':')[0]]?.name; },
-  showImg(k) { const id = k === 'smash' ? this.dsKey() : k + this.kitFils(idOf(k)).map(f => f.id).join(); if (pics[id]) return pics[id]; const g = new THREE.Group(), m = this.showMake(k), h = k === 'kit_head' ? 56 : k === 'kit_geo' ? 26 : 30; const tilt = new THREE.Group(); m.position.y = -h; m.rotation.y = { kit_blast: -.3, kit_head: .6, kit_geo: -.42 }[k] ?? -.75; tilt.add(m); tilt.rotation.x = .24; tilt.position.y = h; g.add(tilt); const u = portrait(this.st, g, [0, h, 0], 330, 280); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return pics[id] = u; },
+  showImg(k) { const id = k === 'smash' ? this.dsKey() : k + this.kitFils(idOf(k)).map(f => f.id).join(); if (pics[id]) return pics[id]; const g = new THREE.Group(), m = this.showMake(k), h = k === 'kit_head' ? 56 : k === 'kit_geo' ? 26 : 30; const tilt = new THREE.Group(); m.position.y = -h; m.rotation.y = { kit_blast: -.3, kit_head: .6, kit_geo: -.42 }[k] ?? -.75; tilt.add(m); tilt.rotation.x = .24; tilt.position.y = h; g.add(tilt); const u = portrait(this.st, g, [0, h, 0], 330, 280); g.traverse(o => { disposeGeo(o.geometry); o.material?.dispose(); }); return pics[id] = u; },
   showMake(k) { if (k === 'smash') return this.dsCar().g; const id = idOf(k); return BUILD[id](this.kitFils(id)); },
   isKit(k) { return k === 'smash' || !!idOf(k); },
   showCrowd() { return this.fp.sel.map(k => CROWD[k]).filter(Boolean); },

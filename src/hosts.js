@@ -2,7 +2,7 @@
 // Units are scene units, y up, z towards the camera.
 import * as THREE from 'three';
 import { Kit, material, hookNormalMatrix } from './core.js';
-import { netSDF } from './props.js';
+import { netSDF, keepGeo } from './props.js';
 import { rbox, bcyl } from './printer.js';
 
 const { PI, sin, cos, min, max, abs, sqrt, atan2, exp, random } = Math, hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c), // Math.hypot is several times slower
@@ -72,12 +72,12 @@ const hand = i => { const P = (u, v, t) => [0, 1, 2].map(k => arm.w[k] + dir[k] 
   return (x, y, z) => { let d = 99; for (const b of bones) d = U(d, cap(x, y, z, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]), b[8]); return d; }; };
 
 // ---- meshing: contact shade from the fields themselves, color painted per vertex
-const store = {}, dummy = new THREE.BufferGeometry(); let queue = null;
+const store = {}, dummy = keepGeo(new THREE.BufferGeometry()); let queue = null;
 function sculpt(id, f, b, h, near = [f], paint) {
   if (store[id]) return store[id]; if (queue) { if (!queue.some(q => q.id === id)) queue.push({ id, run: () => sculpt(id, f, b, h, near, paint) }); return dummy; } const g = netSDF((x, y, z) => f(x, z, -y), [b[0], b[1], -b[5], -b[4], b[3], b[2]], h, 14), p = g.attributes.position, n = g.attributes.normal, ao = new Float32Array(p.count), col = paint && new Float32Array(p.count * 3);
   const all = (x, y, z) => { let d = 1e3; for (const q of near) d = min(d, q(x, y, z)); return d; };
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = n.getX(i), c = n.getY(i), e = n.getZ(i); let o = 0; for (const [s, w] of [[5, .3], [14, .35], [34, .35]]) o += w * clamp(all(x + a * s, y + c * s, z + e * s) / s); ao[i] = .22 + .78 * o; if (paint) { const k = paint(x, y, z, o); col[i * 3] = k[0]; col[i * 3 + 1] = k[1]; col[i * 3 + 2] = k[2]; } }
-  g.setAttribute('ao', new THREE.BufferAttribute(ao, 1)); if (paint) g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return store[id] = g;
+  g.setAttribute('ao', new THREE.BufferAttribute(ao, 1)); if (paint) g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return store[id] = keepGeo(g);
 }
 const lin = h => new THREE.Color(h).toArray(), lerp3 = (a, b, t) => a.map((q, i) => q + (b[i] - q) * t);
 

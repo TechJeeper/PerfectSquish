@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Kit, material, SH } from './core.js';
 import { MODELS } from './models.js';
-import { finishedPrint } from './props.js';
+import { finishedPrint, disposeGeo } from './props.js';
 import { rbox, cyl, bcyl } from './printer.js';
 import { canvasTex } from './textures.js';
 import { makeZ, poseZ, presculpt } from './hosts.js';
@@ -58,8 +58,8 @@ class Studio {
     const m = (c, r = .8, e = {}) => { const q = material({ color: c, roughness: r, ...e }); this.own.push(q); return q; }, M = { wall: m(0x1d4a4d, .95), panel: m(0x173b3e, .9), desk: m(0x6d4a2e, .55), edge: m(0xd4490f, .5), black: m(0x131517, .5), mesh: m(0x2b2f32, .75), steel: m(0xb4b9bd, .28, { metalness: 1 }), shelf: m(0x3a2a1c, .7), mugA: m(0xf0ede4, .35), mugB: m(0xd4490f, .35), plant: m(0x3f7a3f, .8), pot: m(0xc9683c, .8) };
     const k = new Kit(); k.add(new THREE.PlaneGeometry(11000, 5200), 'wall', 0, 500, -760); for (let i = -15; i < 16; i++) k.add(rbox(150, 2600, 26, 8), 'panel', i * 330, 520, -752); k.add(rbox(2050, 46, 640, 14), 'desk', 0, -23, 0); k.add(rbox(2060, 14, 12, 5), 'edge', 0, -30, 322); k.add(rbox(1960, 700, 30, 8), 'black', 0, -390, 290);
     for (const q of [-1, 1]) { k.add(rbox(560, 22, 200, 4), 'shelf', q * 1010, 330, -650); k.add(rbox(560, 22, 200, 4), 'shelf', q * 1010, 640, -650);
-      const x = q * 330; k.add(cyl(46, 52, 14, 32), 'black', x + q * 190, 7, 120); k.add(cyl(7, 330, 14), 'steel', x + q * 150, 160, 120, 0, 0, q * .24); k.add(cyl(6, 200, 14), 'steel', x + q * 40, 300, 150, 0, 0, q * 1.32); k.add(new THREE.CapsuleGeometry(30, 62, 8, 24), 'black', x - q * 48, 300, 176, PI / 2 - .35); k.add(new THREE.SphereGeometry(33, 24, 16), 'mesh', x - q * 48, 312, 140); }
-    k.add(cyl(38, 40, 92, 36), 'mugA', -560, 46, 170); k.add(new THREE.TorusGeometry(26, 7, 10, 24), 'mugA', -604, 48, 170); k.add(cyl(38, 40, 92, 36), 'mugB', 585, 46, 190); k.add(new THREE.TorusGeometry(26, 7, 10, 24), 'mugB', 629, 48, 190); k.add(cyl(56, 42, 90, 28), 'pot', 1160, 386, -640); for (let i = 0; i < 13; i++) k.add(new THREE.SphereGeometry(24, 10, 8).scale(.5, 2.4, .2), 'plant', 1160 + cos(i * 2.4) * 34, 470 + (i % 4) * 14, -640 + sin(i * 2.4) * 30, sin(i * 2.4) * .7, i, -cos(i * 2.4) * .7); k.build(M, s);
+      const x = q * 330; k.add(cyl(52, 14, 32, 46), 'black', x + q * 190, 7, 120); k.add(cyl(7, 330, 14), 'steel', x + q * 150, 160, 120, 0, 0, q * .24); k.add(cyl(6, 200, 14), 'steel', x + q * 40, 300, 150, 0, 0, q * 1.32); k.add(new THREE.CapsuleGeometry(30, 62, 8, 24), 'black', x - q * 48, 300, 176, PI / 2 - .35); k.add(new THREE.SphereGeometry(33, 24, 16), 'mesh', x - q * 48, 312, 140); }
+    k.add(cyl(38, 92, 36, 40), 'mugA', -560, 46, 170); k.add(new THREE.TorusGeometry(26, 7, 10, 24), 'mugA', -604, 48, 170); k.add(cyl(38, 92, 36, 40), 'mugB', 585, 46, 190); k.add(new THREE.TorusGeometry(26, 7, 10, 24), 'mugB', 629, 48, 190); k.add(cyl(42, 90, 28, 56), 'pot', 1160, 386, -640); for (let i = 0; i < 13; i++) k.add(new THREE.SphereGeometry(24, 10, 8).scale(.5, 2.4, .2), 'plant', 1160 + cos(i * 2.4) * 34, 470 + (i % 4) * 14, -640 + sin(i * 2.4) * 30, sin(i * 2.4) * .7, i, -cos(i * 2.4) * .7); k.build(M, s);
     const sign = this.sign = canvasTex(1536, 384, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.font = '700 270px "Barlow Condensed"'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.lineJoin = 'round'; const P = [['Zed', 380, '#ff8a2c'], ['-n-', 770, '#fff3df'], ['Zee', 1160, '#35e0cf']]; for (const [q, x, col] of P) { c.strokeStyle = col; c.lineWidth = 13; c.strokeText(q, x, h / 2); c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeText(q, x, h / 2); } });
     const sm = this.signM = new THREE.MeshBasicMaterial({ map: sign, color: new THREE.Color(1, 1, 1).multiplyScalar(2.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }), sg = new THREE.Mesh(new THREE.PlaneGeometry(1080, 270), sm); sg.position.set(0, 800, -700); s.add(sg);
     const mdl = ['toadstool', 'rocket', 'gyroid', 'tug', 'vase', 'dragon'], fl = ['red', 'orange', 'macaw', 'teal', 'ocean', 'mermaid']; mdl.slice(0, low ? 4 : 6).forEach((q, i) => { const o = finishedPrint(q, Gm.fil(fl[i]), 2.2); o.scale.setScalar(3.1); o.position.set((i & 1 ? 1 : -1) * (870 + (i >> 1) * 130), i > 1 && i < 4 ? 652 : 342, -640); o.rotation.y = i; s.add(o); this.own.push(o.material); });
@@ -68,12 +68,12 @@ class Studio {
     const L = (c, i, x, y, z, tx, ty, tz, a, size, sz) => { const l = new THREE.SpotLight(c, i, 0, a, .6, 0); l.position.set(x, y, z); l.target.position.set(tx, ty, tz); l.castShadow = true; l.shadow.mapSize.set(sz, sz); l.shadow.camera.near = SH.near; l.shadow.camera.far = SH.far; l.shadow.bias = 0; l.shadow.normalBias = 3; l.shadow.radius = size / (2 * tan(a)); s.add(l, l.target); }; L(0xffe3c0, 3.7, -900, 1150, 1200, 0, 200, -100, .66, 160, Gm.q.sm / 2); L(0x9fc9ff, 1.9, 1200, 900, 700, 0, 250, -100, .62, 200, Gm.q.sm / 2);
     this.cam = new THREE.PerspectiveCamera(24, 1, 60, 24000); this.a = 0; this.blink = [1, 2.4]; this.who = -1;
   }
-  show(key, f) { for (const o of [...this.tab.children]) { o.removeFromParent(); o.material.dispose(); } if (MODELS[key]) { const o = finishedPrint(key, f, 1); o.scale.setScalar(2.2); this.tab.add(o); } }
+  show(key, f) { for (const o of [...this.tab.children]) { o.removeFromParent(); disposeGeo(o.geometry); o.material.dispose(); } if (MODELS[key]) { const o = finishedPrint(key, f, 1); o.scale.setScalar(2.2); this.tab.add(o); } }
   pose(T, dt, who) {
     this.p.forEach((p, i) => poseZ(p, i, T, dt, who, this.blink[i]));
     this.dim = (this.dim || 0) + ((this.board ? 1 : 0) - (this.dim || 0)) * (1 - exp(-dt * 4)); this.signM.color.setScalar((1 - .93 * this.dim) * (2.5 + .15 * sin(T * 3) - (sin(T * 1.7) * sin(T * 11) > .93 ? .9 : 0))); this.tab.rotation.y = T * .35;
   }
-  drop() { this.s.traverse(o => { if (o.geometry && !this.tab.children.includes(o)) o.geometry.dispose?.(); if (o.isSpotLight) o.shadow.map?.dispose(); }); this.show(); this.own.forEach(m => m.dispose()); this.sign.dispose(); this.signM.dispose(); }
+  drop() { this.s.traverse(o => { if (o.geometry && !this.tab.children.includes(o)) disposeGeo(o.geometry); if (o.isSpotLight) o.shadow.map?.dispose(); }); this.show(); this.own.forEach(m => m.dispose()); this.sign.dispose(); this.signM.dispose(); }
 }
 
 export const ZedZee = {

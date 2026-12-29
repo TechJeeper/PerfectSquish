@@ -296,7 +296,7 @@ export class Printer {
     for (let i = 0; i < 4; i++) k.add(rbox(14, 1.6, 1.4, .5), 'black', 6 + cos(i * PI / 2 + .7) * 12.5, 64 + sin(i * PI / 2 + .7) * 12.5, 11, 0, 0, i * PI / 2 + .7);
     k.add(shapeGeo(rrect(-18, -20, 18, 20, 2), [], 16, .6), 'blackp', 6, 64, 1);
     // heat break, heater block in its silicone sock, nozzle
-    k.add(cyl(3.4, 12, 20), 'alu', 0, 39, 0); k.add(cyl(1.6, 10, 16), 'brass', 0, 27, 0); for (let i = 0; i < 3; i++) k.add(ring(8.5, 3, 1.5, 28, .3), 'alu', 0, 36 + i * 3.4, 0);
+    k.add(cyl(3.4, 12, 20), 'alu', 0, 39, 0); k.add(cyl(1.6, 13, 16), 'brass', 0, 27.5, 0); for (let i = 0; i < 3; i++) k.add(ring(8.5, 3, 1.5, 28, .3), 'alu', 0, 36 + i * 3.4, 0);
     k.add(rbox(23, 12.5, 17, 1.8), 'sock', 2.5, 13.2, 0); k.add(rbox(20, 3, 14, .8), 'alu', 2.5, 20.4, 0);
     k.add(cyl(4.1, 3.0, 6), 'brass', 0, 5.9, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.9, 3.4], [3.05, 4.5]].map(p => new THREE.Vector2(...p)), 28), 'brass', 0, 0, 0);
     k.add(tube([[14, 14, 3], [21, 15, 4], [25, 24, 0], [24, 44, -9], [22, 60, -14]], 1.05, 60, 12), 'red', 0, 0, 0); k.add(tube([[14, 12, -3], [22, 12, -3], [27, 23, -5], [25, 44, -11], [22, 60, -14]], 1.05, 60, 12), 'red', 0, 0, 0); k.add(tube([[-9, 15, -5], [-15, 17, -6], [-17, 28, -9], [-15, 46, -12]], .6, 24), 'white', 0, 0, 0);

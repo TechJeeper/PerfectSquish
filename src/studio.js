@@ -2,7 +2,7 @@
 // stall for selling prints, and a design tool whose shapes go through the slicer.
 import * as THREE from 'three';
 import { MODELS, smin, ell } from './models.js';
-import { finishedPrint, thumbAttr, sdfGeometry, dropGeometry } from './props.js';
+import { finishedPrint, thumbAttr, sdfGeometry, dropGeometry, disposeGeo } from './props.js';
 
 const { PI, sin, cos, min, max, abs, hypot, round, sqrt, atan2, random } = Math;
 const $ = id => document.getElementById(id), clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, pick = a => a[random() * a.length | 0];
@@ -99,12 +99,12 @@ export const Studio = {
   redraft(now) { clearTimeout(this.dT); this.dT = setTimeout(() => {
     if (this.state !== 'design') return; const d = this.draft, K = KINDS[d.kind], id = 'draft' + (this.dN = (this.dN || 0) + 1); this.dropDraft(); register(id, d); this.dId = id; const A = this.dA = analyse(id), m = this.dMesh = finishedPrint(id, K.colours ? d.cols.map(c => this.fil(c)) : this.fil(d.cols[0]), 1.1); d.sup = A.isl > 0 || A.ov > 45; this.ssG.add(m); this.photoN = 0; const b = MODELS[id].b; this.rig.go({ y: b[4] * .45, d: 105 + max(b[1] - b[0], b[4]) * 1.75 });
     const w = [`${round(b[1] - b[0])} × ${round(b[3] - b[2])} × ${round(b[4])} mm.`]; const e = $('ana'); if (e) e.innerHTML = `<p>${w[0]}</p>` + (A.isl ? `<p class="warn">${A.isl} part${A.isl > 1 ? 's start' : ' starts'} in mid air, ${round(A.low)} mm up. It will need supports, and people prefer models without.</p>` : A.ov > 45 ? '<p class="warn">Steep ledges underneath. It will need supports.</p>' : A.foot < 130 ? '<p class="warn">Very little touches the plate. Suggest a brim.</p>' : '<p class="good">Prints without supports. People love that.</p>'); }, now ? 0 : 90); },
-  dropDraft() { if (this.dMesh) { this.dMesh.removeFromParent(); this.dMesh.geometry.dispose(); this.dMesh.material.dispose(); this.dMesh = null; } if (this.dId) { dropGeometry(this.dId); delete MODELS[this.dId]; this.dId = null; } },
+  dropDraft() { if (this.dMesh) { this.dMesh.removeFromParent(); disposeGeo(this.dMesh.geometry); this.dMesh.material.dispose(); this.dMesh = null; } if (this.dId) { dropGeometry(this.dId); delete MODELS[this.dId]; this.dId = null; } },
   dact(a, v) {
     const d = this.draft, K = d && KINDS[d.kind], PL = ['orange', 'white', 'teal', 'galaxy', 'red', 'ocean', 'macaw', 'sprinkle'];
     if (a === 'dcol') { const i = +v; d.cols[i] = PL[(PL.indexOf(d.cols[i]) + 1) % PL.length]; } if (a === 'drand') { K.P.forEach(p => { d.p[p.id] = +(p.a + round(random() * (p.b - p.a) / p.s) * p.s).toFixed(2); }); }
     if (a === 'dcol' || a === 'drand') { const b = document.querySelector('#panel .body'), s = b.scrollTop; this.designPanel(); document.querySelector('#panel .body').scrollTop = s; return this.redraft(true); }
-    this.dropDraft(); clearTimeout(this.dT); if (a === 'dsave') { const s = this.save; if (this.oldId) { s.designs = s.designs.filter(q => q.id !== this.oldId); for (const k of Object.keys(s.best)) if ([this.oldId, 'p_' + this.oldId].includes(k.split(':')[0])) delete s.best[k]; } d.id = 'u' + (s.dseq = (s.dseq || 0) + 1); d.s = 0; d.dl = 0; d.made = 0; d.ov = this.dA?.ov || 0; s.designs.push(d); register(d.id, d); this.store(); this.snd.play('set'); } this.draft = null; this.board('models');
+    this.dropDraft(); clearTimeout(this.dT); if (a === 'dsave') { const s = this.save; if (this.oldId) { const ids = [this.oldId, 'p_' + this.oldId]; s.designs = s.designs.filter(q => q.id !== this.oldId); s.shelf = s.shelf.filter(q => !ids.includes(q.m)); delete s.stock[this.oldId]; if (ids.includes(s.cm?.sub?.split(':')[0])) s.cm.sub = ''; if (ids.includes(s.cm?.last)) s.cm.last = ''; for (const k of Object.keys(s.best)) if (ids.includes(k.split(':')[0])) delete s.best[k]; for (const k of ids) { dropGeometry(k); delete MODELS[k]; } } d.id = 'u' + (s.dseq = (s.dseq || 0) + 1); d.s = 0; d.dl = 0; d.made = 0; d.ov = this.dA?.ov || 0; s.designs.push(d); register(d.id, d); this.store(); this.decor(); this.snd.play('set'); } this.draft = null; this.board('models');
   },
   publish(id, t) {
     const d = this.save.designs.find(q => q.id === id); if (!t) return this.modal(`<h2>Publish ${esc(d.name)}</h2><p>Pick the license. You can still print and sell your own design whatever you choose.</p><div class="opts">${Object.entries(TERMS).map(([k, q]) => `<button data-a="pub2" data-v="${id}|${k}"><b>${q[0]}</b><br>${q[1]}</button>`).join('')}</div><button data-a="close">Not yet</button>`);

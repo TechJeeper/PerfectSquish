@@ -2,7 +2,7 @@
 // The weapon hangs off the back. Knock a rider's head off and the kill switch in the neck stops the car.
 import * as THREE from 'three';
 import { MODELS } from './models.js';
-import { finishedPrint, thumbAttr, portrait } from './props.js';
+import { finishedPrint, thumbAttr, portrait, disposeGeo } from './props.js';
 import { material, Kit } from './core.js';
 import { rbox, cyl } from './printer.js';
 import { canvasTex } from './textures.js';
@@ -105,7 +105,7 @@ export const Smash = {
     const bots = [{ n: this.nm('You'), me: 1, ...mk(mine.map(q => q.f)), sp: .8 + .25 * st(mine[0]), need: 1660 + 860 * st(mine[1]), om: 9 + 7 * st(mine[2]), grip: (mine[3].tpu ? .72 : .3) + .28 * st(mine[3]) }, ...[...F.rivals, ...EXTRA].map((n, i) => { const k = i < 2 ? sk : sk * .4; return { n, ...mk(RIV[i]), sp: .84 + .08 * k, need: 2440 + 580 * k, om: 8.5 + 3 * k, grip: .74 + .2 * k, wit: i < 2 ? .35 + .45 * k : .3, ph: i * 2.6 }; })];
     const cG = new THREE.InstancedMesh(new THREE.BoxGeometry(5, 1.6, 3.4), new THREE.MeshStandardMaterial({ roughness: .5 }), 150); cG.castShadow = true; cG.frustumCulled = false; own.push(cG.material); const z0 = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < 150; i++) { cG.setMatrixAt(i, z0); cG.setColorAt(i, new THREE.Color(1, 1, 1)); } root.add(cG);
     this.arena = { scene: s, root, bots, sam, tx, cG, chips: [], ci: 0, own, took: 0, T: 0, talk: 0, m4: new THREE.Matrix4(), q4: new THREE.Quaternion(), e3: new THREE.Euler(), pl: new THREE.Plane(new THREE.Vector3(0, 1, 0), -12), hitP: new THREE.Vector3(), keys: {} };
-    if (!this.dsKeys) { this.dsKeys = 1; const kd = (e, on) => { const A = this.arena, k = { ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ' ': 'x' }[e.key]; if (!A || !k || k === 'x' && !A.go) return; if (k === 'x') { if (on && !e.repeat) this.dsSwing(A.bots[0]); } else A.keys[k] = on; e.preventDefault(); }; addEventListener('keydown', e => kd(e, 1)); addEventListener('keyup', e => kd(e, 0)); }
+    if (!this.dsKeys) { this.dsKeys = 1; const kd = (e, on) => { const A = this.arena, key = e.key.length === 1 ? e.key.toLowerCase() : e.key, k = { ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ' ': 'x' }[key]; if (!A || !k || k === 'x' && !A.go) return; if (k === 'x') { if (on && !e.repeat) this.dsSwing(A.bots[0]); } else A.keys[k] = on; e.preventDefault(); }; addEventListener('keydown', e => kd(e, 1)); addEventListener('keyup', e => kd(e, 0)); addEventListener('blur', () => { if (this.arena) this.arena.keys = {}; }); }
   },
   dsPark() { // start positions, facing the middle, heads on
     const A = this.arena, P = [[-290, 115], [290, 115], [0, -160], [-290, -115], [290, -115]]; A.bots.forEach((b, i) => { Object.assign(b, { x: P[i][0], z: P[i][1], a: atan2(P[i][1], -P[i][0]), vx: 0, vz: 0, tw: 0, s: 1.7, sd: 1, sc: 0, nk: b.need, cd: 0, ko: 0, out: 0, pl: 0, h: null, m: 0, mt: 0, re: 0, wob: 0, dmg: 0, idle: 0 }); b.up.add(b.hdG); b.hdG.position.set(-1, 44, 0); b.hdG.rotation.set(0, 0, 0); b.led.color.set(0x46ff8a); }); A.t = 0; A.go = 0; A.aim = null; A.end = 0; A.last = 0; A.nag = 0; this.dsPose();
@@ -177,5 +177,5 @@ export const Smash = {
   dsLeave() { // the rounds left count as last place
     const F = this.fp; if (!F || !this.arena) return; $('dsH')?.remove(); while (F.sq.length < 3) { F.sq.push(0); this.ff.rivals.forEach((_, i) => { F.rv[i] += clamp(this.ff.skill, 20, 99); }); } if (F.e) F.e.on = 0; this.evDone();
   },
-  dsDrop() { const A = this.arena; if (!A) return; $('dsH')?.remove(); A.root.removeFromParent(); A.tx.dispose(); A.root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const m of [...A.own, ...A.bots.flatMap(b => b.mats)]) m.dispose(); this.arena = null; this.pr.root.visible = true; if (this.festG) this.festG.visible = true; $('top').hidden = false; this.rig.amax = .8; },
+  dsDrop() { const A = this.arena; if (!A) return; $('dsH')?.remove(); A.root.removeFromParent(); A.tx.dispose(); A.root.traverse(o => { disposeGeo(o.geometry); if (o.isInstancedMesh) o.dispose(); }); for (const m of [...A.own, ...A.bots.flatMap(b => b.mats)]) m.dispose(); this.arena = null; this.pr.root.visible = true; if (this.festG) this.festG.visible = true; $('top').hidden = false; this.rig.amax = .8; },
 };

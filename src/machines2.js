@@ -49,7 +49,7 @@ export class MiniPrinter extends Printer {
     for (const [x, y] of [[-26, 78], [18, 78], [-26, 42], [18, 42]]) screw(k, TX + x, y, AZ + 54.5, 'z', 2.6); this.gParts = k.build(this.M, this.gantry);
   }
   carriage() {
-    const k = new Kit(), c = this.car; k.add(cyl(4.1, 3, 6), 'brass', 0, 5.9, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.9, 3.4], [3.05, 4.5]].map(p => new THREE.Vector2(...p)), 28), 'brass'); k.add(rbox(16, 10, 14, 2), 'sock', 0, 12.4, 0); k.add(rbox(14, 3, 12, 1), 'alu', 0, 18.4, 0);
+    const k = new Kit(), c = this.car; k.add(cyl(4.1, 3, 6), 'brass', 0, 5.9, 0); k.add(new THREE.LatheGeometry([[0, 0], [.48, 0], [.55, .12], [2.9, 3.4], [3.05, 4.5]].map(p => new THREE.Vector2(...p)), 28), 'brass'); k.add(rbox(16, 10, 14, 2), 'sock', 0, 12.4, 0); k.add(rbox(14, 3, 12, 1), 'alu', 0, 18.4, 0); k.add(cyl(2.2, 8, 16), 'brass', 0, 22, 0);
     k.add(rbox(40, 34, 14, 3), 'mid', 0, 62, AZ + 14); k.add(rbox(44, 72, 34, 9, 5), 'body', 0, 60, 12); k.add(rbox(34, 16, 28, 5), 'body', 0, 25.5, 9); k.add(rbox(36, 15, 28, 5), 'mid', 0, 100, 10);
     k.add(shapeGeo(rrect(-16, -16, 16, 16, 7), [circ(0, 0, 12.6)], 4, 1, 18), 'mid', 0, 52, 29); k.add(rbox(26, 3, 2, .8), 'leaf', 0, 78, 29.2);
     k.add(loft([[-22, 40, 12, 10, 13], [-20, 25, 9, 9, 14], [-14, 12, 5, 6, 14], [-8, 7.4, 3.4, 3.4, 13]]), 'mid'); if (!this.lite) k.add(ring(4.4, 2.2, 8, 20, .7), 'black', 0, 110, 8);

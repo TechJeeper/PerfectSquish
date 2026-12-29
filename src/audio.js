@@ -32,6 +32,7 @@ export class Sound {
       case 'pop': this.tone(190, .16, .5 * a, 'sine', 0, 70); this.burst(2400, .7, .06, .5 * a); this.burst(300, 1, .22, .25, .02); break;
       case 'set': this.tone(130, .07, .3, 'sine', 0, 80); this.burst(1100, 1, .04, .25); break;
       case 'snip': this.burst(5200, 1.4, .03, .4); this.burst(3600, 1.2, .03, .3, .05); break;
+      case 'snap': this.burst(3400, 1.3, .035, .45); this.burst(1400, 1.1, .05, .35, .01); this.tone(180, .09, .3, 'sine', .01, 75); break;
       case 'cash': this.tone(1760, .09, .07, 'triangle'); this.tone(2637, .28, .08, 'triangle', .08); break;
       case 'bad': this.tone(220, .2, .09, 'square', 0, 150); this.tone(165, .3, .09, 'square', .2, 110); break;
       case 'hiss': this.burst(5200, .6, .4, .12); break;

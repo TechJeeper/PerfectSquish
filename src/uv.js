@@ -19,7 +19,7 @@ export const Uv = {
   // only for prints with something in them that glows
   uvBtn() { return !this.lit().length ? '' : `<button data-a="uv" class="${this.uv ? 'on' : ''}" aria-pressed="${!!this.uv}">${this.uv ? 'Room light' : 'UV light'}</button>`; },
   uvNote() { return !this.lit().length ? '' : `<p class="uvT" ${this.uv ? '' : 'hidden'}>${this.csel || this.R?.sw ? 'Only the glow colors light up. The rest stays dark.' : 'A UV light charges it in seconds.'}</p>`; },
-  lit() { const c = this.cols || [this.cf ? this.fil(this.cf) : this.fsel, ...(this.R?.sw || []).map(s => this.fil(s.f))]; if (!c.some(f => f?.glow)) return []; const on = this.cols && this.R ? new Set(this.R.paths.map(p => p.tool)) : null; return c.filter((f, i) => f?.glow && (!on || on.has(i))); },
+  lit() { const c = this.cols || [this.fsel, ...(this.R?.sw || []).map(s => this.fil(s.f))]; if (!c.some(f => f?.glow)) return []; const on = this.cols && this.R ? new Set(this.R.paths.map(p => p.tool)) : null; return c.filter((f, i) => f?.glow && (!on || on.has(i))); },
   uvFlip() {
     if (!LOOK[this.state] || !this.uv && !this.lit().length) return; this.uv = this.uv ? 0 : 1; this.snd.play('click'); this.photoN = 0;
     for (const b of document.querySelectorAll('[data-a="uv"]')) b.outerHTML = this.uvBtn(); for (const e of document.querySelectorAll('.uvT')) e.hidden = !this.uv; document.querySelector('#panel [data-a="uv"]')?.focus({ preventScroll: true });

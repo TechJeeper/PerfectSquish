@@ -4,7 +4,7 @@ import { MODELS } from './models.js';
 import { rbox, cyl, bcyl, tube, shapeGeo } from './printer.js';
 import { Kit, material, hookNormalMatrix } from './core.js';
 import { canvasTex } from './textures.js';
-import { finishedPrint, thumbAttr } from './props.js';
+import { finishedPrint, thumbAttr, disposeGeo } from './props.js';
 import { ROLL } from './rolls.js';
 const { max, min, abs, hypot, round, sqrt, PI } = Math, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, $ = id => document.getElementById(id);
 
@@ -49,7 +49,7 @@ export const Bench = {
     if (key === this.benchK) return; this.benchK = key; if (dry && !this.dryG) this.makeDryer(); const spare = room.spare, N = room.slots.length, H = room.hung ||= []; let low = null;
     if (dry && rest.length) low = rest.splice(max(0, rest.findIndex(i => this.fil(i).mat === 'TPU')), 1)[0]; else if (rest.length > N) low = rest.splice(N, 1)[0]; // the dryer takes one roll. Without it, one more than the rack holds stays on the bench
     if (dry && spare.group.parent !== this.dryG) { this.dryG.add(spare.group); spare.group.position.set(0, 119, 0); spare.group.rotation.set(PI / 2, 0, 0); }
-    const show = (o, id, a) => { o.group.visible = !!id; o.clip?.removeFromParent(); o.clip = null; if (!id) return; const f = this.fil(id); o.paint(f); o.fill(max(.04, min(1, this.left(id) / ROLL))); if (a && this.clipped(id)) this.clipOn(o, f, a); };
+    const show = (o, id, a) => { o.group.visible = !!id; if (o.clip) { o.clip.traverse(q => { disposeGeo(q.geometry); if (q.material && q.material !== o.wireM) q.material.dispose(); }); o.clip.removeFromParent(); o.clip = null; } if (!id) return; const f = this.fil(id); o.paint(f); o.fill(max(.04, min(1, this.left(id) / ROLL))); if (a && this.clipped(id)) this.clipOn(o, f, a); };
     show(spare, low, dry ? 0 : 1.75); const n = min(N, rest.length), at = clamp(round(MID - (n - 1) / 2), 0, N - n); for (let i = 0; i < N; i++) { const id = i >= at && i < at + n ? rest[i - at] : null; if (id) H[i] ||= room.rack(i); if (H[i]) show(H[i], id, 1.0); }
   },
   clipOn(o, f, a) { // the bottom slot grips a strand of the winding, the last loop goes through the middle, and its end is pressed into a slot
@@ -75,7 +75,7 @@ export const Bench = {
     const B = {}; for (const [id, q] of Object.entries(this.save.best || {})) { const [m, c] = id.split(':'); if (MODELS[m] && !MODELS[m].part && !(B[m]?.s >= q.s)) B[m] = { m, s: q.s, f: q.f, c: c?.split(',') }; } return Object.values(B).sort((a, b) => b.s - a.s).slice(0, 6);
   },
   decor() {
-    const L = this.topPrints(), key = JSON.stringify(L); if (key === this.shelfK) return; this.shelfK = key; this.shelfG?.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.shelfG?.removeFromParent(); const G = this.shelfG = new THREE.Group(), S = this.st.room.shelf; this.st.scene.add(G);
+    const L = this.topPrints(), key = JSON.stringify(L); if (key === this.shelfK) return; this.shelfK = key; this.shelfG?.traverse(o => { disposeGeo(o.geometry); o.material?.dispose(); }); this.shelfG?.removeFromParent(); const G = this.shelfG = new THREE.Group(), S = this.st.room.shelf; this.st.scene.add(G);
     const Q = L.map((o, i) => {
       const m = finishedPrint(o.m, o.c && MODELS[o.m].col ? o.c.map(q => this.fil(q)) : this.fil(o.f) || this.fil('orange'), 1), g = new THREE.Group(); g.add(m); m.rotation.y = -.3 + (i * 37 % 5) * .11; if (o.m === 'gear') m.rotation.set(PI / 2 - .32, 0, 0); if (o.m === 'pod') m.rotation.set(PI / 2, 0, 0);
       const b = new THREE.Box3().setFromObject(m, true), v = b.getSize(new THREE.Vector3()), k = min(1, 68 / v.x, 104 / v.z, 72 / v.y); m.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale.setScalar(k); G.add(g); return [g, v.x * k];
