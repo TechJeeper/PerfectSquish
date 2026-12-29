@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.25.2', name: 'Right way up', date: 'December 28, 2026', fixed: [
+    'The heat gun was upside down. It has a proper pistol grip, a trigger at the front, a cord that goes somewhere, and hot air that no longer looks like whiskers.',
+    'The heat gun and the pocket torch have solid metal nozzles now. You could see straight through them.',
+  ] },
   { v: '0.25.1', name: 'Steady glow', date: 'December 28, 2026', added: [
     'On a computer, the Orders, Models, Community and Shop menu stays at the top of the sidebar while you scroll.',
   ], fixed: [
