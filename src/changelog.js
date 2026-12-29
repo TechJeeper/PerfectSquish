@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.27.4', name: 'Lights out', date: 'December 29, 2026', added: [], fixed: [
+    'The UV light button only shows up when the print has glow filament in it.',
+  ] },
   { v: '0.27.3', name: 'Look around', date: 'December 29, 2026', added: [
     'On a phone you can tuck the menu away: tap the handle at its top edge, or swipe it down. Then drag to look around your bench, and use two fingers to move and zoom. The handle, a swipe up or any tab brings it back.',
   ], fixed: [] },
