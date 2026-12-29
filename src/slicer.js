@@ -15,9 +15,10 @@ class Grow {
 
 // How many of a model fit on the plate, and where each one goes. Gaps leave room for the nozzle, and for a brim.
 // what the printer on the bench can fit: printable width and depth, purge line position, most copies
-export const PLATE = { w: 196, h: 156, line: -96, max: 9 };
+// crisps are flat, so they may sit closer together and closer to the edge: cw, ch and cmax
+export const PLATE = { w: 196, h: 156, line: -96, max: 9, cw: 222, ch: 178, cmax: 20 };
 export function layout(key, n = 12, brim = false) {
-  const b = MODELS[key].b, g = brim ? 18 : 9, w = b[1] - b[0], h = b[3] - b[2], cols = max(1, Math.floor((PLATE.w + g) / (w + g))), rows = max(1, Math.floor((PLATE.h + g) / (h + g))), fit = min(PLATE.max, cols * rows), N = max(1, min(n, fit));
+  const b = MODELS[key].b, flat = key === 'crisp' && !brim, g = brim ? 18 : flat ? 5 : 9, w = b[1] - b[0], h = b[3] - b[2], rows = max(1, Math.floor(((flat ? PLATE.ch : PLATE.h) + g) / (h + g))), cols = max(1, min(Math.floor(((flat ? PLATE.cw : PLATE.w) + g) / (w + g)), flat ? Math.floor(PLATE.cmax / rows) : 99)), fit = flat ? cols * rows : min(PLATE.max, cols * rows), N = max(1, min(n, fit));
   let best = null; for (let c = 1; c <= min(cols, N); c++) { const r = ceil(N / c); if (r > rows) continue; const s = max(c * (w + g), r * (h + g)); if (!best || s < best.s) best = { s, c, r }; }
   const at = []; for (let i = 0; i < N; i++) { const r = Math.floor(i / best.c), k = i % best.c, inRow = min(best.c, N - r * best.c); at.push([(k - (inRow - 1) / 2) * (w + g), (r - (best.r - 1) / 2) * (h + g)]); }
   return { fit, at };

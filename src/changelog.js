@@ -1,6 +1,13 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.27.2', name: 'Family size bag', date: 'December 29, 2026', added: [
+    'Parts that do not touch each other now come off the plate one by one when you flex it. Each one rides the bend, pops loose and hops by itself. That goes for crisps, several copies and kits with loose parts.',
+  ], fixed: [
+    'The glue stick only stands on the bench while you own bed adhesive.',
+    '“Print a plate” fills the plate with MakerCrisps: 20 on a standard bed, 9 on the Rattan Mini. If you are short on filament, it prints as many as you have enough for.',
+    'Crisps sit closer together and use lighter infill. Because they lie flat, a full plate is no riskier than six were.',
+  ] },
   { v: '0.27.1', name: 'Extra crispy', date: 'December 29, 2026', added: [
     'Community has a MakerCrisps card above the fests, and the bowl and the case can be tapped to see your collection.',
     'With two rolls that go together, your crisps start out in two colors, with the color change already set.',

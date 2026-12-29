@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { T } from './slicer.js';
 import { frameU, PLATEGL } from './core.js';
+import { ISL_GLSL, islU } from './pops.js';
 
 const { hypot, sin, cos, min, max, abs, sqrt, PI } = Math;
 const RV = 6;
@@ -46,14 +47,14 @@ export function makeFilamentUniforms() {
     uNow: { value: 0 }, uTopY: { value: 1000 }, uLh: { value: 0.2 }, uTypeMode: { value: 0 },
     uTypeCol: { value: TYPE_COLORS.map(c => new THREE.Color(c)) },
     uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uFlex: { value: 0 }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uTool2: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uToolX: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -1, 0)) }, uPlate: { value: 0 }, uPlateK: { value: 0 }, uSparkle: { value: 0 }, uFx: { value: 0 }, uFx2: { value: new THREE.Color(1, 1, 1) }, uTrans: { value: 0.25 }, uCell: { value: 4 }, uGlowK: glowK, uGlow: { value: new THREE.Vector4() }, uToolG: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
-    uLightDir: { value: new THREE.Vector3(0.3, 0.9, 0.3) },
+    uLightDir: { value: new THREE.Vector3(0.3, 0.9, 0.3) }, ...islU(),
   };
 }
 
-const WARP_GLSL = `
+const WARP_GLSL = ISL_GLSL + `
 uniform vec4 uWarp; uniform float uFlex;
 // purge line and skirt are stuck to the sheet, so they follow it when it is flexed
-vec3 warpPos(vec3 p, float ty){ if (abs(ty * 255. - 5.) < .5) { if (abs(uFlex) < 1e-5) return p; float R = 1. / uFlex, a = p.x * uFlex; return vec3(sin(a) * (R - p.y), R - cos(a) * (R - p.y), p.z); } float s = max(0., dot(p.xz, uWarp.xy) - uWarp.z); p.y += uWarp.w * s * s * 0.012 * exp(-p.y*0.012); return p; }`;
+vec3 warpPos(vec3 p, float ty){ if (abs(ty * 255. - 5.) < .5) { if (abs(uFlex) < 1e-5) return p; float R = 1. / uFlex, a = p.x * uFlex; return vec3(sin(a) * (R - p.y), R - cos(a) * (R - p.y), p.z); } float s = max(0., dot(p.xz, uWarp.xy) - uWarp.z); p.y += uWarp.w * s * s * 0.012 * exp(-p.y*0.012); return islPos(p); }`;
 
 export function makeFilamentMaterial(spec, U, quality = 1) {
   const m = new THREE.MeshPhysicalMaterial({ color: spec.color, roughness: spec.rough ?? 0.5, metalness: spec.metal ?? 0, specularIntensity: spec.spec ?? 0.8 });
@@ -65,7 +66,7 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aMacro; attribute vec4 aInfo; attribute float aT;
       varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc; ${WARP_GLSL}`)
-      .replace('#include <begin_vertex>', `vec3 transformed = warpPos(position, aInfo.x); vec3 am = aMacro.xyz; if (am.y < -.5 && normal.y > -.05) am = -am; vMacroN = normalMatrix * am; vDn = normalMatrix * vec3(0., -1., 0.); vV = aMacro.w; vInfo = aInfo; vT = aT; vLoc = position;`);
+      .replace('#include <begin_vertex>', `vec3 transformed = warpPos(position, aInfo.x); vec3 am = aMacro.xyz; if (am.y < -.5 && normal.y > -.05) am = -am; vMacroN = normalMatrix * (islM * am); vDn = normalMatrix * (islM * vec3(0., -1., 0.)); if (uIslGo > .5) vNormal = normalize(normalMatrix * (islM * normal)); vV = aMacro.w; vInfo = aInfo; vT = aT; vLoc = position;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc;
       uniform float uNow, uTopY, uLh, uTypeMode, uSparkle, uTrans, uCell, uFx; uniform vec3 uFx2; vec3 fRain(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); } uniform vec3 uTypeCol[8]; uniform vec3 uTool[8], uTool2[8]; uniform vec4 uToolX[8]; uniform float uMulti, uPlate, uPlateK; ${PLATEGL} uniform vec3 uLightDir; uniform float uGlowK; uniform vec4 uGlow, uToolG[8];
@@ -112,7 +113,7 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
 }
 export function makeFilamentDepth(U) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  m.onBeforeCompile = s => { s.uniforms.uWarp = U.uWarp; s.uniforms.uFlex = U.uFlex; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo;\n' + WARP_GLSL).replace('#include <begin_vertex>', 'vec3 transformed = warpPos(position, aInfo.x);'); };
+  m.onBeforeCompile = s => { s.uniforms.uWarp = U.uWarp; s.uniforms.uFlex = U.uFlex; for (const k in islU()) s.uniforms[k] = U[k]; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo;\n' + WARP_GLSL).replace('#include <begin_vertex>', 'vec3 transformed = warpPos(position, aInfo.x);'); };
   return m;
 }
 
@@ -302,9 +303,9 @@ export class Strings {
     g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 300);
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uCol: { value: new THREE.Color() }, uRes: { value: 900 }, uMelt: { value: new THREE.Vector4(0, -999, 0, 0) }, uLit: { value: 1 } },
-      vertexShader: `attribute vec4 dir; attribute float ord; varying float vA; varying float vS; uniform float uRes;
-        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vec3 d = normalize((modelViewMatrix*vec4(dir.xyz,0.)).xyz); vec3 s = normalize(cross(d, normalize(-mv.xyz)));
+      uniforms: { uCol: { value: new THREE.Color() }, uRes: { value: 900 }, uMelt: { value: new THREE.Vector4(0, -999, 0, 0) }, uLit: { value: 1 }, ...islU() },
+      vertexShader: ISL_GLSL + `attribute vec4 dir; attribute float ord; varying float vA; varying float vS; uniform float uRes;
+        void main(){ vec4 mv = modelViewMatrix*vec4(islPos(position),1.); vec3 d = normalize((modelViewMatrix*vec4(dir.xyz,0.)).xyz); vec3 s = normalize(cross(d, normalize(-mv.xyz)));
         float px = -mv.z * 2. / (projectionMatrix[1][1]*uRes); float r = .035 * ord; float w = max(r, px*.75); vA = min(1., r/w*1.6); vS = dir.w; mv.xyz += s*w*dir.w; gl_Position = projectionMatrix*mv; }`,
       fragmentShader: `uniform vec3 uCol; uniform float uLit; varying float vA; varying float vS; void main(){ float e = 1.-vS*vS; if(vA<.004) discard; gl_FragColor = vec4(uCol*(.55+.6*e)*uLit + .10*e*uLit, vA*(.35+.65*e)); }`,
     });

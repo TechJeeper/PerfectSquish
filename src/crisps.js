@@ -26,7 +26,7 @@ function build(t) {
   const L = letters(t), Q = PI / 4;
   return (x, y, z) => { const r = hypot(x, y); let d = max(r - RAD, z - T0); if (z > T0 - 1 && r < RAD + 1) { const a = atan2(y, x), o = (a - round(a / Q) * Q) * r, rim = max(abs(r - 17.9) - 1.5, abs(o) - 4.3); d = min(d, max(min(rim, L(x, y)), z - TOP, T0 - .6 - z)); } return max(d, -z); };
 }
-MODELS.crisp = { name: 'MakerCrisps', f: (x, y, z) => max(hypot(x, y) - RAD, z - TOP, -z), col: (x, y, z) => z > T0 + .02 ? 1 : 0, colours: ['teal', 'orange'], swapAt: [[T0, 'the letters']], b: [-RAD, RAD, -RAD, RAD, TOP], infill: 40, part: 1 };
+MODELS.crisp = { name: 'MakerCrisps', f: (x, y, z) => max(hypot(x, y) - RAD, z - TOP, -z), col: (x, y, z) => z > T0 + .02 ? 1 : 0, colours: ['teal', 'orange'], swapAt: [[T0, 'the letters']], b: [-RAD, RAD, -RAD, RAD, TOP], infill: 15, part: 1 };
 
 // ---- the crisps other makers bring. w: 0 swaps for any crisp, 1 wants a special one, 2 is rare, 3 wants a plain one ------------
 const P = (x, d, f, o) => { const p = new Path2D(d); if (f) { x.fillStyle = f; x.fill(p); } if (o) { x.lineWidth = o[1]; x.strokeStyle = o[0]; x.lineCap = x.lineJoin = 'round'; x.stroke(p); } };
@@ -67,6 +67,8 @@ const FANS = [ // whoever came over for the bowl
 const WANT = ['Swaps for any crisp.', 'Wants a special one: two colors, glitter, silk or glow.', 'Rare. Wants a special one that scored 85 or better.', 'Wants a plain one. One color, no fuss.'];
 const fits = (b, w) => b.n > 0 && (!w || (w === 3 ? !b.sp : b.sp)) && (w !== 2 || b.s >= 85);
 
+const ONE_G = 2.75, TOP_G = .55; // grams in one crisp, and in its letters, with a little to spare
+
 export const Crisps = {
   // save.crisp: t the letters, b batches in the bowl { c: filaments, n, sp: special, s: score }, c crisps collected
   crS() { return this.save.crisp ||= { b: [], c: [] }; },
@@ -87,7 +89,8 @@ export const Crisps = {
     const ok = i => (!this.fil(i).glow || this.has('hard')) && this.left(i) >= 4, a = [this.bestRoll('PLA'), this.bestRoll()].find(i => i && ok(i)) || this.save.owned[0], lum = i => { const c = new THREE.Color(this.fil(i).color); return c.r * .3 + c.g * .59 + c.b * .11; };
     const b = this.save.owned.filter(i => i !== a && ok(i) && family(this.fil(i)) === family(this.fil(a))).sort((p, q) => abs(lum(q) - lum(a)) - abs(lum(p) - lum(a)))[0]; return b ? [a, b] : [a];
   },
-  crPrint() { this.crMake(); this.ownJob('crisp', { crisp: 1, many: this.save.crisp ? 6 : 3, wants: { surface: 4, first: 3, clean: 2 }, tip: '' }); const [a, b] = this.crPair(); if (this.csel) { if (b) this.csel = [a, b]; } else if (b) { this.fsel = this.fil(a); this.cfg.noz = this.fsel.noz; this.cfg.bed = this.fsel.bed; this.cfg.sw = [{ z: T0, f: b }]; } this.job.tip = `Handouts for the next fest. ${this.csel ? 'Two colors get you better swaps.' : b ? 'Two colors get you better swaps, so a color change at the letters is already set. The printer stops there and you swap the roll.' : 'With a second roll you could print the letters in another color, and that gets you better swaps.'}`; this.slicePanel(); this.reslice(); },
+  crPrint() { this.crMake(); this.ownJob('crisp', { crisp: 1, many: 99, wants: { surface: 4, first: 3, clean: 2 }, tip: '' }); const [a, b] = this.crPair(); if (this.csel) { if (b) this.csel = [a, b]; } else if (b) { this.fsel = this.fil(a); this.cfg.noz = this.fsel.noz; this.cfg.bed = this.fsel.bed; this.cfg.sw = [{ z: T0, f: b }]; } const N = this.cfg.copies, two = !this.csel && b; if (!this.csel) this.cfg.copies = max(1, min(N, Math.floor(this.left(this.fsel.id) / (two ? ONE_G - TOP_G : ONE_G)), two ? Math.floor(this.left(b) / TOP_G) : N)); const n = this.cfg.copies;
+    this.job.tip = `${n < N ? `The plate fits ${N}, and your filament is enough for ${n}.` : `A full plate of ${n}.`} They lie flat, so they hold on well. ${this.csel ? 'Two colors get you better swaps.' : b ? 'Two colors get you better swaps, so a color change at the letters is already set. The printer stops there and you swap the roll.' : 'With a second roll you could print the letters in another color, and that gets you better swaps.'}`; this.slicePanel(); this.reslice(); },
   crName() { this.modal(`<h2>Letters on your crisps</h2><p>Up to four. Crisps already in the bowl get the new letters too.</p><input id="crI" maxlength="4" value="${esc(this.crText())}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Letters"><div class="foot" style="padding:0;border:0"><button data-a="close">Cancel</button><button class="go" data-a="crnameok">Use these</button></div>`); $('crI').addEventListener('keydown', e => { if (e.key === 'Enter') this.act('crnameok'); if (e.key === 'Escape') this.act('close'); }); if (!('ontouchstart' in window)) $('crI').select(); },
   crNameOk() { const t = $('crI').value.toUpperCase().replace(/[^\p{L}\p{N}&!?+]/gu, '').slice(0, 4); this.crS().t = t; if (!t) delete this.save.crisp.t; this.store(); $('modal').hidden = true; this.crMake(); this.crBench(); const y = document.querySelector('#panel .body').scrollTop; this.board('models'); document.querySelector('#panel .body').scrollTop = y; },
   crCase() {
