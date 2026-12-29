@@ -30,7 +30,7 @@ export const Uv = {
       const L = this.lit(), c = new THREE.Color(0, 0, 0); for (const f of L) c.add(new THREE.Color(f.glow === 'rainbow' ? '#8fffd0' : f.glow)); if (L.length) c.multiplyScalar(1 / L.length);
       o = this.uvS = { bl: st.pipe.mOut.uniforms.uBloom.value, k: 0, g: 0, key: st.key.intensity, kc: st.key.color.clone(), rim: st.rim.intensity, env: st.scene.environmentIntensity, wc: st.work.color.clone(), wi: st.work.intensity, lamps, c, n: L.length ? max(...L.map(f => f.gk || 1)) : 0 };
     }
-    const to = this.uv ? 1 : 0, k = gone ? 0 : to > o.k ? min(1, o.k + dt * 2.4) : max(0, o.k - dt * 2.4), g = gone ? 0 : to ? min(1, o.g + dt * k * .8) : max(0, o.g - dt * 3);
+    const to = this.uv ? 1 : 0, k = gone ? 0 : to ? min(1, o.k + dt * 2.4) : max(0, o.k - dt * 2.4), g = gone ? 0 : to ? min(1, o.g + dt * k * .8) : max(0, o.g - dt * 3);
     if (k === o.k && g === o.g && !gone) return; o.k = k; o.g = g; this.photoN = 0; const e = k * k * (3 - 2 * k), glow = g * (2 - g), dim = 1 - e, w = st.work;
     st.key.intensity = o.key * (dim + .3 * e); st.key.color.copy(o.kc).lerp(VIOLET, e); st.rim.intensity = o.rim * dim; st.scene.environmentIntensity = o.env * (dim + .022 * e); for (const [m, i] of o.lamps) m.emissiveIntensity = i * (dim + .02 * e); glowK.value = glow; st.pipe.mOut.uniforms.uBloom.value = o.bl * (1 + 2.4 * glow * e);
     if (k < .5) { if (o.moved) { o.moved = 0; st.hangLight(); o.wi = w.intensity; w.color.copy(o.wc); } w.intensity = o.wi * max(0, 1 - 2 * k); }

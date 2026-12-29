@@ -161,3 +161,4 @@ button.goal{background:none;border:0;padding:4px 0;min-height:40px;text-align:le
 @media (max-width:760px) and (min-height:481px){#panel.short:has(.hold){max-height:calc(100% - 70px)}#panel.short:has(.hold) .body{gap:12px}}
 @media (max-width:480px){#ms .msl,#ms:not(.zz) #msn{flex:none;white-space:nowrap}#ms:not(.zz) header{gap:8px}#ms:not(.zz) header button{flex:none;padding:0 12px}#ms:not(.zz) #msr{font-size:12px;line-height:1.15}}
 .mats{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}.mats button{padding:0 14px;min-height:44px;font-size:16px}.mats .on{background:var(--teal);color:#fff}
+#panel .body{overflow-x:hidden}.nav{display:grid;gap:12px}@media (orientation:landscape) and (min-width:761px) and (min-height:481px){#panel .nav{position:sticky;top:-20px;z-index:3;background:var(--paper);margin:-20px -20px -6px;padding:20px 20px 10px;border-bottom:1px solid var(--line)}}
