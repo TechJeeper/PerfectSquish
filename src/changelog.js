@@ -1,6 +1,18 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.27.1', name: 'Extra crispy', date: 'December 29, 2026', added: [
+    'Community has a MakerCrisps card above the fests, and the bowl and the case can be tapped to see your collection.',
+    'With two rolls that go together, your crisps start out in two colors, with the color change already set.',
+    'More kinds of visitors come over for the crisps, and one maker only wants a plain one.',
+    'A full crisp case is worth 3 extra points at every fest.',
+  ], fixed: [
+    'Crisps and their bowl are shown at real size on fest tables: 40 mm across, like the real thing.',
+    'Prints you make for yourself no longer count toward your star rating. Only customers do.',
+    'Closing the page in the middle of a fest no longer lets you go in again and swap some more.',
+    'The swap screen says which crisp you give away, how many swaps are left and why a rare one is out of reach.',
+    'Back in the slicer returns to MakerCrisps, Escape closes the letters box, and the leaning crisp stands on the bench instead of just above it.',
+  ] },
   { v: '0.27', name: 'Crisp exchange', date: 'December 28, 2026', added: [
     'MakerCrisps, by K2_Heaven: calling cards the size of a poker chip, with your own letters on them. Print a plate under Models. A color change at the letters makes them two colors on any printer.',
     'Take your crisp bowl to a fest. It brings a fourth visitor to your table, and only your best three answers count.',
