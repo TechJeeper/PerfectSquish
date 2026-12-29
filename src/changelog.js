@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.27.3', name: 'Look around', date: 'December 29, 2026', added: [
+    'On a phone you can tuck the menu away: tap the handle at its top edge, or swipe it down. Then drag to look around your bench, and use two fingers to move and zoom. The handle, a swipe up or any tab brings it back.',
+  ], fixed: [] },
   { v: '0.27.2', name: 'Family size bag', date: 'December 29, 2026', added: [
     'Parts that do not touch each other now come off the plate one by one when you flex it. Each one rides the bend, pops loose and hops by itself. That goes for crisps, several copies and kits with loose parts.',
   ], fixed: [
