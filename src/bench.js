@@ -44,6 +44,7 @@ export const Bench = {
     const v = this.pr.views().board, o = this.pr.o; return { ...v, y: v.y + (o ? 118 : 172), d: v.d * (o ? 1.24 : 1.55) };
   },
   dressBench() {
+    this.crBench();
     const s = this.save, room = this.st.room, on = new Set(this.pr.slots.filter(q => q.group.visible).map(q => q.fil?.id)), rest = s.owned.filter(i => !on.has(i) && this.left(i) >= 1).reverse(), dry = this.has('dryer'), key = JSON.stringify([rest.map(i => [i, round(this.left(i) / 15), this.clipped(i)]), dry, s.klips?.f]);
     if (key === this.benchK) return; this.benchK = key; if (dry && !this.dryG) this.makeDryer(); const spare = room.spare, N = room.slots.length, H = room.hung ||= []; let low = null;
     if (dry && rest.length) low = rest.splice(max(0, rest.findIndex(i => this.fil(i).mat === 'TPU')), 1)[0]; else if (rest.length > N) low = rest.splice(N, 1)[0]; // the dryer takes one roll. Without it, one more than the rack holds stays on the bench

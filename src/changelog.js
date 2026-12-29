@@ -1,6 +1,16 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.27', name: 'Crisp exchange', date: 'December 28, 2026', added: [
+    'MakerCrisps, by K2_Heaven: calling cards the size of a poker chip, with your own letters on them. Print a plate under Models. A color change at the letters makes them two colors on any printer.',
+    'Take your crisp bowl to a fest. It brings a fourth visitor to your table, and only your best three answers count.',
+    'Swap crisps with other makers, two at each fest. There are twelve to collect, two of them rare. The rare ones want a special crisp that scored 85 or better. Your collection hangs in a case under the shelf.',
+    'A new achievement for the full set.',
+    'Solar Filament, fifteen new rolls from Troy, Michigan, with Old Computer colors: platinum, the same platinum after thirty years by the window, and two old laptop grays.',
+    'Mystery spools: a cheap full roll of Solar Filament. You find out which one when you open the bag.',
+  ], fixed: [
+    'On a computer, the menu no longer covers part of the pop-up windows.',
+  ] },
   { v: '0.26', name: 'Rack them up', date: 'December 28, 2026', added: [
     'Your filament has a RepRack along the top of the pegboard: printed brackets, two rails, and room for fifteen rolls. It fills up as you buy more, and each roll shows how much is left. Open Filament in the shop to look up at it.',
     'The pliers, the drivers and the ruler moved down to make room.',

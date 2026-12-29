@@ -22,6 +22,7 @@ export const ACH = [
   { id: 'smasher', t: 'Hammer time', d: 'Won a DeathSmasher fight', say: 'I 3D printed a tiny tank with a rider, took it to a fest, and knocked everybody\u2019s head off.', ok: s => s.ds?.w >= 1 },
   { id: 'blob', t: 'The blob of death', d: 'Lost a hotend to a blob, and carried on', say: 'My printer ate itself. I chipped off the blob of death and printed on.', ok: s => s.blobs >= 1 && !s.nozBad },
   { id: 'coolmakes', t: 'As seen on CoolMakes', d: 'Interviewed on the show', say: 'I got interviewed on CoolMakes about my tiny print shop. I brought the spaghetti.', ok: s => s.cm?.iv >= 1 },
+  { id: 'crisps', t: 'Full bag of crisps', d: 'Collected all twelve MakerCrisps', say: 'I swapped my own 3D printed crisps at every fest until I had all twelve.', ok: s => s.crisp?.c?.length >= 12 },
   { id: 'prairie', t: 'Best table in the barn', d: 'Won Prairie RepRap Fest', say: 'I won Prairie RepRap Fest with a table of my own prints.', ok: s => wins(s, 'f1') },
   { id: 'harbour', t: 'Harbor champion', d: 'Won Harbor Layer Jam', say: 'I won Harbor Layer Jam with a table of my own prints.', ok: s => wins(s, 'f2') },
   { id: 'spoolstock', t: 'Guest of honor', d: 'Won Spoolstock', say: 'From a $20 bench to guest of honor at Spoolstock.', ok: s => wins(s, 'f3') },

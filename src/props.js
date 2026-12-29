@@ -46,7 +46,7 @@ export function finishedPrint(key, fil, h) {
 }
 // lets a finished print light up with the UV light
 function glows(m) { const b = m.onBeforeCompile; m.userData = { ...m.userData, key: 'glow' }; const ck = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => 'glow' + (ck?.() || ''); m.onBeforeCompile = s => { b(s); s.uniforms.uGlowK = glowK; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 gl; varying vec3 vGl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGl = gl;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGl; uniform float uGlowK;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGl * uGlowK * (.5 + 1.3 * pow(abs(dot(normalize(normal), normalize(vViewPosition))), 1.6));'); }; }
-export function dropGeometry(key) { if (key.startsWith('p_')) for (const k in thumbs) if (k.startsWith(key)) delete thumbs[k]; for (const k in cache) if (k.startsWith(key + '0') || k.startsWith(key + '1')) { cache[k].dispose(); delete cache[k]; } }
+export function dropGeometry(key) { if (key.startsWith('p_') || key === 'crisp') for (const k in thumbs) if (k.startsWith(key)) delete thumbs[k]; for (const k in cache) if (k.startsWith(key + '0') || k.startsWith(key + '1')) { cache[k].dispose(); delete cache[k]; } }
 // small rendered portraits for the order cards. Lists ask for them with thumbAttr: known ones show at once, new ones are drawn one at a time
 const thumbs = {}, wait = []; let seq = 0, busy = 0;
 const pump = () => { // only what is on screen, or about to be
