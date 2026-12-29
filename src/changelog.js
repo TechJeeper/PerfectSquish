@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.29', name: 'Moving day', date: 'December 29, 2026', added: [
+    'Back up or move your shop, in Settings. Save a file with everything in it, or copy a code and paste it on another device.',
+    'Loading a shop shows what is in it first, and Settings can bring back the one you had before.',
+  ], fixed: [] },
   { v: '0.28.1', name: 'All PETG', date: 'December 29, 2026', added: [
     'PETGAmerica, a shop that sells nothing but PETG: seventeen rolls in basic, matte, clear, shimmer, silk, fade, two-tone, carbon fiber and glow. They dry it well, so it strings less than other PETG.',
     'Fade filament goes from one color to another and back as the print gets taller.',

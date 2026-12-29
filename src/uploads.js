@@ -5,6 +5,7 @@ import { MODELS } from './models.js';
 import { field, colours, fold, keepInk } from './mesh.js';
 import { dropGeometry, thumbAttr } from './props.js';
 import { count } from './stats.js';
+import { openFile } from './backup.js';
 
 const { min, max, abs, round, hypot, cbrt } = Math, $ = i => document.getElementById(i), TOUCH = matchMedia('(pointer: coarse)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,7 +38,7 @@ function register(u, g) {
 
 export const Uploads = {
   async initUps() {
-    this.save.ups ||= []; this.dropZone(); await this.initYours(); await this.initPaint();
+    await this.bkFixFiles(); this.save.ups ||= []; this.dropZone(); await this.initYours(); await this.initPaint();
   },
   async initYours() {
     if (!this.save.ups.length) return;
@@ -55,7 +56,7 @@ export const Uploads = {
     if (this.dzOn) return; this.dzOn = 1; const i = this.upI = document.createElement('input'); i.type = 'file'; i.id = 'upFile'; i.hidden = true; if (!TOUCH) i.accept = '.stl,.3mf'; i.setAttribute('aria-label', 'Choose an STL or 3MF file'); document.body.append(i);
     i.addEventListener('change', () => { const f = i.files[0]; i.value = ''; if (f) this.readUp(f); });
     const has = e => [...(e.dataTransfer?.types || [])].includes('Files'); addEventListener('dragover', e => { if (has(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
-    addEventListener('drop', e => { if (!has(e)) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f || !this.booted || this.busy) return; if (!['board', 'upload', 'menu'].includes(this.state) || !this.save.met && !this.save.n) return this.toast('Finish what you are doing first, then drop the file on the order board.'); this.readUp(f); });
+    addEventListener('drop', e => { if (!has(e)) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f || !this.booted || this.busy) return; if (/\.squish$/i.test(f.name)) return this.bkOpen(() => openFile(f)); if (!['board', 'upload', 'menu'].includes(this.state) || !this.save.met && !this.save.n) return this.toast('Finish what you are doing first, then drop the file on the order board.'); this.readUp(f); });
     $('ui').addEventListener('input', e => { const k = e.target.dataset.up, u = this.ud; if (!k || !u) return; if (k === 'name') u.name = tidy(e.target.value); else { const v = +e.target.value; e.target.style.setProperty('--p', (v - e.target.min) / (e.target.max - e.target.min) * 100 + '%'); u.len = v; this.sizeUp(); } });
   },
   pickUp() { if (this.save.ups.length >= KEEP) return this.toast(`You can keep ${KEEP} models. Remove one to make room.`); this.upI.click(); },
