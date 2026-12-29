@@ -17,6 +17,8 @@ class Grow {
 // what the printer on the bench can fit: printable width and depth, purge line position, most copies
 // crisps are flat, so they may sit closer together and closer to the edge: cw, ch and cmax
 export const PLATE = { w: 196, h: 156, line: -96, max: 9, cw: 222, ch: 178, cmax: 20 };
+// solid layers over and under the infill, unless somebody picks their own
+export const skins = lh => [max(3, ceil(0.8 / lh)), max(3, ceil(0.6 / lh))];
 export function layout(key, n = 12, brim = false) {
   const b = MODELS[key].b, flat = key === 'crisp' && !brim, g = brim ? 18 : flat ? 5 : 9, w = b[1] - b[0], h = b[3] - b[2], rows = max(1, Math.floor(((flat ? PLATE.ch : PLATE.h) + g) / (h + g))), cols = max(1, min(Math.floor(((flat ? PLATE.cw : PLATE.w) + g) / (w + g)), flat ? Math.floor(PLATE.cmax / rows) : 99)), fit = flat ? cols * rows : min(PLATE.max, cols * rows), N = max(1, min(n, fit));
   let best = null; for (let c = 1; c <= min(cols, N); c++) { const r = ceil(N / c); if (r > rows) continue; const s = max(c * (w + g), r * (h + g)); if (!best || s < best.s) best = { s, c, r }; }
@@ -162,6 +164,9 @@ export function* slice(key, p) {
     const dPrev = k ? D[k - 1] : null, dUp = k < nL - 1 ? D[k + 1] : null, sPrev = k ? sup[k - 1] : null;
     const dl = type === T.SPARSE || type === T.SUPPORT ? 0 : 1;
     let exposedAny = 0;
+    // no roof or no floor: how far light gets to this spot through the open infill. 250 is right at the opening, 3 is deep inside
+    const cellH = 1.6 * (p.infill ? 0.5 / (p.infill / 100) : 6), opens = type === T.SUPPORT || type >= T.SKIRT ? 0 : (p.top === 0 ? 1 : 0) | (p.bot === 0 ? 2 : 0);
+    const light = (x, y) => { const q = Math.round((y - y0) / G) * nx + Math.round((x - x0) / G); for (let j = 1; j < 40; j++) { const o = Math.exp(-(j - 1) * lh / cellH); if (o < .06) return 0; if (opens & 1 && (k + j >= nL || D[k + j][q] > -0.35) || opens & 2 && (k - j < 0 || D[k - j][q] > -0.2)) return max(3, Math.round(250 * o)); } return 0; };
     for (let i = 0; i < n; i++) {
       const x = pts[2 * i], y = pts[2 * i + 1];
       PX.push(x); PY.push(y);
@@ -173,6 +178,7 @@ export function* slice(key, p) {
       else { NXa.push(0); NYa.push(0); NZa.push(1); }
       let e = type === T.OUTER || type >= T.SKIRT && type !== T.TOP ? 1 : 0;
       if (dl && !e) { const a = dUp ? samp(dUp, x, y) : 1, b = dPrev ? samp(dPrev, x, y) : 1; if (a > -0.35) e = 1; else if (b > -0.2) e = 2; }
+      if (opens && !e) e = opens & 2 && !k ? 2 : light(x, y);
       EX.push(e); exposedAny |= e;
     }
     const L0 = paths.length, d0 = hypot(pts[0] - curX, pts[1] - curY);
@@ -210,7 +216,7 @@ export function* slice(key, p) {
   };
 
   // how far outside the neighboring layers above and below are: positive means this spot needs solid skin
-  const nt = max(3, ceil(0.8 / lh)), nb = max(3, ceil(0.6 / lh)), inner = -LW * p.walls, thr = -LW * 0.6;
+  const [nt0, nb0] = skins(lh), nt = p.top ?? nt0, nb = p.bot ?? nb0, inner = -LW * p.walls, thr = -LW * 0.6;
   const skin = (k, Sk) => {
     const d = D[k]; let hasIn = false;
     for (let q = 0; q < NN; q++) {
@@ -313,7 +319,8 @@ export function* slice(key, p) {
       if (p.infill > 0) {
         const keep = c => isl[labAt(c[0], c[1])].sparse.push(c), open = s => s <= thr, z = layerZ(k);
         // follow any curve and keep the stretches that run through open infill
-        const trace = (n, at) => { let cur = []; const end = () => { if (cur.length > 4) keep(cur); cur = []; }; for (let i = 0; i <= n; i++) { const [x, y] = at(i), a = (x - x0) / G, b = (y - y0) / G; if (a >= 1 && b >= 1 && a < nx - 2 && b < ny - 2 && samp(d, x, y) < inner + 0.02 && near(Sk, x, y) <= thr) cur.push(x, y); else end(); } end(); };
+        const inn = (x, y) => { const a = (x - x0) / G, b = (y - y0) / G; return a >= 1 && b >= 1 && a < nx - 2 && b < ny - 2 && samp(d, x, y) < inner + 0.1 && near(Sk, x, y) <= thr; }; // lines run on until they touch the wall
+        const trace = (n, at) => { let cur = [], was = false, lx = 0, ly = 0; const end = () => { if (cur.length > 4) keep(cur); cur = []; }; for (let i = 0; i <= n; i++) { const [x, y] = at(i), ok = inn(x, y); if (ok !== was && i) { let [ax, ay, bx, by] = ok ? [x, y, lx, ly] : [lx, ly, x, y]; for (let q = 0; q < 5; q++) { const mx = (ax + bx) / 2, my = (ay + by) / 2; if (inn(mx, my)) { ax = mx; ay = my; } else { bx = mx; by = my; } } cur.push(ax, ay); } if (ok) cur.push(x, y); else end(); was = ok; lx = x; ly = y; } end(); };
         if (pat === 'gyroid') {
           // one slice through sin x cos y + sin y cos z + sin z cos x = 0, solved line by line
           const u = LW / (dens * 2.44), cz = Math.cos(z / u), sz = Math.sin(z / u), flat = abs(cz) >= abs(sz), LA = (flat ? nx : ny) * G / u, LB = (flat ? ny : nx) * G / u, n = ceil(LA * u / 0.55);
@@ -351,6 +358,7 @@ export function* slice(key, p) {
 
   while (layers.length && layers[layers.length - 1].s >= layers[layers.length - 1].e) layers.pop();
   let X = PX.done(), Y = PY.done(), W = PW.done(), O = PO.done(), E = EX.done(), NX = NXa.done(), NY = NYa.done(), NZ = NZa.done(), pathsOut = paths; box = [bx0 * S, bx1 * S, by0 * S, by1 * S]; const one = [box[1] - box[0], box[3] - box[2]];
+  let touch = 0; if (p.bot === 0) for (const q of paths) if (!q.k && q.type !== T.SKIRT && q.type !== T.SUPPORT) for (let i = q.s + 1; i < q.e; i++) touch += hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) * LW; // without a floor only the lines themselves hold on
   if (p.copies > 1) {
     const { at } = layout(key, min(p.copies, max(1, Math.floor((p.maxPts || 6e5) / X.length))), p.brim); copies = at.length;
     if (copies > 1) { const m = multiply([X, Y, W, O, E, NX, NY, NZ], paths, layers, at, box); [X, Y, W, O, E, NX, NY, NZ] = m.A; pathsOut = m.paths; swaps = m.swaps; const xs = at.map(o => o[0]), ys = at.map(o => o[1]), b0 = bad.slice(); bad.length = 0; for (const o of at) for (let i = 0; i < b0.length; i += 3) bad.push(b0[i] + o[0], b0[i + 1] + o[1], b0[i + 2]); box = [box[0] + min(...xs), box[1] + max(...xs), box[2] + min(...ys), box[3] + max(...ys)]; }
@@ -360,7 +368,7 @@ export function* slice(key, p) {
   for (const q of pathsOut) { const h = layers[q.k].h; for (let i = q.s + 1; i < q.e; i++) vol += hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) * W[i] * h * 0.93; }
   grams = vol * 1.24e-3;
   const foot = D[0].reduce((a, v) => a + (v < 0 ? 1 : 0), 0) * G * G;
-  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sagN: hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
+  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: touch ? min(foot, touch * 1.5) : foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sagN: hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
 }
 
 function dilate(a, d, nx, ny) {

@@ -80,8 +80,8 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
         float groove = 1. - 0.62 * smoothstep(0.35, 1.0, abs(vV));
         fAO = mix(groove, 0.74, fSub);
         // light falls off down inside open infill
-        float inner = 1. - step(0.25, vInfo.y);
-        fAO *= mix(1., 0.10 + 0.90 * exp(-max(0., uTopY - vLoc.y) / uCell), inner);
+        float inner = 1. - step(0.99, vInfo.y);
+        fAO *= mix(1., 0.10 + 0.90 * max(vInfo.y, exp(-max(0., uTopY - vLoc.y) / uCell)), inner);
         if (uTypeMode > .5) { diffuseColor.rgb = uTypeCol[int(vInfo.x * 255. + .5)]; }
         else {
           float fxN = uFx, spk = uSparkle; vec3 fx2 = uFx2; if (uMulti > .5) { int ti = int(vInfo.w * 255. + .5); diffuseColor.rgb = uTool[ti]; fxN = uToolX[ti].x; spk = uToolX[ti].y; fx2 = uTool2[ti]; }
@@ -159,7 +159,7 @@ export class FilamentMesh {
     hg.setIndex(hi); hg.boundingSphere = sph; this.head = new THREE.Mesh(hg, material); this.head.frustumCulled = false; this.head.visible = false; this.group.add(this.head);
     this.lastBead = null;
   }
-  listOf(p, i) { if (p.type === T.SUPPORT) return 2; if (p.type === T.SPARSE) return 1; const E = this.R.E; const a = E[min(i, p.e - 1)], b = E[max(p.s, i - 1)]; return a || b ? 0 : 1; }
+  listOf(p, i) { if (p.type === T.SUPPORT) return 2; const E = this.R.E, a = E[min(i, p.e - 1)], b = E[max(p.s, i - 1)]; return a || b ? 0 : 1; }
 
   // cross-section at a point given live state; returns {w,h,cy,ridge,dx}
   // which of the last few layers had nothing under them here
@@ -203,7 +203,7 @@ export class FilamentMesh {
       o.top += k * (.05 * (lu + lv) + .13 * x); o.dx += k * x * .26 * noise1(i * .9 + p.id); if (x > .2 && h1(i * 1.7 + p.id) < .7 * k * min(1, s / 5.5)) { o.w *= .55; o.top -= .10; }
       o.tx += k * r * (-du * lu + dv * lv) * g; o.ty += k * r * (du * lu + dv * lv) * g;
     }
-    if (st.pillow) { const m = Math.cos(PI * fu) * Math.cos(PI * fv), q = st.pillow * (1 - m) ; o.top -= q * .22; o.w *= 1 - .22 * q * h1(i * 2.3 + p.id); o.tx += st.pillow * r * (-fu + fv) * 1.1; o.ty += st.pillow * r * (fu + fv) * 1.1; }
+    if (st.pillow) { const m = Math.cos(PI * fu) * Math.cos(PI * fv), q = st.pillow * (1 - m) ; o.top -= q * .3; o.w *= 1 - .22 * q * h1(i * 2.3 + p.id); o.tx += st.pillow * r * (-fu + fv) * 1.1; o.ty += st.pillow * r * (fu + fv) * 1.1; }
   }
   writeRing(P, N, v, x, y, top, w, h, sx, sy, m, ridge, scale, nScale, ends) {
     // sx,sy: unit side vector in plate space, m: miter scale
@@ -238,7 +238,7 @@ export class FilamentMesh {
         this.mute = st.fell && p.type === T.SUPPORT && X[i] * st.fell.x + Y[i] * st.fell.y > st.fell.c; this.bead(i, p, L, st, o); if (sg) this.sagBead(sg, X[i], Y[i], i, p, st, o);
         const x = X[i] + jx + sx * o.dx, y = Y[i] + jy + sy * o.dx, rj = 118 + noise1(p.k * 2.3) * 110;
         const nMac = R.E[i] === 1 && p.type === T.OUTER ? [NX[i], NZ[i], -NY[i]] : o.tx || o.ty ? (l => [o.tx / l, 1 / l, -o.ty / l])(hypot(o.tx, 1, o.ty)) : [0, R.E[i] === 2 ? -1 : 1, 0];
-        const info = (v, ex) => { for (let k = 0; k < RV; k++) { const q = (v + k) * 4; this.mac[q] = nMac[0] * 127; this.mac[q + 1] = nMac[1] * 127; this.mac[q + 2] = nMac[2] * 127; this.mac[q + 3] = (nMac[1] ? FLATV : WALLV)[k]; this.inf[q] = p.type; this.inf[q + 1] = ex ? 255 : 0; this.inf[q + 2] = rj; this.inf[q + 3] = st.lock ?? (p.tool || 0); this.tt[v + k] = R.tm[i] / 1; } };
+        const info = (v, ex) => { for (let k = 0; k < RV; k++) { const q = (v + k) * 4; this.mac[q] = nMac[0] * 127; this.mac[q + 1] = nMac[1] * 127; this.mac[q + 2] = nMac[2] * 127; this.mac[q + 3] = (nMac[1] ? FLATV : WALLV)[k]; this.inf[q] = p.type; this.inf[q + 1] = R.E[i] > 2 ? R.E[i] : ex ? 255 : 0; this.inf[q + 2] = rj; this.inf[q + 3] = st.lock ?? (p.tool || 0); this.tt[v + k] = R.tm[i] / 1; } };
         const ex = this.listOf(p, i) !== 1;
         if (f) { const v = this.ring++ * RV; this.writeRing(this.pos, this.nor, v, x - ax * o.w * 0.32, y - ay * o.w * 0.32, o.top, o.w, o.h, sx, sy, 1, o.ridge * 0.5, 0.52, 4, [-ax, -ay]); info(v, ex); }
         const v = this.ring++ * RV; this.writeRing(this.pos, this.nor, v, x, y, o.top, o.w, o.h, sx, sy, m, o.ridge, 1, 4, Z2); info(v, ex);

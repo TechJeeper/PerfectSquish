@@ -1,6 +1,19 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.28', name: 'Open top', date: 'December 29, 2026', added: [
+    'Top layers and Bottom layers in the slicer, from 0 to 8. With no top layers the infill stays open for everybody to see. With no bottom layers only walls and infill touch the plate, so it holds on less.',
+    'Too few top layers for the infill underneath, and the roof sinks between the lines.',
+    'A new kind of order: somebody who wants to see the gyroid.',
+    'Extra benches: open an order and pick which printer it goes to. In the shop you choose which printer stands on which bench.',
+    'It matters which printer you leave alone: a precise or closed one fails less often, ASA and ABS want a closed one, and fussy orders are riskier.',
+    'The third bench costs $1200 instead of $1500.',
+  ], fixed: [
+    'An order you opened always printed on your main printer, even with a second bench.',
+    'Tapping Flex it for me again and again kept the plate from ever finishing.',
+    'Gyroid infill now reaches the walls.',
+    'Messages no longer hide behind the menu on a computer.',
+  ] },
   { v: '0.27.4', name: 'Lights out', date: 'December 29, 2026', added: [], fixed: [
     'The UV light button only shows up when the print has glow filament in it.',
   ] },
