@@ -1,6 +1,13 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.26', name: 'Rack them up', date: 'December 28, 2026', added: [
+    'Your filament has a RepRack along the top of the pegboard: printed brackets, two rails, and room for fifteen rolls. It fills up as you buy more, and each roll shows how much is left. Open Filament in the shop to look up at it.',
+    'The pliers, the drivers and the ruler moved down to make room.',
+  ], fixed: [
+    'Going from close-up to time lapse turns the camera back to the whole print.',
+    'The strand held by a K2_Klip has the color of its roll again instead of black.',
+  ] },
   { v: '0.25.3', name: 'Tidy shelves', date: 'December 28, 2026', fixed: [
     'Models only lists the kits you own. The others wait in the shop.',
     'Hambrosia no longer has a button of its own among the filament types. Its rolls are under ASA and ABS, where they belong. Glow PLA shows up under PLA too.',

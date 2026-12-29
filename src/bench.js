@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MODELS } from './models.js';
 import { rbox, cyl, bcyl, tube, shapeGeo } from './printer.js';
-import { Kit, material } from './core.js';
+import { Kit, material, hookNormalMatrix } from './core.js';
 import { canvasTex } from './textures.js';
 import { finishedPrint, thumbAttr } from './props.js';
 import { ROLL } from './rolls.js';
@@ -19,6 +19,7 @@ const near1 = v => clamp(round(v), -1, 1);
 MODELS.klips = { name: 'K2_Klips', f: (x, y, z) => klip(x - 22 * near1(x / 22), y - 20 * near1(y / 20), z), b: [-31.6, 31.6, -28.6, 28.6, 6], infill: 40, part: 1 };
 MODELS.klip1 = { name: 'K2_Klip', f: klip, b: [-9.7, 9.7, -8.6, 8.6, 6], infill: 40, part: 1 };
 export const KLIPS = 9;
+const MID = 6; // the rack fills from around this slot, over the printer
 
 export const Bench = {
   clipped(id) { const i = this.save.owned.indexOf(id); return i >= 0 && i < (this.save.klips?.n || 0); },
@@ -38,15 +39,21 @@ export const Bench = {
   },
 
   // ---- rolls and dryer. Only what you own, and what is on the printer is not on the bench as well
+  deskView(tab) { // stand back far enough to see the rack, and look up at it while choosing filament
+    if (tab === 'filament') { const n = min(15, this.save.owned.length); return { x: -30, y: 640, z: -215, d: 800 + n * 32, a: -.2, p: .05, f: 30 }; }
+    const v = this.pr.views().board, o = this.pr.o; return { ...v, y: v.y + (o ? 118 : 172), d: v.d * (o ? 1.24 : 1.55) };
+  },
   dressBench() {
     const s = this.save, room = this.st.room, on = new Set(this.pr.slots.filter(q => q.group.visible).map(q => q.fil?.id)), rest = s.owned.filter(i => !on.has(i) && this.left(i) >= 1).reverse(), dry = this.has('dryer'), key = JSON.stringify([rest.map(i => [i, round(this.left(i) / 15), this.clipped(i)]), dry, s.klips?.f]);
-    if (key === this.benchK) return; this.benchK = key; if (dry && !this.dryG) this.makeDryer(); const O = room.spools, spare = O[3], put = [null, null, null, null]; if (dry) { const w = rest.findIndex(i => this.fil(i).mat === 'TPU'); if (rest.length) put[3] = rest.splice(max(0, w), 1)[0]; } for (const i of [0, 1, 2, 3]) if (!put[i] && !(dry && i === 3)) put[i] = rest.shift() || null;
+    if (key === this.benchK) return; this.benchK = key; if (dry && !this.dryG) this.makeDryer(); const spare = room.spare, N = room.slots.length, H = room.hung ||= []; let low = null;
+    if (dry && rest.length) low = rest.splice(max(0, rest.findIndex(i => this.fil(i).mat === 'TPU')), 1)[0]; else if (rest.length > N) low = rest.splice(N, 1)[0]; // the dryer takes one roll. Without it, one more than the rack holds stays on the bench
     if (dry && spare.group.parent !== this.dryG) { this.dryG.add(spare.group); spare.group.position.set(0, 119, 0); spare.group.rotation.set(PI / 2, 0, 0); }
-    O.forEach((o, i) => { const id = put[i]; o.group.visible = !!id; o.clip?.removeFromParent(); o.clip = null; if (!id) return; const f = this.fil(id); o.paint(f); o.fill(max(.04, min(1, this.left(id) / ROLL))); if (this.clipped(id) && !(dry && i === 3)) this.clipOn(o, f, i === 3 ? 1.75 : 1.0); });
+    const show = (o, id, a) => { o.group.visible = !!id; o.clip?.removeFromParent(); o.clip = null; if (!id) return; const f = this.fil(id); o.paint(f); o.fill(max(.04, min(1, this.left(id) / ROLL))); if (a && this.clipped(id)) this.clipOn(o, f, a); };
+    show(spare, low, dry ? 0 : 1.75); const n = min(N, rest.length), at = clamp(round(MID - (n - 1) / 2), 0, N - n); for (let i = 0; i < N; i++) { const id = i >= at && i < at + n ? rest[i - at] : null; if (id) H[i] ||= room.rack(i); if (H[i]) show(H[i], id, 1.0); }
   },
   clipOn(o, f, a) { // the bottom slot grips a strand of the winding, the last loop goes through the middle, and its end is pressed into a slot
     const g = o.clip = new THREE.Group(), R = o.radius, m = finishedPrint('klip1', this.fil(this.save.klips.f), .4); m.matrixAutoUpdate = false; m.matrix.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)).setPosition(R + 7, 0, 3); g.add(m);
-    const at = z => sqrt(R * R - z * z), wire = pts => { const t = new THREE.Mesh(tube(pts, .88, 56, 8), o.wireM); t.castShadow = true; g.add(t); }; (o.wireM ||= material({ color: f.color, roughness: .4 })).color.set(f.color);
+    const at = z => sqrt(R * R - z * z), wire = pts => { const q = tube(pts, .88, 56, 8); q.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count).fill(1), 1)); const t = new THREE.Mesh(q, o.wireM); hookNormalMatrix(t); t.castShadow = true; g.add(t); }; (o.wireM ||= material({ color: f.color, roughness: .4 })).color.set(f.color);
     wire([[at(38), 0, -38], [at(24) + .5, 0, -24], [R + 1.5, 0, -11], [R + 2.4, 0, -3], [R + 2.4, 0, 3], [R + 1.5, 0, 11], [at(24) + .5, 0, 24], [at(38), 0, 38]]); // held in the bottom slot
     wire([[at(34) + .3, 3.6, -34], [R + 3, 2.4, -17], [R + 7, 0, -4], [R + 7, 0, 5], [R + 8.3, 3, 12], [R + 10.5, 5.6, 11], [R + 9.3, 4, 4], [R + 9.3, 4, -8]]); g.rotation.y = -a; o.group.add(g);
   },
