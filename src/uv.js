@@ -1,16 +1,16 @@
 // Glow in the dark: the UV light over a finished print, and the nozzle the glowing powder needs.
 import * as THREE from 'three';
-import { UPGRADES } from './data.js';
+import { UPGRADES, hardOnly } from './data.js';
 import { glowK } from './filament.js';
 
 const { min, max } = Math, $ = id => document.getElementById(id), VIOLET = new THREE.Color(0x3a10ff), LOOK = { inspect: 1, report: 1 };
 export const Uv = {
   // every roll that goes into this print
   rollsIn() { const c = this.csel || [this.fsel.id, ...((this.SR || this.R)?.sw || []).map(s => s.f)]; return c.map(i => this.fil(i)); },
-  gritty() { return this.rollsIn().some(f => f?.glow); },
+  gritty() { return this.rollsIn().some(hardOnly); },
   hardBox() {
     const p = this.price(UPGRADES.find(u => u.id === 'hard')), poor = this.save.money < p;
-    this.modal(`<h2>This needs a hardened nozzle</h2><p>What glows in this filament is a ground-up mineral, and it is harder than brass. It would sand your nozzle wide open in a few prints. Hardened steel shrugs it off.</p>${poor ? `<p class="need"><b>$${p - this.save.money} to go.</b> Until then, any other roll will do.</p>` : ''}<div class="foot" style="padding:0;border:0"><button data-a="close">Not yet</button><button class="go" data-a="hardbuy" ${poor ? 'disabled' : ''}>Fit one, $${p}</button></div>`);
+    this.modal(`<h2>This needs a hardened nozzle</h2><p>${this.rollsIn().some(f => f?.cf) ? 'This filament is full of chopped carbon fiber, and it cuts into brass.' : 'What glows in this filament is a ground-up mineral, and it is harder than brass.'} It would sand your nozzle wide open in a few prints. Hardened steel shrugs it off.</p>${poor ? `<p class="need"><b>$${p - this.save.money} to go.</b> Until then, any other roll will do.</p>` : ''}<div class="foot" style="padding:0;border:0"><button data-a="close">Not yet</button><button class="go" data-a="hardbuy" ${poor ? 'disabled' : ''}>Fit one, $${p}</button></div>`);
   },
   hardBuy() {
     const s = this.save, p = this.price(UPGRADES.find(u => u.id === 'hard')); if (this.has('hard') || s.money < p) return; s.money -= p; s.up.push('hard'); this.store(); this.purse(); $('modal').hidden = true;

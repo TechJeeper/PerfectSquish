@@ -1,6 +1,6 @@
 // Filament is a consumable. Every roll has grams on it, prints use them up as they go,
 // and a roll that runs dry stops the printer until something new is loaded.
-import { FILAMENTS } from './data.js';
+import { FILAMENTS, hardOnly } from './data.js';
 const { min, max, round, ceil } = Math, $ = id => document.getElementById(id);
 export const ROLL = 150, START = { orange: 90, white: 60 };
 const g1 = v => v >= 10 ? round(v) + ' g' : v.toFixed(1) + ' g';
@@ -26,7 +26,7 @@ export const Rolls = {
   left(id) { return this.save.fil?.[id] ?? (this.save.owned.includes(id) ? ROLL : 0); },
   use(id, g) { (this.save.fil ||= {})[id] = max(0, this.left(id) - g); },
   // the fullest roll of a material, or the wanted one if there is anything on it
-  bestRoll(mat, want) { const o = this.save.owned.filter(q => !mat || this.fil(q).mat === mat).filter(q => !this.fil(q).glow || this.has('hard')); if (want && o.includes(want) && this.left(want) >= 12) return want; return o.sort((a, b) => this.left(b) - this.left(a))[0]; },
+  bestRoll(mat, want) { const o = this.save.owned.filter(q => !mat || this.fil(q).mat === mat).filter(q => !hardOnly(this.fil(q)) || this.has('hard')); if (want && o.includes(want) && this.left(want) >= 12) return want; return o.sort((a, b) => this.left(b) - this.left(a))[0]; },
   // printed straight from your rolls? Color orders come with their own plastic, billed by the gram
   ownRoll() { return !this.csel; },
   rollLow() { const R = this.SR; if (R?.sw) return !!this.shortRoll()?.out; return this.ownRoll() && R && this.left(this.fsel.id) < max(1, R.grams * .12); },

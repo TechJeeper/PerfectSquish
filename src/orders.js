@@ -1,6 +1,6 @@
 // The order book: the hand-written jobs first, then regulars who come back with a twist.
 // Everything is seeded from the number of orders shipped, so the board stays put until one goes out.
-import { JOBS, MACHINES } from './data.js';
+import { JOBS, MACHINES, hardOnly } from './data.js';
 import { MODELS } from './models.js';
 import { register, LIB } from './studio.js';
 const { round, max, min, abs } = Math;
@@ -37,7 +37,7 @@ const PETS = [['Ada, age nine', 'A creature with horns. It guards my desk. Any c
 export const Orders = {
   reg(n, i) { // one generated order, always the same one for the same shop
     const s = this.save, R = seeded(n * 7919 + i * 104729 + 17), rp = s.rep, pick = a => a[R() * a.length | 0], up = 1 + min(rp, 600) / 2400, id = `g${n}_${i}`, r = R();
-    const own = s.owned.map(f => this.fil(f)).filter(f => f.mat === 'PLA' && (!f.glow || this.has('hard')));
+    const own = s.owned.map(f => this.fil(f)).filter(f => f.mat === 'PLA' && (!hardOnly(f) || this.has('hard')));
     if (n > 3 && r < .34) { // things nobody has a file for: the player's own design tools make them
       const k = r < .15 ? 'tag' : r < .25 ? 'pot' : 'critter', S = k === 'tag' ? pick(TAGS) : k === 'pot' ? ['', ...pick(POTS)] : ['', ...pick(PETS)], rr = (a, b, st = 1) => +(a + Math.round(R() * (b - a) / st) * st).toFixed(2);
       const p = k === 'tag' ? { s: 12, t: 2.4, r: 4, up: 1.2 } : k === 'pot' ? { h: rr(40, 66), r: rr(14, 20), belly: rr(2, 9), lip: rr(0, 7), n: rr(5, 14), dep: rr(.6, 1.8, .2), tw: rr(-2, 2, .2) } : { h: rr(32, 46), fat: rr(.85, 1.15, .05), eyes: rr(1, 3), horn: rr(3, 8), arm: rr(.4, .9, .1), spike: rr(0, 5) };
@@ -97,7 +97,7 @@ export const Orders = {
       `<button data-a="board">Back</button><button class="go" data-a="farm" ${r && this.left(r) >= g ? '' : 'disabled'}>Start it there</button>`, 'tall');
   },
   farGrams(j) { return (BASE[j.model]?.[1] || this.SR?.one?.grams || (this.SR && this.SR.grams / (this.SR.copies || 1)) || 8) * (j.need?.copies || 1); },
-  farRoll(j) { const F = this.fsel, q = j.need || {}; if (this.state === 'slice' && this.save.owned.includes(F.id) && (q.col ? q.col === F.id : q.mat ? F.mat === q.mat || F.mat === q.or : F.mat === 'PLA' || F.mat === 'PETG') && (!F.glow || this.has('hard')) && this.left(F.id) >= this.farGrams(j)) return F.id; const own = m => m && this.bestRoll(m); return j.need?.col || (j.need?.mat ? own(j.need.mat) || own(j.need.or) : own('PLA')); },
+  farRoll(j) { const F = this.fsel, q = j.need || {}; if (this.state === 'slice' && this.save.owned.includes(F.id) && (q.col ? q.col === F.id : q.mat ? F.mat === q.mat || F.mat === q.or : F.mat === 'PLA' || F.mat === 'PETG') && (!hardOnly(F) || this.has('hard')) && this.left(F.id) >= this.farGrams(j)) return F.id; const own = m => m && this.bestRoll(m); return j.need?.col || (j.need?.mat ? own(j.need.mat) || own(j.need.or) : own('PLA')); },
   // the chance that an unwatched print fails, and the one thing worth saying about it. It depends on the printer, the plastic and how fussy the order is
   farOdds(j) {
     const m = MACHINES.find(q => q.id === this.at), q = j.need || {}, r = this.farRoll(j), mat = r ? this.fil(r).mat : 'PLA', n = this.pname(this.at), new1 = m.tune && (this.save.ran?.[m.id] || 0) < m.tune; let o = .16 - max(0, .8 - m.err) * .24, why = o < .13 ? `The ${n} is precise, so it fails less often.` : `The ${n} is a plain, honest printer. A more precise one would fail less often.`;

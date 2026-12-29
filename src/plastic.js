@@ -46,7 +46,7 @@ export const Plastic = {
   },
   recolor() { this.repanel(); if (this.pvU) this.csel.forEach((c, k) => this.toolU(this.pvU, k, this.fil(c))); this.photoN = 0; this.showEst(); },
   repanel() { const s = $('panel').querySelector('.body')?.scrollTop || 0; this.slicePanel(); $('panel').querySelector('.body').scrollTop = s; },
-  toolU(U, i, f) { U.uTool.value[i].set(f.color); U.uTool2.value[i].set(f.color2 || f.color); U.uToolX.value[i].set(['rainbow', 'shift', 'sprinkles'].indexOf(f.fx) + 1, f.sparkle || 0, f.rough ?? .5, f.metal || 0); toolGlow(U, i, f); },
+  toolU(U, i, f) { U.uTool.value[i].set(f.color); U.uTool2.value[i].set(f.color2 || f.color); U.uToolX.value[i].set(['rainbow', 'shift', 'sprinkles', 'fade', 'dual'].indexOf(f.fx) + 1, f.sparkle || 0, f.rough ?? .5, f.metal || 0); toolGlow(U, i, f); },
 
   // ---- color changes by hand, for printers with one nozzle --------------------------------
   canSwap() { return !this.csel && this.tools() < 2; },

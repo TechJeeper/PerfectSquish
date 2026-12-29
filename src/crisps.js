@@ -6,7 +6,7 @@ import { finishedPrint, dropGeometry } from './props.js';
 import { material, Kit, hookNormalMatrix } from './core.js';
 import { canvasTex } from './textures.js';
 import { rbox } from './printer.js';
-import { special } from './data.js';
+import { special, hardOnly } from './data.js';
 import { family } from './plastic.js';
 
 const { PI, sin, cos, min, max, abs, hypot, round, sqrt, ceil, atan2, random } = Math, $ = i => document.getElementById(i);
@@ -86,7 +86,7 @@ export const Crisps = {
     return `<h3 id="crispH">MakerCrisps</h3><div class="job crc" style="cursor:default"><img alt="" src="${me}"><h3>${n ? `${n} in your bowl` : 'Your own calling card'}</h3><span>By K2_Heaven. The size of a poker chip, with your letters on it. Take some to a fest: the bowl brings one more visitor to your table, and other makers swap theirs for yours.${n ? ` ${sp ? `${sp === n ? 'All' : sp} of them special.` : 'None of them special yet. Two colors, glitter, silk or glow get the best swaps.'}` : ''}</span><div class="prow"><button data-a="crisp">Print a plate</button><button data-a="crname">Letters: ${esc(this.crText())}</button><button data-a="crcase">Collection, ${s?.c.length || 0} of ${CRISPS.length}</button></div></div>`;
   },
   crPair() { // the two rolls with the most contrast, so the letters can be read. One roll makes a plain crisp
-    const ok = i => (!this.fil(i).glow || this.has('hard')) && this.left(i) >= 4, a = [this.bestRoll('PLA'), this.bestRoll()].find(i => i && ok(i)) || this.save.owned[0], lum = i => { const c = new THREE.Color(this.fil(i).color); return c.r * .3 + c.g * .59 + c.b * .11; };
+    const ok = i => (!hardOnly(this.fil(i)) || this.has('hard')) && this.left(i) >= 4, a = [this.bestRoll('PLA'), this.bestRoll()].find(i => i && ok(i)) || this.save.owned[0], lum = i => { const c = new THREE.Color(this.fil(i).color); return c.r * .3 + c.g * .59 + c.b * .11; };
     const b = this.save.owned.filter(i => i !== a && ok(i) && family(this.fil(i)) === family(this.fil(a))).sort((p, q) => abs(lum(q) - lum(a)) - abs(lum(p) - lum(a)))[0]; return b ? [a, b] : [a];
   },
   crPrint() { this.crMake(); this.ownJob('crisp', { crisp: 1, many: 99, wants: { surface: 4, first: 3, clean: 2 }, tip: '' }); const [a, b] = this.crPair(); if (this.csel) { if (b) this.csel = [a, b]; } else if (b) { this.fsel = this.fil(a); this.cfg.noz = this.fsel.noz; this.cfg.bed = this.fsel.bed; this.cfg.sw = [{ z: T0, f: b }]; } const N = this.cfg.copies, two = !this.csel && b; if (!this.csel) this.cfg.copies = max(1, min(N, Math.floor(this.left(this.fsel.id) / (two ? ONE_G - TOP_G : ONE_G)), two ? Math.floor(this.left(b) / TOP_G) : N)); const n = this.cfg.copies;

@@ -21,11 +21,12 @@ export const glowK = { value: 0 };
 const glowV = (v, f) => { if (!f?.glow) return v.set(0, 0, 0, 0); if (f.glow === 'rainbow') return v.set(1, 1, 1, 2); const c = fxTmp.set(f.glow); return v.set(c.r, c.g, c.b, f.gk || 1); };
 export const glowAt = (f, y, c) => !f?.glow ? c.setRGB(0, 0, 0) : f.glow === 'rainbow' ? (rain(y / 45, c), c.setRGB(c.r ** 1.8 * 1.3, c.g ** 1.8 * 1.3, c.b ** 1.8 * 1.3)) : c.set(f.glow).multiplyScalar(f.gk || 1);
 export const toolGlow = (U, i, f) => glowV(U.uToolG.value[i], f);
-const FX = ['rainbow', 'shift', 'sprinkles'];
+const FX = ['rainbow', 'shift', 'sprinkles', 'fade', 'dual'], fadeAt = t => .5 - .5 * Math.cos(6.2832 * t);
 const fract = x => x - Math.floor(x), rain = (t, c) => c.setRGB(...[0, .67, .33].map(o => .5 + .44 * Math.cos(6.2832 * (t + o))));
 // the same finishes for finished prints on the shelf and the order cards
 export function fxColor(f, x, y, z, nx, ny, nz, c) {
   c.set(f.color); if (f.fx === 'rainbow') rain(y / 45, c); else if (f.fx === 'shift') { const k = Math.min(1, Math.max(0, (Math.abs(nx * -.42 + ny * .36 + nz * .83) - .3) / .6)); c.set(f.color2).lerp(fxTmp.set(f.color), k); }
+  else if (f.fx === 'fade') c.lerp(fxTmp.set(f.color2), fadeAt(y / 48)); else if (f.fx === 'dual') c.lerp(fxTmp.set(f.color2), Math.min(1, Math.max(0, .5 + (nx * .8 + nz * .6) * 2.5)));
   else if (f.fx === 'sprinkles') { const q = [x, y, z].map(v => Math.floor(v / 1.6)), h = fract(Math.sin(q[0] * 12.99 + q[1] * 78.23 + q[2] * 37.72) * 43758.5); if (h > .84) rain(fract(h * 71), c); } return c;
 }
 const fxTmp = new THREE.Color();
@@ -36,12 +37,13 @@ float sH(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33);
 vec3 sR(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); }
 vec3 sGlow(float t){ return (uSg.w > 1.5 ? pow(sR(t), vec3(1.8)) * 1.3 : uSg.rgb * uSg.w) * uGlowK; }
 vec3 sfx(vec3 c, float r, float y, vec2 cell, float face, float px, vec3 vd){
-  if (uSx > 2.5) { float h = sH(vec3(cell, 7.)); vec3 s = h > .84 ? sR(fract(h * 71.)) : c; c = mix(s, c * .84 + .08, smoothstep(1.2, 4., px)); }
+  if (uSx > 4.5) c = mix(mix(c, uSc, step(.5, sH(vec3(floor(cell.x / 5.), cell.y, 5.)))), mix(c, uSc, .5), smoothstep(2., 6., px)); else if (uSx > 3.5) c = mix(c, uSc, .5 - .5 * cos(6.2832 * (r / 26. + y / 62.)));
+  else if (uSx > 2.5) { float h = sH(vec3(cell, 7.)); vec3 s = h > .84 ? sR(fract(h * 71.)) : c; c = mix(s, c * .84 + .08, smoothstep(1.2, 4., px)); }
   else if (uSx > 1.5) c = mix(uSc, c, smoothstep(.3, .9, face)); else if (uSx > .5) c = sR(r / 17.5 + y / 62.);
   if (uSs > 0.) { float h = sH(vec3(cell, 3.)); c += uSs * (.55 * step(.93, h) * step(.4, sH(vec3(cell, 11.) + floor(vd * 9.))) * (1. - smoothstep(1.6, 5., px)) + .03); } return c; }`;
 export const spoolUniforms = () => ({ uSx: { value: 0 }, uSs: { value: 0 }, uSq: { value: 1 }, uSc: { value: new THREE.Color(1, 1, 1) }, uSg: { value: new THREE.Vector4() }, uGlowK: glowK });
 export function spoolFx(U, f) { U.uSx.value = FX.indexOf(f.fx) + 1; U.uSs.value = f.sparkle || 0; U.uSc.value.set(f.color2 || f.color); glowV(U.uSg.value, f); }
-export const strandColor = (f, r, c) => f.fx === 'rainbow' ? rain(r / 17.5, c) : c.set(f.color); // the strand has the color of the turn it comes off
+export const strandColor = (f, r, c) => f.fx === 'rainbow' ? rain(r / 17.5, c) : f.fx === 'fade' ? c.set(f.color).lerp(fxTmp.set(f.color2), fadeAt(r / 26)) : c.set(f.color); // the strand has the color of the turn it comes off
 export function makeFilamentUniforms() {
   return {
     uNow: { value: 0 }, uTopY: { value: 1000 }, uLh: { value: 0.2 }, uTypeMode: { value: 0 },
@@ -65,10 +67,10 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
     Object.assign(s.uniforms, U); s.uniforms.uFrame = frameU.uFrame;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aMacro; attribute vec4 aInfo; attribute float aT;
-      varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc; ${WARP_GLSL}`)
-      .replace('#include <begin_vertex>', `vec3 transformed = warpPos(position, aInfo.x); vec3 am = aMacro.xyz; if (am.y < -.5 && normal.y > -.05) am = -am; vMacroN = normalMatrix * (islM * am); vDn = normalMatrix * (islM * vec3(0., -1., 0.)); if (uIslGo > .5) vNormal = normalize(normalMatrix * (islM * normal)); vV = aMacro.w; vInfo = aInfo; vT = aT; vLoc = position;`);
+      varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying float vSide; varying vec4 vInfo; varying float vT; varying vec3 vLoc; ${WARP_GLSL}`)
+      .replace('#include <begin_vertex>', `vec3 transformed = warpPos(position, aInfo.x); vec3 am = aMacro.xyz; if (am.y < -.5 && normal.y > -.05) am = -am; vMacroN = normalMatrix * (islM * am); vDn = normalMatrix * (islM * vec3(0., -1., 0.)); if (uIslGo > .5) vNormal = normalize(normalMatrix * (islM * normal)); vV = aMacro.w; vSide = am.x * .8 + am.z * .6; vInfo = aInfo; vT = aT; vLoc = position;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying vec4 vInfo; varying float vT; varying vec3 vLoc;
+      varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying float vSide; varying vec4 vInfo; varying float vT; varying vec3 vLoc;
       uniform float uNow, uTopY, uLh, uTypeMode, uSparkle, uTrans, uCell, uFx; uniform vec3 uFx2; vec3 fRain(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); } uniform vec3 uTypeCol[8]; uniform vec3 uTool[8], uTool2[8]; uniform vec4 uToolX[8]; uniform float uMulti, uPlate, uPlateK; ${PLATEGL} uniform vec3 uLightDir; uniform float uGlowK; uniform vec4 uGlow, uToolG[8];
       float fHash(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
       float fAO; float fSub; float fFresh; float fStamp = 0.;`)
@@ -85,7 +87,9 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
         if (uTypeMode > .5) { diffuseColor.rgb = uTypeCol[int(vInfo.x * 255. + .5)]; }
         else {
           float fxN = uFx, spk = uSparkle; vec3 fx2 = uFx2; if (uMulti > .5) { int ti = int(vInfo.w * 255. + .5); diffuseColor.rgb = uTool[ti]; fxN = uToolX[ti].x; spk = uToolX[ti].y; fx2 = uTool2[ti]; }
-          if (fxN > 2.5) { vec3 q = floor(vLoc / vec3(1.5, .6, 1.5)); float h = fHash(q + 7.); if (h > .84) diffuseColor.rgb = fRain(fract(h * 71.)); }
+          if (fxN > 4.5) { float w = smoothstep(-.25, .25, vSide + vV * .5 * (1. - fSub) * (1. - abs(vSide))); diffuseColor.rgb = mix(diffuseColor.rgb, fx2, w); } // two plastics side by side in one strand
+          else if (fxN > 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, fx2, .5 - .5 * cos(6.2832 * vLoc.y / 48.));
+          else if (fxN > 2.5) { vec3 q = floor(vLoc / vec3(1.5, .6, 1.5)); float h = fHash(q + 7.); if (h > .84) diffuseColor.rgb = fRain(fract(h * 71.)); }
           else if (fxN > 1.5) diffuseColor.rgb = mix(fx2, diffuseColor.rgb, smoothstep(.3, .9, abs(dot(normalize(vMacroN), normalize(vViewPosition)))));
           else if (fxN > .5) diffuseColor.rgb = fRain(vLoc.y / 45.);
           diffuseColor.rgb *= 1. + (vInfo.z - .5) * .05;

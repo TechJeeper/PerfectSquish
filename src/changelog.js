@@ -1,6 +1,12 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.28.1', name: 'All PETG', date: 'December 29, 2026', added: [
+    'PETGAmerica, a shop that sells nothing but PETG: seventeen rolls in basic, matte, clear, shimmer, silk, fade, two-tone, carbon fiber and glow. They dry it well, so it strings less than other PETG.',
+    'Fade filament goes from one color to another and back as the print gets taller.',
+    'Two-tone filament has two colors side by side in one strand, so a print changes color as you walk around it.',
+    'Carbon fiber PETG: stiff and matte. Like glow filament, it needs the hardened nozzle.',
+  ], fixed: [] },
   { v: '0.28', name: 'Open top', date: 'December 29, 2026', added: [
     'Top layers and Bottom layers in the slicer, from 0 to 8. With no top layers the infill stays open for everybody to see. With no bottom layers only walls and infill touch the plate, so it holds on less.',
     'Too few top layers for the infill underneath, and the roof sinks between the lines.',
