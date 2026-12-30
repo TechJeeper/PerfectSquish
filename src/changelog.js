@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.29.1', name: 'Sold out', date: 'December 29, 2026', added: [
+    'Pollywanna Z-Flex, the bendy PETG everybody wants, is in the filament shop in three colors. All of them are sold out.',
+  ], fixed: [] },
   { v: '0.29', name: 'Moving day', date: 'December 29, 2026', added: [
     'Back up or move your shop, in Settings. Save a file with everything in it, or copy a code and paste it on another device.',
     'Loading a shop shows what is in it first, and Settings can bring back the one you had before.',
