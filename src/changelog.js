@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.33', name: 'Warming up', date: 'December 30, 2026', added: [
+    'The loading screen is no longer just black: a printer builds the tugboat, layer by layer, while the game loads.',
+  ], fixed: [] },
   { v: '0.32', name: 'Slide to flex', date: 'December 30, 2026', added: [
     'A slide line under the plate when you flex it: the knob follows your finger, and the lit end shows which way to slide next and how far.',
   ], fixed: [] },
