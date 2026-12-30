@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Stage, pickTier, TIERS } from './stage.js';
 import { MODELS } from './models.js';
 import { slice, locate, layout, skins, PLATE, T } from './slicer.js';
-import { Pops, islU } from './pops.js';
+import { Pops, BEND, islU } from './pops.js';
 import { watch } from './stats.js';
 import { FilamentMesh, Strings, Noodle, makeFilamentUniforms, makeFilamentMaterial, defaultState, noise1 } from './filament.js';
 import { finishedPrint, thumbAttr } from './props.js';
@@ -163,7 +163,7 @@ class Game {
     this.fm.deposit(0, this.S); this.pr.sheet.position.set(0, 0, 0); this.pr.sheet.rotation.set(0, 0, 0); this.pr.sheetU.uBend.value = 0; this.rig.min = 90; this.pr.door(false); this.rig.amax = this.pr.o ? 1.2 : 1.35; this.rig.go(this.pr.views().menu, first);
     const e = document.createElement('div'); e.id = 'title'; e.innerHTML = `<h1>Perfect Squish</h1><p>${this.save.name && this.save.n ? `Welcome back, ${this.nm()}. ` : ''}${this.save.n ? 'From a $20 bench to guest of honor at Spoolstock. Slice it, squish it, save it from spaghetti.' : 'Run a tiny 3D printing shop. Print what people order, earn money, and buy better printers.'}</p><div><button class="go" data-a="open">${this.save.n ? 'Back to work' : 'Open the shop'}</button><button class="quiet" data-a="settings">Settings</button></div>${this.credits()}`; $('ui').append(e); if (this.booted) this.appTip();
   }
-  hideAll() { if (this.state !== 'upload') this.dropUp(); $('title')?.remove(); $('app').hidden = true; for (const i of ['panel', 'hud', 'squish']) $(i).hidden = true; $('toast').classList.remove('on'); $('marks').innerHTML = ''; this.mark = null; $('top').hidden = this.state === 'menu'; this.purse(); this.cv.classList.remove('tool'); this.rig && this.layout(); }
+  hideAll() { this.slidEl && (this.slidEl.hidden = true); if (this.state !== 'upload') this.dropUp(); $('title')?.remove(); $('app').hidden = true; for (const i of ['panel', 'hud', 'squish']) $(i).hidden = true; $('toast').classList.remove('on'); $('marks').innerHTML = ''; this.mark = null; $('top').hidden = this.state === 'menu'; this.purse(); this.cv.classList.remove('tool'); this.rig && this.layout(); }
   purse() { $('cash').textContent = '$' + this.save.money; const s = this.save.stars; const rep = innerWidth < 480 || innerHeight < 480 ? 'rep' : 'reputation'; $('stars').textContent = s.length ? `${(s.reduce((a, b) => a + b, 0) / s.length).toFixed(1)} stars, ${this.save.rep} ${rep}` : `${this.save.rep} ${rep}`; }
   panel(html, foot = '', cls = '') { const p = $('panel'); p.className = cls; this.mini = false; p.innerHTML = `${this.state === 'board' ? '<button class="grab" data-a="mini" aria-expanded="true" aria-label="Minimize the menu"><i></i></button>' : ''}<div class="body">${html}</div>${foot ? `<div class="foot">${foot}</div>` : ''}`; p.hidden = false; this.layout(); }
   // phones: tuck the menu away to look around the bench. A tab, the handle or a swipe up brings it back
@@ -370,13 +370,13 @@ class Game {
   // ---- after the print ------------------------------------------------------------
   cool() { this.state = 'cool'; this.hideAll(); this.hypeUp('done', 8, 2); this.follow = false; this.snd.play('done'); this.temp.tn = 0; this.temp.tb = 0; this.pp = this.pr.poses().cool(this.R.height); this.pr.door(true); this.fm.setHead({ travel: true }, this.S); const h = this.R.height; this.rig.go(this.pr.o && !this.pr.fly ? { x: 0, y: 318 - this.pp.z + h * .4 + 14, z: 20, d: 420 + h * 2, a: -.3, p: .18, f: 30 } : { x: 0, y: this.pr.surf() + h * .4, z: 96, d: 250 + h * 2.1, a: -.35, p: .24, f: 30 }); this.toast('Done. Letting the bed cool so the part lets go.', 4); this.coolT = 0; }
   pop() {
-    this.state = 'pop'; this.hideAll(); this.cr = 0; this.lift = 0; this.bend = 0; this.bendG = 0; this.popSet(); const nI = this.isl?.L.length; this.rig.go(this.pr.popView(this.R.height));
+    this.state = 'pop'; this.hideAll(); this.cr = 0; this.lift = 0; this.bend = 0; this.bendG = 0; this.popSet(); const nI = this.isl?.L.length; this.slidT = -1; this.rig.go(this.pr.popView(this.R.height));
     this.panel(`<h2>Flex the plate</h2><p>Drag left and right on the plate to bend it until ${nI ? `all the parts pop loose. <b id="pN" role="status">0 of ${nI} loose</b>` : 'the part cracks free.'}</p><div><div class="bar" style="color:var(--teal)"><i id="pB"></i></div></div>`, '<button data-a="flex">Flex it for me</button>', 'short');
   }
   flexTo(v) { this.bendG = clamp(v, -1, 1); }
   popTick(dt) {
     const s = this.pr.sheet; this.lift = min(1, this.lift + dt * 1.3); const e = ease(this.lift); this.pr.popPose(e, s.position); s.rotation.x = .10 * e; if (this.autoF) { this.autoF += dt; this.bendG = sin(this.autoF * 5) * min(1, this.autoF * .5); }
-    this.bend += (this.bendG - this.bend) * (1 - exp(-dt * 16)); const a = abs(this.bend); this.pr.sheetU.uBend.value = -a * .0052 * e; const th = [.42, .6, .74, .85]; if (!this.free && this.lift >= 1 && a > th[this.cr] && (this.side || 0) !== Math.sign(this.bend)) { this.side = Math.sign(this.bend); this.cr++; this.snd.play('crack', .5 + this.cr * .15); $('pB').style.width = this.cr * 25 + '%'; this.jig = 1; if (navigator.vibrate) navigator.vibrate(12); if (this.isl) this.popStage(this.cr); if (this.cr >= 4 && !this.isl) { this.free = .001; this.vy = 95; this.snd.play('pop'); this.hypeUp('pop', 14, 3); this.autoF = 0; this.bendG = 0; this.fm.lists[0].mesh.geometry.setDrawRange(this.skip0, max(0, this.fm.lists[0].n - this.skip0)); } }
+    this.bend += (this.bendG - this.bend) * (1 - exp(-dt * 16)); const a = abs(this.bend); this.pr.sheetU.uBend.value = -a * .0052 * e; const th = BEND; this.slidTick(dt); if (!this.free && this.lift >= 1 && a > th[this.cr] && (this.side || 0) !== Math.sign(this.bend)) { this.side = Math.sign(this.bend); this.cr++; this.snd.play('crack', .5 + this.cr * .15); $('pB').style.width = this.cr * 25 + '%'; this.jig = 1; if (navigator.vibrate) navigator.vibrate(12); if (this.isl) this.popStage(this.cr); if (this.cr >= 4 && !this.isl) { this.free = .001; this.vy = 95; this.snd.play('pop'); this.hypeUp('pop', 14, 3); this.autoF = 0; this.bendG = 0; this.fm.lists[0].mesh.geometry.setDrawRange(this.skip0, max(0, this.fm.lists[0].n - this.skip0)); } }
     this.jig = max(0, (this.jig || 0) - dt * 5); const p = this.pr.part; if (this.isl) { this.popMove(dt); if (this.free) { this.free += dt; this.bendG = 0; if (this.free > 1.1) this.inspect(); } else if (this.popDone()) { this.free = .001; this.autoF = 0; this.bendG = 0; this.hypeUp('pop', 14, 3); } return; } if (this.free) { this.free += dt; this.vy -= 420 * dt; p.position.y = max(0, p.position.y + this.vy * dt); if (p.position.y <= 0) this.vy = abs(this.vy) * .28; p.rotation.y += (.22 - p.rotation.y) * min(1, dt * 5); p.rotation.z = sin(this.free * 22) * .07 * exp(-this.free * 3.4); this.bendG = 0; if (this.free > 1.25) this.inspect(); } else p.rotation.z = sin(this.t * 70) * .006 * this.jig;
   }
   inspect() {
@@ -458,7 +458,7 @@ class Game {
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault());
   }
   toolAt(x, y, tx, dy, down) {
-    if (this.state === 'pop') { if (!down) this.flexTo(this.bendG + (x - this.flx) / clamp(this.w * .13, 52, 150)); this.flx = x; return; } if (this.state === 'inspect') { this.hotAir(x, y); return; }
+    if (this.state === 'pop') { if (!down) this.flexTo(this.bendG + (x - this.flx) / this.slidW()); this.flx = x; return; } if (this.state === 'inspect') { this.hotAir(x, y); return; }
     this.v2.set(x / this.w * 2 - 1, 1 - y / this.h * 2); this.ray.setFromCamera(this.v2, this.st.cam); const o = this.ray.ray, k = (this.pr.surf() - o.origin.y) / o.direction.y; if (k < 0) return; const px = o.origin.x + o.direction.x * k, pz = o.origin.z + o.direction.z * k - this.pr.plateZ(); if (abs(px) > this.pr.SW / 2 + 25 || abs(pz) > this.pr.SD / 2 + 29) return; const cl = this.cloth, q = this.wp || { x: px, z: pz }; const d = hypot(px - q.x, pz - q.z); this.pr.wipe(px, pz, q.x, q.z); this.wp = { x: px, z: pz }; cl.position.set(px, this.pr.surf() - 1.5, pz + this.pr.plateZ()); cl.scale.set(.62, .8, .62); cl.rotation.y += (px - q.x) * .004; this.snd.rub(d * .012);
     { const done = this.grimeRub(); $('wB').style.width = min(1, this.clean / .95) * 100 + '%'; if (done) { this.pr.fadeDirt(1); this.clean = 1; this.handsOff = this.t + 1.2; this.heat(); } }
   }

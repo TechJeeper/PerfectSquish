@@ -33,7 +33,30 @@ export function islands(R) {
   for (let i = 0; i < id.length; i++) id[i]--; return { L, id, W, H, x0, z0 };
 }
 
+export const BEND = [.42, .6, .74, .85]; // how far to bend for each of the four cracks, left and right in turn
+const reach = v => max(-1, min(1, v));
+
 export const Pops = {
+  // the line under the plate: a knob that moves with the finger, and a lit end to slide it to
+  slidW() { return max(62, min(150, this.w * .13)); }, // pixels from the middle to one end, which is also how far a finger goes for a full bend
+  slidTick(dt) {
+    let e = this.slidEl; const on = this.cr < 4 && !this.free && this.lift > .5;
+    if (!e) { e = this.slidEl = document.createElement('div'); e.id = 'slid'; e.hidden = true; e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<div><s></s><i class="zl"></i><i class="zr"></i><u></u><b></b></div><p></p>'; const p = document.getElementById('panel'); p.parentNode.insertBefore(e, p); }
+    if (e.hidden === on) { e.hidden = !on; this.slidT = -1; } if (!on) return;
+    const W = this.slidW(), t = BEND[this.cr], [, l, r, g, k] = e.firstChild.children, want = this.cr ? -this.side : 0;
+    if (this.bendG || this.cr) this.slidGo = 1; else if (this.lift < .6) this.slidGo = 0;
+    if ((this.slidT -= dt) < 0) {
+      this.slidT = .15; e.style.width = 2 * W + 88 + 'px'; e.firstChild.style.width = 2 * W + 'px'; l.style.width = r.style.width = (1 - t) * W + 13 + 'px';
+      e.className = want < 0 ? 'gl' : want > 0 ? 'gr' : 'gl gr'; const s = this.autoF ? 'Bending it for you' : want < 0 ? 'Now slide left' : want > 0 ? 'Now slide right' : 'Slide left or right'; if (e.lastChild.textContent !== s) e.lastChild.textContent = s;
+      // just under the front edge of the plate, clear of the menu and the chat
+      const v = this.v3.set(0, 0, this.pr.SD / 2).applyMatrix4(this.pr.sheet.matrixWorld).project(this.st.cam), w = e.offsetWidth / 2, h = e.offsetHeight, a = document.getElementById('panel').getBoundingClientRect(), c = document.getElementById('live').getBoundingClientRect();
+      let x = (v.x + 1) / 2 * this.w, y = (1 - v.y) / 2 * this.h + 16, R = this.w - 8, B = this.h - 10; if (a.width) if (a.width > this.w * .8) B = a.top - 8; else R = a.left - 8;
+      x = max(w + 8, min(R - w, x)); y = min(y, B - h); if (c.width && x - w < c.right + 6 && x + w > c.left - 6 && y + h > c.top - 6 && y < c.bottom) y = c.top - h - 6;
+      if (!this.bendG || !e.style.transform) e.style.transform = `translate(${x - w}px,${y}px)`; // never moves under a finger
+    }
+    k.style.transform = `translateX(${reach(this.bend) * W}px)`; k.className = abs(this.bend) > t && (!want || want * this.bend > 0) ? 'hit' : '';
+    g.style.opacity = this.slidGo ? 0 : .75; if (!this.slidGo) g.style.transform = `translateX(${sin(this.t * 2.6) * .8 * W}px)`; // shows the move until somebody tries it
+  },
   popSet() { // called once, when the plate comes off
     this.isl = null; const I = islands(this.R); if (!I) return; const U = this.U, n = I.L.length, map = new THREE.DataTexture(I.id, I.W, I.H, THREE.RedFormat, THREE.UnsignedByteType), mov = new THREE.DataTexture(new Float32Array(n * 8), n, 2, THREE.RGBAFormat, THREE.FloatType);
     map.unpackAlignment = 1; map.needsUpdate = mov.needsUpdate = true; U.uIslMap.value = map; U.uIslMov.value = mov; U.uIslB.value.set(I.x0, I.z0, 1 / I.W, 1 / I.H); U.uIslGo.value = 1;
