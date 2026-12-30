@@ -1,6 +1,11 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.31', name: 'Trophy shelf', date: 'December 30, 2026', added: [
+    '21 new achievements, 40 in all: from a hundred prints shipped, eight colors in one print and glow in the dark, to all five fests won and a print that survived a blackout.',
+    'Achievements you count, like fests won or five-star reviews, show how far along you are. The ones you have come first.',
+    'Shops that already did the work get the credit right away.',
+  ], fixed: [] },
   { v: '0.30.1', name: 'Tune-up', date: 'December 30, 2026', added: [], fixed: [
     'The first visit downloads less and loads its files all at once.',
     'Slicing is faster, and the slices are exactly the same.',

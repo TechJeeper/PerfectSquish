@@ -2,30 +2,61 @@
 // Nothing is ever posted by the game. It hands the player a picture and opens the
 // site or share sheet they chose, and they press the button there.
 import { MODELS } from './models.js';
+import { MACHINES, FILAMENTS, hotMat } from './data.js';
 const $ = i => document.getElementById(i), { min, max, round, PI } = Math;
 export const SITE = 'https://3dpgame.com/', TAG = '#PerfectSquish';
 const wins = (s, f) => s.fests?.[f] === 1;
-// id (also the page name under /a/), title, line under it, what a player might write, test on the save file
+// what the shelf remembers: every plastic behind a best print, so older shops get credit too
+const used = (s, f) => Object.entries(s.best || {}).some(([k, q]) => [...(k.split(':')[1] || '').split(','), ...String(q.f || '').split('@').map(t => t.split('=').pop())].some(i => { const m = FILAMENTS.find(z => z.id === i); return m && f(m); }));
+const did = (s, k, f) => !!s.did?.[k] || used(s, f), SHOP = MACHINES.filter(m => m.id !== 'mag').map(m => m.id);
+const kinds = s => new Set(Object.keys(s.best || {}).map(k => k.split(':')[0].replace(/^p_/, '')).filter(k => MODELS[k] && !MODELS[k].part)).size;
+const goal = (n, f) => ({ of: n, at: f, ok: s => f(s) >= n });
+// id (also the page name under /a/), title, line under it, what a player might write, test on the save file.
+// goal(n, f) is for things you count: it shows how far along you are.
 export const ACH = [
   { id: 'open', t: 'Open for business', d: 'First print out of the door', say: 'I opened a tiny 3D print shop and shipped my first print.', ok: s => s.n >= 1 },
   { id: 'squish', t: 'The perfect squish', d: '95 or better on a paid order', say: 'I got the perfect squish.', ok: s => s.top >= 95 },
   { id: 'fjord', t: 'Dry spool, wet feet', d: 'Won Fjord Filament Fair', say: 'I won Fjord Filament Fair with perfectly dry filament.', ok: s => wins(s, 'f4') },
   { id: 'mesa', t: 'Heat resistant', d: 'Won Mesa Maker Meet', say: 'I won Mesa Maker Meet. Nothing melted.', ok: s => wins(s, 'f5') },
-  { id: 'rescue', t: 'Saved from spaghetti', d: 'Five prints rescued mid-air', say: 'Five prints went wrong. I saved every one from spaghetti.', ok: s => s.saved >= 5 },
-  { id: 'five', t: 'Five stars, ten times', d: 'Ten perfect reviews', say: 'Ten five-star reviews for my tiny print shop.', ok: s => s.stars.filter(x => x === 5).length >= 10 },
+  { id: 'rescue', t: 'Saved from spaghetti', d: 'Five prints rescued mid-air', say: 'Five prints went wrong. I saved every one from spaghetti.', ...goal(5, s => s.saved || 0) },
+  { id: 'five', t: 'Five stars, ten times', d: 'Ten perfect reviews', say: 'Ten five-star reviews for my tiny print shop.', ...goal(10, s => (s.stars || []).filter(x => x === 5).length) },
   { id: 'colour', t: 'No paint needed', d: 'First multi-color print', say: 'Straight off the printer in full color. No paint.', ok: s => s.multi >= 1 },
   { id: 'magpie', t: 'Built, not bought', d: 'A Magpie with its own serial plate', say: 'I built my own printer from a pile of parts, and it has a serial number.', ok: s => !!s.mag?.serial },
   { id: 'design', t: 'Front page designer', d: 'Featured on Thingamabobs', say: 'My 3D model made the front page.', ok: s => s.designs?.some(d => d.feat) },
-  { id: 'live', t: 'Chat is watching', d: '100 viewers on one stream', say: '100 people watched my first layer go down. Live.', ok: s => s.peak >= 100 },
-  { id: 'makerset', t: 'Spaghetti patrol', d: 'Reported ten failed prints on MakerSet', say: 'Ten strangers’ prints turned to spaghetti on MakerSet. I spotted every one.', ok: s => s.ms?.saved >= 10 },
-  { id: 'zednzee', t: 'Zed-n-Zee regular', d: 'Watched four episodes of Zed-n-Zee', say: 'Four episodes of Zed-n-Zee and I still do not know how to pronounce Z offset.', ok: s => s.zz?.done >= 4 },
+  { id: 'live', t: 'Chat is watching', d: '100 viewers on one stream', say: '100 people watched my first layer go down. Live.', ...goal(100, s => s.peak || 0) },
+  { id: 'makerset', t: 'Spaghetti patrol', d: 'Reported ten failed prints on MakerSet', say: 'Ten strangers’ prints turned to spaghetti on MakerSet. I spotted every one.', ...goal(10, s => s.ms?.saved || 0) },
+  { id: 'zednzee', t: 'Zed-n-Zee regular', d: 'Watched four episodes of Zed-n-Zee', say: 'Four episodes of Zed-n-Zee and I still do not know how to pronounce Z offset.', ...goal(4, s => s.zz?.done || 0) },
   { id: 'smasher', t: 'Hammer time', d: 'Won a DeathSmasher fight', say: 'I 3D printed a tiny tank with a rider, took it to a fest, and knocked everybody\u2019s head off.', ok: s => s.ds?.w >= 1 },
   { id: 'blob', t: 'The blob of death', d: 'Lost a hotend to a blob, and carried on', say: 'My printer ate itself. I chipped off the blob of death and printed on.', ok: s => s.blobs >= 1 && !s.nozBad },
   { id: 'coolmakes', t: 'As seen on CoolMakes', d: 'Interviewed on the show', say: 'I got interviewed on CoolMakes about my tiny print shop. I brought the spaghetti.', ok: s => s.cm?.iv >= 1 },
-  { id: 'crisps', t: 'Full bag of crisps', d: 'Collected all twelve MakerCrisps', say: 'I swapped my own 3D printed crisps at every fest until I had all twelve.', ok: s => s.crisp?.c?.length >= 12 },
+  { id: 'crisps', t: 'Full bag of crisps', d: 'Collected all twelve MakerCrisps', say: 'I swapped my own 3D printed crisps at every fest until I had all twelve.', ...goal(12, s => s.crisp?.c?.length || 0) },
   { id: 'prairie', t: 'Best table in the barn', d: 'Won Prairie RepRap Fest', say: 'I won Prairie RepRap Fest with a table of my own prints.', ok: s => wins(s, 'f1') },
   { id: 'harbour', t: 'Harbor champion', d: 'Won Harbor Layer Jam', say: 'I won Harbor Layer Jam with a table of my own prints.', ok: s => wins(s, 'f2') },
   { id: 'spoolstock', t: 'Guest of honor', d: 'Won Spoolstock', say: 'From a $20 bench to guest of honor at Spoolstock.', ok: s => wins(s, 'f3') },
+  { id: 'tour', t: 'Grand tour', d: 'Won all five fests', say: 'Five fests, five first places. I need a bigger trophy shelf. I will print one.', ...goal(5, s => ['f1', 'f2', 'f3', 'f4', 'f5'].filter(f => wins(s, f)).length) },
+  // prints
+  { id: 'nofix', t: 'Nothing to fix', d: '100 out of 100 on a paid order', say: 'I scored 100 out of 100 on a paid 3D print. There was nothing left to fix.', ok: s => s.top >= 100 },
+  { id: 'caliper', t: 'Within tolerance', d: '95 or better on a calibration cube', say: 'I printed a calibration cube so good that I put the calipers away.', ok: s => Object.entries(s.best || {}).some(([k, q]) => k.split(':')[0] === 'cube' && q.s >= 95) },
+  { id: 'sampler', t: 'Sampler platter', d: 'Printed 15 different models', say: 'Fifteen different models off one tiny bench.', ...goal(15, kinds) },
+  { id: 'century', t: 'A hundred out the door', d: 'Shipped 100 prints', say: 'One hundred prints shipped from my tiny 3D print shop.', ...goal(100, s => s.n || 0) },
+  { id: 'bendy', t: 'It bends!', d: 'Printed something in TPU', say: 'I printed squishy TPU and it did not end in a knot.', ok: s => did(s, 'tpu', f => f.mat === 'TPU') },
+  { id: 'window', t: 'Open a window', d: 'Printed something in ABS or ASA', say: 'I printed ABS at home. Yes, the window was open.', ok: s => did(s, 'hot', f => hotMat(f.mat)) },
+  { id: 'glow', t: 'Lights out', d: 'Printed something that glows in the dark', say: 'I 3D printed my own night light. I am an adult.', ok: s => did(s, 'glow', f => !!f.glow) },
+  { id: 'eight', t: 'The whole crayon box', d: 'Eight colors in one print', say: 'Eight colors in one 3D print, and not a drop of paint.', ok: s => !!s.did?.eight || Object.keys(s.best || {}).some(k => new Set((k.split(':')[1] || '').split(',')).size >= 8) },
+  { id: 'painted', t: 'Artist in residence', d: 'Painted a model, then printed it', say: 'I painted a model in the slicer, and the printer did the rest.', ok: s => !!s.did?.paint || Object.keys(s.best || {}).some(k => k.startsWith('p_')) },
+  { id: 'upload', t: 'Bring your own', d: 'Printed your own STL or 3MF', say: 'I put my own 3D model into Perfect Squish and printed it there.', ok: s => !!s.did?.up || !!s.ups?.some(u => Object.keys(s.best || {}).some(k => [u.id, 'p_' + u.id].includes(k.split(':')[0]))) },
+  { id: 'klips', t: 'No loose ends', d: 'Printed a set of K2_Klips', say: 'Every spool on my rack is clipped. No loose ends, no tangles.', ok: s => s.klips?.n >= 1 },
+  { id: 'kits', t: 'Some assembly required', d: 'Finished all three show kits', say: 'Headphones, a foam blaster and a pair of speakers, all off my own printer.', ...goal(3, s => ['head', 'blast', 'geo'].filter(k => s.kits?.[k]?.done).length) },
+  // the shop
+  { id: 'bench2', t: 'Second shift', d: 'Set up a second bench', say: 'Two printers running at once. My tiny print shop has a night shift now.', ok: s => s.bench >= 1 },
+  { id: 'topshelf', t: 'Straight to the top shelf', d: 'Bought the Rattan H3O', say: 'I saved up for a printer with nine tools. Nobody needs nine tools. I love it.', ok: s => !!s.machines?.includes('h3o') },
+  { id: 'printers', t: 'One of each, please', d: 'Own every printer in the shop', say: 'I own every printer in the shop. I can stop any time.', ...goal(SHOP.length, s => SHOP.filter(m => s.machines?.includes(m)).length) },
+  { id: 'hoarder', t: 'Filament hoarder', d: 'Own 30 rolls at once', say: 'I own 30 rolls of filament and I still need just one more.', ...goal(30, s => s.owned?.length || 0) },
+  { id: 'plates', t: 'Look at that bottom layer', d: 'Bought both patterned build plates', say: 'I now turn every print over to show people the bottom layer first.', ...goal(2, s => ['carbon', 'holo'].filter(p => s.plates?.includes(p)).length) },
+  { id: 'license', t: 'All above board', d: 'Bought three commercial licenses', say: 'I pay designers for the models I sell. Three commercial licenses and counting.', ...goal(3, s => s.lic?.length || 0) },
+  // people, and bad luck
+  { id: 'helper', t: 'Have you tried drying it?', d: 'Answered ten questions in #print-help', say: 'Ten people asked for help with their prints. I had opinions about all ten.', ...goal(10, s => s.askI || 0) },
+  { id: 'blackout', t: 'Back from the blackout', d: 'Finished a print after a power cut', say: 'The power went out mid-print. I finished it anyway.', ok: s => !!s.did?.power },
 ];
 export const SIZES = { wide: [1200, 630, 'Wide'], square: [1080, 1080, 'Square'], story: [1080, 1920, 'Story'] };
 const E = encodeURIComponent;
@@ -50,16 +81,21 @@ export function drawCard(g, W, H, src, o) {
 }
 
 export const Share = {
+  // called when a print ships: remember the things a save file would otherwise forget
+  achNote(j) {
+    const s = this.save, d = s.did ||= {}, F = (this.csel || [this.fsel.id]).map(i => this.fil(i)).filter(Boolean); if (F.some(f => f.mat === 'TPU')) d.tpu = 1; if (F.some(f => hotMat(f.mat))) d.hot = 1; if (F.some(f => f.glow) || this.lit().length) d.glow = 1;
+    if (new Set(this.csel || []).size >= 8) d.eight = 1; if (j.paint) d.paint = 1; if (this.upOf(j.model)) d.up = 1; if (this.log.power) d.power = 1;
+  },
   // called from store(): works out what is new. An old save gets its list filled in quietly.
   earn() {
-    const s = this.save, old = !s.ach; s.ach ||= []; const nu = ACH.filter(a => !s.ach.includes(a.id) && a.ok(s)); if (!nu.length) return; s.ach.push(...nu.map(a => a.id)); if (old && s.n > 1) return; this.achQ = [...(this.achQ || []), ...nu]; clearTimeout(this.achT); this.achT = setTimeout(() => this.achShow(), 900);
+    const s = this.save, old = !s.ach; s.ach ||= []; const nu = ACH.filter(a => !s.ach.includes(a.id) && a.ok(s)); if (!nu.length) return; s.ach.push(...nu.map(a => a.id)); if (old && s.n > 1) return; this.achQ = [...(this.achQ || []), ...(nu.length > 2 ? [{ many: nu.length, t: `${nu.length} achievements` }] : nu)]; clearTimeout(this.achT); this.achT = setTimeout(() => this.achShow(), 900);
   },
   achShow() {
     const a = this.achQ?.[0], e = $('ach'); if (!a) { e.hidden = true; return; } if (!$('modal').hidden && !this.sh || this.busy || this.fp?.e?.on || this.arena?.cnt > 0 || this.arena?.go) { this.achT = setTimeout(() => this.achShow(), 1200); return; }
-    e.innerHTML = `<div><small>Achievement</small><b>${a.t}</b></div><button class="go" data-a="share" data-v="${a.id}">Share</button><button data-a="achx" aria-label="Dismiss">Close</button>`; e.hidden = false; this.snd.play('done'); this.achT = setTimeout(() => { this.achQ.shift(); e.hidden = true; this.achT = setTimeout(() => this.achShow(), 600); }, 9000);
+    e.innerHTML = `<div><small>${a.many ? 'See them in Community' : 'Achievement'}</small><b>${a.t}</b></div>${a.many ? '' : `<button class="go" data-a="share" data-v="${a.id}">Share</button>`}<button data-a="achx" aria-label="Dismiss">Close</button>`; e.hidden = false; this.snd.play('done'); this.achT = setTimeout(() => { this.achQ.shift(); e.hidden = true; this.achT = setTimeout(() => this.achShow(), 600); }, 9000);
   },
   achDrop() { clearTimeout(this.achT); this.achQ?.shift(); $('ach').hidden = true; if (this.achQ?.length) this.achT = setTimeout(() => this.achShow(), 600); },
-  achTab() { const s = this.save, n = s.ach?.length || 0; return `<h3>Achievements, ${n} of ${ACH.length}</h3><div class="achs">${ACH.map(a => { const on = s.ach?.includes(a.id); return `<div class="${on ? '' : 'no'}"><p><b>${a.t}</b><br>${a.d}</p>${on ? `<button data-a="share" data-v="${a.id}">Share</button>` : ''}</div>`; }).join('')}</div>`; },
+  achTab() { const s = this.save, n = s.ach?.length || 0; return `<h3>Achievements, ${n} of ${ACH.length}</h3><div class="achs">${[...ACH].sort((a, b) => !!s.ach?.includes(b.id) - !!s.ach?.includes(a.id)).map(a => { const on = s.ach?.includes(a.id); return `<div class="${on ? '' : 'no'}"><p><b>${a.t}</b><br>${a.d}</p>${!on && a.of ? `<span class="num">${min(a.of, a.at(s))} of ${a.of}</span>` : ''}${on ? `<button data-a="share" data-v="${a.id}">Share</button>` : ''}</div>`; }).join('')}</div>`; },
 
   // a clean photo of whatever is on the bench, at the size asked for, whatever shape the window is
   shot(W, H, n = 16) {
