@@ -55,7 +55,7 @@ export const Orders = {
   },
   // people who know you own a fast printer expect it sooner
   due(j) {
-    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 90, wacky: 92, rigid: 92, toasty: 75, druid: 102 }[j.model] || j.mins) * (M.swapT > 30 ? 2.9 : M.id === 'q4' ? 1 : 1.3)) };
+    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 90, wacky: 92, rigid: 92, toasty: 75, druid: 102 }[j.model] || j.mins) * (M.swapT > 30 ? 2.9 : M.swapT < 7 ? 1 : 1.3)) };
     return M.box || M.fast ? { ...j, mins: max(9, round(j.mins * .55)) } : j;
   },
   // ---- a second bench: spare printers that work while you do
