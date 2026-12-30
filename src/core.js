@@ -71,6 +71,9 @@ const MV = new THREE.Matrix4();
 export function hookNormalMatrix(mesh) { mesh.onBeforeRender = (r, s, c, g, mat) => { const u = mat.userData.nm; if (u) { u.value.getNormalMatrix(MV.multiplyMatrices(c.matrixWorldInverse, mesh.matrixWorld)); mat.uniformsNeedUpdate = true; } }; }
 
 // --- geometry collector ------------------------------------------------------
+// Let go of a shape that borrows its points from a print that is still in use. The borrowed points stay.
+export function letGo(g) { g.index = null; for (const k of Object.keys(g.attributes)) g.deleteAttribute(k); g.dispose(); }
+
 export class Kit {
   constructor() { this.g = {}; }
   add(geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
@@ -122,7 +125,7 @@ export function bakeAO(renderer, scene, meshes, opt = {}) {
   // Some browsers scramble or blank what a page reads back, to stop tracking. Then use plain even light instead of noise.
   let bad = 0, seen = 0; for (let i = 0; i < nv; i += 7, seen++) { const a = hf(out[i * 4]), b = hf(out[i * 4 + 1]); if (!(b > 1e-3 && b < 16 && a >= 0 && a <= b * 1.02)) bad++; } const plain = bad > seen * .2; if (plain) console.warn('Light bake could not be read back');
   for (const m of meshes) { const a = m.geometry.attributes.ao; for (let i = 0; i < a.count; i++, q += 4) { const s = hf(out[q]) / Math.max(1e-4, hf(out[q + 1])); a.array[i] = plain ? .72 : 0.06 + 0.94 * Math.min(1, s || 0); } a.needsUpdate = true; }
-  for (const t of [tp, tn, dep, acc, mat, om]) t.dispose();
+  for (const t of [tp, tn, dep, acc, mat, om, quad.geometry]) t.dispose();
 }
 
 // --- camera pipeline ----------------------------------------------------------

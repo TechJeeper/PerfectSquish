@@ -80,7 +80,7 @@ export const Share = {
   },
   async shareMake() {
     const q = this.sh; if (!q) return; const [W, H] = SIZES[q.size], k = q.size; if (!q.shots[k]) { await document.fonts.load('700 40px "Barlow Condensed"').catch(() => { }); const p = this.shot(W, H), g = p.getContext('2d'), c = document.createElement('canvas'); c.width = W; c.height = H; drawCard(c.getContext('2d'), W, H, p, q.o); void g; q.shots[k] = { c, blob: await new Promise(r => c.toBlob(r, 'image/png')), jpg: await new Promise(r => c.toBlob(r, 'image/jpeg', .92)) }; }
-    if (this.sh !== q || q.size !== k || q.vid) return; const v = $('shV'); if (!v) return; const i = new Image(); i.alt = `${q.o.t}. ${q.o.d}`; i.src = q.url = URL.createObjectURL(q.shots[k].jpg); v.className = k; v.replaceChildren(i);
+    if (this.sh !== q || q.size !== k || q.vid) return; const v = $('shV'); if (!v) return; const i = new Image(); i.alt = `${q.o.t}. ${q.o.d}`; if (q.url) URL.revokeObjectURL(q.url); i.src = q.url = URL.createObjectURL(q.shots[k].jpg); v.className = k; v.replaceChildren(i);
   },
   shareSize(k) { if (this.sh.rec) return; Object.assign(this.sh, { size: k, vid: null }); this.shareUI(); setTimeout(() => this.shareMake(), 40); },
   shareName() { const q = this.sh; if (q.rec) return; q.by = !q.by; q.shots = {}; q.vid = null; q.o.by = q.by ? this.save.name : ''; this.shareUI(); setTimeout(() => this.shareMake(), 40); },
@@ -94,7 +94,7 @@ export const Share = {
   shareSave() { const f = this.shareFile(); if (!f) return this.shareSay('One moment, the photo is not ready yet.'); const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); this.shareSay(`Saved as ${f.name}.`); },
   async shareLink() { const u = this.shareURL(); try { await navigator.clipboard.writeText(u); this.shareSay('Link copied. It brings its own picture along.'); } catch { this.shareSay(u); } },
   shareNet(i) { window.open(NETS[i][1]($('shT').value, this.shareURL()), '_blank', 'noopener'); },
-  shareEnd() { if (this.sh?.rec) return; this.sh = null; $('modal').hidden = true; },
+  shareEnd() { if (this.sh?.rec) return; if (this.sh?.url) URL.revokeObjectURL(this.sh.url); this.sh = null; $('modal').hidden = true; },
 
   // six seconds of the print growing layer by layer while it turns, recorded in the browser
   async shareClip() {
@@ -114,7 +114,7 @@ export const Share = {
       const str = c.captureStream(30); rec = new MediaRecorder(str, { mimeType: mime, videoBitsPerSecond: 7e6 }); rec.ondataavailable = e => e.data.size && chunks.push(e.data); const done = new Promise(r => { rec.onstop = r; }), live = new Promise(r => { rec.onstart = r; }); rec.start(); await live;
       let t0 = performance.now(), f0 = -1; for (;;) { alive(); const f = Math.floor((performance.now() - t0) / 1000 * fps); if (f >= n + fps * .6) break; if (f !== f0) { f0 = f; await play(min(n - 1, f)); } await tick(); }
       rec.stop(); await done; str.getTracks().forEach(t => t.stop()); q.vid = new Blob(chunks, { type: mime });
-      const e = document.createElement('video'); Object.assign(e, { src: URL.createObjectURL(q.vid), loop: true, muted: true, autoplay: true, playsInline: true, controls: true }); v.replaceChildren(e); document.querySelector('[data-a=shsave]').textContent = 'Save clip'; const nb = document.querySelector('[data-a=shnat]'); if (nb) nb.textContent = 'Share clip'; this.shareSay('Clip ready. Save it, or share it from here.');
+      const e = document.createElement('video'); if (q.url) URL.revokeObjectURL(q.url); Object.assign(e, { src: q.url = URL.createObjectURL(q.vid), loop: true, muted: true, autoplay: true, playsInline: true, controls: true }); v.replaceChildren(e); document.querySelector('[data-a=shsave]').textContent = 'Save clip'; const nb = document.querySelector('[data-a=shnat]'); if (nb) nb.textContent = 'Share clip'; this.shareSay('Clip ready. Save it, or share it from here.');
     } catch (e) { try { rec?.state === 'recording' && rec.stop(); } catch { } this.shareSay('The clip stopped early. Keep this tab in front and try again.'); } finally {
       this.fm?.reveal(R.n - 1, R.layers.length - 1, true); this.fm?.lists[0].mesh.geometry.setDrawRange(this.skip0, max(0, this.fm.lists[0].n - this.skip0)); if (sup) sup.visible = vis; st.scale = sc; Object.assign(rig.g, G0); Object.assign(rig.c, C0); Object.assign(rig.pad, P); rig.snap = true; st.resize(this.w, this.h); q.rec = false; this.busy = false; this.last = 0; this.photoN = 0;
     }

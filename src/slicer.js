@@ -59,6 +59,7 @@ export function* slice(key, p) {
   const nL = max(2, Math.round((H - fh) / lh) + 1);
   const layerZ = k => fh + k * lh;          // top of layer k
   const D = new Array(nL);
+  const N4 = [1, -1, nx, -nx], N4b = [-1, 1, -nx, nx]; // the four neighbors of a cell
   const cpx = new Float32Array(NN), cpy = new Float32Array(NN), F = new Float32Array(NN);
 
   // --- pass 1: 2D signed distance per layer ---------------------------------
@@ -85,8 +86,8 @@ export function* slice(key, p) {
         let ox = 0, oy = 0, ok = false;
         if (g2 > 1e-5) { ox = -v * gx / g2; oy = -v * gy / g2; ok = hypot(ox, oy) < 1.3; }
         let best = 9, bx = 0, by = 0;
-        for (const [o, dx, dy] of [[-1, -1, 0], [1, 1, 0], [-nx, 0, -1], [nx, 0, 1]]) {
-          const u = F[q + o]; if ((u < 0) === s) continue;
+        for (let e = 0; e < 4; e++) {
+          const o = e === 0 ? -1 : e === 1 ? 1 : e === 2 ? -nx : nx, dx = e === 0 ? -1 : e === 1 ? 1 : 0, dy = e === 2 ? -1 : e === 3 ? 1 : 0, u = F[q + o]; if ((u < 0) === s) continue;
           const t = v / (v - u); if (t < best) { best = t; bx = dx * t; by = dy * t; }
         }
         if (!ok || hypot(ox, oy) > best + 1e-3) { ox = bx; oy = by; }
@@ -94,21 +95,30 @@ export function* slice(key, p) {
       }
     }
     if (any) {
-      const tryN = (q, i, j, o) => { const X = cpx[q + o]; if (X > 1e5) return; const Y = cpy[q + o]; const a = (X - i) ** 2 + (Y - j) ** 2, b = (cpx[q] - i) ** 2 + (cpy[q] - j) ** 2; if (a < b) { cpx[q] = X; cpy[q] = Y; } };
+      // take over a neighbor's nearest wall point when it is closer. Most cells have no neighbor that knows one yet
+      const try1 = (q, i, j, o) => { const X = cpx[q + o]; if (X > 1e5) return; const Y = cpy[q + o], u = cpx[q] - i, v = cpy[q] - j; if ((X - i) * (X - i) + (Y - j) * (Y - j) < u * u + v * v) { cpx[q] = X; cpy[q] = Y; } };
+      const try4 = (q, i, j, a, b, c, d) => {
+        const A = cpx[a], B = cpx[b], C = cpx[c], E = cpx[d]; if (A > 1e5 && B > 1e5 && C > 1e5 && E > 1e5) return; let bx = cpx[q], by = cpy[q], m = (bx - i) * (bx - i) + (by - j) * (by - j), hit = false, Y, n;
+        if (A <= 1e5) { Y = cpy[a]; n = (A - i) * (A - i) + (Y - j) * (Y - j); if (n < m) { m = n; bx = A; by = Y; hit = true; } }
+        if (B <= 1e5) { Y = cpy[b]; n = (B - i) * (B - i) + (Y - j) * (Y - j); if (n < m) { m = n; bx = B; by = Y; hit = true; } }
+        if (C <= 1e5) { Y = cpy[c]; n = (C - i) * (C - i) + (Y - j) * (Y - j); if (n < m) { m = n; bx = C; by = Y; hit = true; } }
+        if (E <= 1e5) { Y = cpy[d]; n = (E - i) * (E - i) + (Y - j) * (Y - j); if (n < m) { m = n; bx = E; by = Y; hit = true; } }
+        if (hit) { cpx[q] = bx; cpy[q] = by; }
+      };
       for (let pass = 0; pass < 2; pass++) {
         for (let j = 1; j < ny - 1; j++) {
-          for (let i = 1; i < nx - 1; i++) { const q = j * nx + i; tryN(q, i, j, -1); tryN(q, i, j, -nx); tryN(q, i, j, -nx - 1); tryN(q, i, j, -nx + 1); }
-          for (let i = nx - 2; i > 0; i--) tryN(j * nx + i, i, j, 1);
+          for (let i = 1; i < nx - 1; i++) { const q = j * nx + i; try4(q, i, j, q - 1, q - nx, q - nx - 1, q - nx + 1); }
+          for (let i = nx - 2; i > 0; i--) try1(j * nx + i, i, j, 1);
         }
         for (let j = ny - 2; j > 0; j--) {
-          for (let i = nx - 2; i > 0; i--) { const q = j * nx + i; tryN(q, i, j, 1); tryN(q, i, j, nx); tryN(q, i, j, nx + 1); tryN(q, i, j, nx - 1); }
-          for (let i = 1; i < nx - 1; i++) tryN(j * nx + i, i, j, -1);
+          for (let i = nx - 2; i > 0; i--) { const q = j * nx + i; try4(q, i, j, q + 1, q + nx, q + nx + 1, q + nx - 1); }
+          for (let i = 1; i < nx - 1; i++) try1(j * nx + i, i, j, -1);
         }
       }
     }
     for (let j = 0, q = 0; j < ny; j++) for (let i = 0; i < nx; i++, q++) {
       const s = F[q] < 0 ? -1 : 1;
-      d[q] = cpx[q] > 1e5 ? s * 50 : s * hypot(cpx[q] - i, cpy[q] - j) * G;
+      const u = cpx[q] - i, v = cpy[q] - j; d[q] = cpx[q] > 1e5 ? s * 50 : s * sqrt(u * u + v * v) * G;
     }
     yield { stage: 'Slicing', p: 0.45 * (k + 1) / nL };
   }
@@ -124,11 +134,11 @@ export function* slice(key, p) {
       if (NN * (k & 15) > 6e5 || !(k & 15)) yield { stage: 'Supports', p: 0.45 };
       const d = D[k], e = D[k - 1]; let nd = null; seen.fill(0); tinyN.fill(0); // specks too small to notice must not count as footing for the next layer
       for (let q = 0; q < NN; q++) if (d[q] < 0 && !seen[q]) { // whole islands
-        st.length = cells.length = 0; st.push(q); seen[q] = 1; let held = 0; while (st.length) { const c = st.pop(); cells.push(c); if (e[c] < -0.02 && !tiny[c]) held++; for (const o of [1, -1, nx, -nx]) { const n = c + o; if (n >= 0 && n < NN && d[n] < 0 && !seen[n]) { seen[n] = 1; st.push(n); } } }
+        st.length = cells.length = 0; st.push(q); seen[q] = 1; let held = 0; while (st.length) { const c = st.pop(); cells.push(c); if (e[c] < -0.02 && !tiny[c]) held++; for (let e4 = 0; e4 < 4; e4++) { const o = N4[e4]; const n = c + o; if (n >= 0 && n < NN && d[n] < 0 && !seen[n]) { seen[n] = 1; st.push(n); } } }
         if (held > cells.length * .02) continue; if (cells.length < 4) { for (const c of cells) tinyN[c] = 1; continue; } islands++; nd ||= need[k] = new Uint8Array(NN); for (const c of cells) nd[c] = 1; }
       seen.fill(0);
       for (let q = 0; q < NN; q++) if (d[q] < 0 && e[q] > 0.12 && !seen[q] && !(nd && nd[q])) { // ledges and spans
-        st.length = cells.length = 0; st.push(q); seen[q] = 1; let m = 0, far = q; while (st.length) { const c = st.pop(); cells.push(c); if (e[c] > m) { m = e[c]; far = c; } for (const o of [1, -1, nx, -nx]) { const n = c + o; if (n >= 0 && n < NN && d[n] < 0 && e[n] > 0.12 && !seen[n]) { seen[n] = 1; st.push(n); } } }
+        st.length = cells.length = 0; st.push(q); seen[q] = 1; let m = 0, far = q; while (st.length) { const c = st.pop(); cells.push(c); if (e[c] > m) { m = e[c]; far = c; } for (let e4 = 0; e4 < 4; e4++) { const o = N4[e4]; const n = c + o; if (n >= 0 && n < NN && d[n] < 0 && e[n] > 0.12 && !seen[n]) { seen[n] = 1; st.push(n); } } }
         if (m < 1.0) continue; const fi = far % nx, fj = far / nx | 0, L = (m * 1.7 + 1) / G, hit = DIR.map(([u, v]) => { for (let t = 1; t < L; t += .8) { const i = Math.round(fi + u * t), j = Math.round(fj + v * t); if (i < 0 || j < 0 || i >= nx || j >= ny) return 0; const n = j * nx + i; if (e[n] < 0) return 1; if (d[n] > 0.3) return 0; } return 0; });
         let span = false; for (let i = 0; i < 6; i++) if (hit[i] && (hit[i + 6] || hit[(i + 5) % 12] || hit[(i + 7) % 12])) span = true; if (span) { bridge = max(bridge, m * 2); if (m < 10) continue; } nd ||= need[k] = new Uint8Array(NN); for (const c of cells) if (e[c] > lh) nd[c] = 1; }
       [tiny, tinyN] = [tinyN, tiny];
@@ -285,7 +295,7 @@ export function* slice(key, p) {
     label.fill(-1); let nLab = 0;
     for (let q = 0; q < NN; q++) if (d[q] < 0 && label[q] < 0) {
       let sp = 0; stack[sp++] = q; label[q] = nLab;
-      while (sp) { const a = stack[--sp]; for (const o of [-1, 1, -nx, nx]) { const b = a + o; if (b >= 0 && b < NN && d[b] < 0 && label[b] < 0) { label[b] = nLab; stack[sp++] = b; } } }
+      while (sp) { const a = stack[--sp]; for (let e4 = 0; e4 < 4; e4++) { const o = N4b[e4]; const b = a + o; if (b >= 0 && b < NN && d[b] < 0 && label[b] < 0) { label[b] = nLab; stack[sp++] = b; } } }
       nLab++;
     }
     const labAt = (x, y) => { const i = floor((x - x0) / G), j = floor((y - y0) / G); for (let r = 0; r < 3; r++) for (let b = -r; b <= r + 1; b++) for (let a = -r; a <= r + 1; a++) { const q = (j + b) * nx + i + a; if (q >= 0 && q < NN && label[q] >= 0) return label[q]; } return 0; };

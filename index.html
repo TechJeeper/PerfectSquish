@@ -47,10 +47,60 @@ window.squishStop=function(k,d){if(squishStop.on||window.__game&&__game.booted)r
 var T={gl:['3D graphics are blocked or switched off','The game draws everything in 3D with WebGL 2, and this browser would not start it.'],err:['The game could not start','Something went wrong while loading. Reload first. If it happens again, one of these usually helps.'],file:['Part of the game was blocked','Your browser, or an add-on in it, stopped a file the game needs.']}[k];
 g('stH').textContent=T[0];g('stP').textContent=T[1];g('stG').hidden=k!=='gl';if(d){g('stD').textContent='Details for a bug report: '+String(d).slice(0,160);g('stD').hidden=false}};
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',go);else go()};
-addEventListener('error',function(e){var t=e.target,u=t&&(t.src||t.href);if(u){if(/style\.css|\/src\//.test(u)&&/LINK|SCRIPT/.test(t.tagName))squishStop('file',u.split('/').slice(3).join('/')+(navigator.onLine===false?' (no connection)':''))}else if((e.filename||'').indexOf(location.origin)===0&&/\/src\/|\/vendor\/|import|module/i.test(e.filename+e.message))squishStop('err',e.message)},true);
+addEventListener('error',function(e){var t=e.target,u=t&&(t.src||t.href);if(u){if(/style\.css|\/src\//.test(u)&&/LINK|SCRIPT/.test(t.tagName)&&t.rel!=='modulepreload')squishStop('file',u.split('/').slice(3).join('/')+(navigator.onLine===false?' (no connection)':''))}else if((e.filename||'').indexOf(location.origin)===0&&/\/src\/|\/vendor\/|import|module/i.test(e.filename+e.message))squishStop('err',e.message)},true);
 </script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://3dpgame.com/#site","url":"https://3dpgame.com/","name":"Perfect Squish","inLanguage":"en"},{"@type":["VideoGame","WebApplication"],"@id":"https://3dpgame.com/#game","name":"Perfect Squish","url":"https://3dpgame.com/","description":"A realistic 3D game about running a small 3D print shop. Take orders, slice models, tune the first layer, fix faults mid print, and take your table to RepRap fests.","image":["https://3dpgame.com/icons/share-2.jpg","https://3dpgame.com/about/wide.jpg"],"screenshot":["https://3dpgame.com/about/first.jpg","https://3dpgame.com/about/infill.jpg","https://3dpgame.com/about/printer.jpg"],"genre":["Simulation","Management"],"applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL 2","gamePlatform":["Web browser","Mobile web browser"],"playMode":"SinglePlayer","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"USD","availability":"https://schema.org/InStock"},"author":{"@type":"Person","name":"TechJeeper","url":"https://techjeeper.com"},"keywords":"3D printing game, 3D printer simulator, print shop game, browser game"}]}</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="vendor/three.module.js">
+<link rel="modulepreload" href="vendor/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/three.core.js">
+<link rel="modulepreload" href="vendor/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="src/core.js">
+<link rel="modulepreload" href="src/stage.js">
+<link rel="modulepreload" href="src/models.js">
+<link rel="modulepreload" href="src/slicer.js">
+<link rel="modulepreload" href="src/pops.js">
+<link rel="modulepreload" href="src/stats.js">
+<link rel="modulepreload" href="src/filament.js">
+<link rel="modulepreload" href="src/props.js">
+<link rel="modulepreload" href="src/data.js">
+<link rel="modulepreload" href="src/audio.js">
+<link rel="modulepreload" href="src/community.js">
+<link rel="modulepreload" href="src/studio.js">
+<link rel="modulepreload" href="src/build.js">
+<link rel="modulepreload" href="src/share.js">
+<link rel="modulepreload" href="src/orders.js">
+<link rel="modulepreload" href="src/faults.js">
+<link rel="modulepreload" href="src/coolmakes.js">
+<link rel="modulepreload" href="src/makerset.js">
+<link rel="modulepreload" href="src/rolls.js">
+<link rel="modulepreload" href="src/plastic.js">
+<link rel="modulepreload" href="src/zednzee.js">
+<link rel="modulepreload" href="src/events.js">
+<link rel="modulepreload" href="src/smash.js">
+<link rel="modulepreload" href="src/kits.js">
+<link rel="modulepreload" href="src/grime.js">
+<link rel="modulepreload" href="src/heat.js">
+<link rel="modulepreload" href="src/uv.js">
+<link rel="modulepreload" href="src/hints.js">
+<link rel="modulepreload" href="src/mugs.js">
+<link rel="modulepreload" href="src/bench.js">
+<link rel="modulepreload" href="src/crisps.js">
+<link rel="modulepreload" href="src/paint.js">
+<link rel="modulepreload" href="src/install.js">
+<link rel="modulepreload" href="src/update.js">
+<link rel="modulepreload" href="src/backup.js">
+<link rel="modulepreload" href="src/uploads.js">
+<link rel="modulepreload" href="src/changelog.js">
+<link rel="modulepreload" href="src/printer.js">
+<link rel="modulepreload" href="src/textures.js">
+<link rel="modulepreload" href="src/machines.js">
+<link rel="modulepreload" href="src/machines2.js">
+<link rel="modulepreload" href="src/room.js">
+<link rel="modulepreload" href="src/hosts.js">
+<link rel="modulepreload" href="src/chat.js">
+<link rel="modulepreload" href="src/mesh.js">
 </head>
 <body>
 <div id="boot"><div><h1>Perfect Squish</h1><p id="bootMsg">Heating up</p><div class="bar"><i id="bootBar"></i></div><div id="stuck" role="alert"><h2 id="stH">Something is blocking the game</h2><p id="stP">It needs JavaScript and 3D graphics. A script blocker or a privacy setting may be stopping them, or the connection may be very slow.</p>

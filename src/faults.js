@@ -1,4 +1,5 @@
 // When something goes wrong you hear and see a symptom, and have to work out what it is before you can fix it.
+import { letGo } from './core.js';
 import { hotMat } from './data.js';
 import * as THREE from 'three';
 import { T } from './slicer.js';
@@ -81,7 +82,7 @@ export const Faults = {
   mendSupport() { const c = this.chip; if (!c) return; c.Q.idx.set(c.was); c.fresh(); this.clearChip(); },
   dropSupport() { const c = this.chip; if (!c) return; c.fall = .001; c.v = .3; this.S.fell = { x: SIDE[0], y: SIDE[1], c: c.cut }; this.snd.play('crack', 1); },
   chipTick(dt) { const c = this.chip; if (!c?.fall || c.down) return; c.v += dt * 7 * Math.sin(Math.max(.15, c.a)); let a = c.a + c.v * dt; if (a > 1.5) { a = 1.5; if (c.v < .5) c.down = 1; else this.snd.play('tap'); c.v *= -.22; } this.leanChip(a); },
-  clearChip() { const c = this.chip; if (!c) return; c.piv.removeFromParent(); c.g.index && (c.g.index = null); this.chip = null; },
+  clearChip() { const c = this.chip; if (!c) return; c.piv.removeFromParent(); letGo(c.g); this.chip = null; },
   clearFault() { this.wisp(false); this.clearChip(); this.fanStop = null; this.powerBack(); },
   // ---- the power goes out. About one print in eighty, never early on ---------------------------------
   planPower() { this.pwrK = this.save.n > 5 && !this.faults.some(f => f.t === 'loose') && Math.random() < .0125 ? Math.round(this.R.layers.length * (.2 + Math.random() * .65)) : 0; },

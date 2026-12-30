@@ -1,6 +1,15 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.30.1', name: 'Tune-up', date: 'December 30, 2026', added: [], fixed: [
+    'The first visit downloads less and loads its files all at once.',
+    'Slicing is faster, and the slices are exactly the same.',
+    'Less work every frame, so prints should run smoother and cooler on phones and laptops.',
+    'Switching printers and spaghetti failures no longer use up more and more memory.',
+    'After stopping a print, the camera stays where it should instead of chasing the nozzle.',
+    'Buying the Thumb with a Kestrel Cube+ on the bench fits it right away.',
+    'The status light no longer stays red after you stop a failed print.',
+  ] },
   { v: '0.30', name: 'Top shelf', date: 'December 30, 2026', added: [
     'Rattan H3O, $1,900: nine tools, swaps in under six seconds, a chamber that heats to 65 °C and a nine-spool feeder on top. Eight tools print color. The ninth feeds soft TPU three times as fast.',
     'Kestrel Cube+, $760: the most accurate printer in the shop. Its chamber heats to 55 °C, the vents open by themselves for PLA, and it wipes its own nozzle, so blobs are rare. It takes the Thumb tool changer for eight colors.',

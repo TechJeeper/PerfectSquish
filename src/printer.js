@@ -87,6 +87,7 @@ export function makeMaterials(T, q) {
 
 // what is printed on a bought plate: its own name, the small print, and no grid on the patterned ones
 const PRINT = { sheet: ['EAST3D', 'PEI SHEET   EXTRA GRIP   DO NOT USE ACETONE'], carbon: ['CARBON FIBER', '      SMOOTH PEI   PATTERN SIDE UP', 1], holo: ['HOLOGRAPHIC', '      KEEP CLEAN   NO GLUE', 1] };
+const CO = new Float64Array(60), PT = new Float64Array(9); // working space for bending tubes
 export class Printer {
   constructor(renderer, M, tex, q) {
     this.M = M; this.root = new THREE.Group(); this.bed = new THREE.Group(); this.gantry = new THREE.Group(); this.car = new THREE.Group(); this.spool = new THREE.Group();
@@ -146,7 +147,7 @@ export class Printer {
     if (has('sheet')) this.sheetTop.material.color.setRGB(1.18, 1.02, .72);
   }
   tt2() { if (!this.tc) { this.tc = document.createElement('canvas'); this.tc.width = 640; this.tc.height = 360; this.ttx = new THREE.CanvasTexture(this.tc); this.ttx.colorSpace = THREE.SRGBColorSpace; this.ttx.anisotropy = 4; } return this.ttx; }
-  dispose() { this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !Object.values(this.M).includes(o.material)) for (const m of [].concat(o.material)) { for (const k of ['map', 'emissiveMap']) if (m[k] && m[k] !== this.keepMap) m[k].dispose(); m.dispose(); } }); this.smudge.dispose(); this.root.removeFromParent(); }
+  dispose() { this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !Object.values(this.M).includes(o.material)) for (const m of [].concat(o.material)) { for (const k of ['map', 'emissiveMap']) if (m[k] && m[k] !== this.keepMap) m[k].dispose(); m.dispose(); } }); this.smudge.dispose(); this.sheetU.uPrint?.value.dispose(); this.root.removeFromParent(); }
   frame() {
     const k = new Kit(), Fz = -58, top = 398;
     // gantry plate
@@ -338,10 +339,24 @@ export class Printer {
     this.cable = mk(5.2, 56, 10, this.M.braid); this.bedCable = mk(4, 40, 8, this.M.braid);
     this.filMat = new THREE.MeshPhysicalMaterial({ color: 0xff5a1f, roughness: .34 }); this.fil = mk(.875, 48, 8, this.filMat);
   }
+  // The same curve three.js draws (centripetal Catmull-Rom), without creating anything while it works. Tubes that did not move are left alone.
   bendTube(o, pts) {
-    pts.forEach((p, i) => o.c.points[i].set(...p)); o.c.points.length = pts.length; const P = o.m.geometry.attributes.position, N = o.m.geometry.attributes.normal, t = new THREE.Vector3(), p = new THREE.Vector3(), u = new THREE.Vector3(.3, .2, .93), w = new THREE.Vector3(); let q = 0;
-    for (let i = 0; i <= o.n; i++) { o.c.getPoint(i / o.n, p); o.c.getTangent(i / o.n, t); u.addScaledVector(t, -u.dot(t)).normalize(); w.crossVectors(t, u); for (let j = 0; j <= o.rad; j++, q++) { const a = j / o.rad * 2 * PI, c = cos(a), s = -sin(a); const x = u.x * c + w.x * s, y = u.y * c + w.y * s, z = u.z * c + w.z * s; N.setXYZ(q, x, y, z); P.setXYZ(q, p.x + x * o.r, p.y + y * o.r, p.z + z * o.r); } }
-    P.needsUpdate = N.needsUpdate = true;
+    const n = pts.length, K = o.k ||= new Float64Array(18); let far = o.kn !== n; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) if (!(abs(pts[i][j] - K[i * 3 + j]) < 1e-3)) far = true; if (!far) return; o.kn = n; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) K[i * 3 + j] = pts[i][j];
+    const S = CO, l = n - 1, at = (i, j) => i < 0 ? K[j] - K[3 + j] + K[j] : i > l ? K[l * 3 + j] - K[l * 3 - 3 + j] + K[l * 3 + j] : K[i * 3 + j];
+    const gap = i => { const x = at(i, 0) - at(i + 1, 0), y = at(i, 1) - at(i + 1, 1), z = at(i, 2) - at(i + 1, 2); return Math.pow(x * x + y * y + z * z, .25); };
+    for (let s = 0; s < l; s++) {
+      let a = gap(s - 1), b = gap(s), c = gap(s + 1); if (b < 1e-4) b = 1; if (a < 1e-4) a = b; if (c < 1e-4) c = b;
+      for (let j = 0; j < 3; j++) { const x0 = at(s - 1, j), x1 = at(s, j), x2 = at(s + 1, j), x3 = at(s + 2, j), t0 = ((x1 - x0) / a - (x2 - x0) / (a + b) + (x2 - x1) / b) * b, t1 = ((x2 - x1) / b - (x3 - x1) / (b + c) + (x3 - x2) / c) * b, q = s * 12 + j * 4; S[q] = x1; S[q + 1] = t0; S[q + 2] = -3 * x1 + 3 * x2 - 2 * t0 - t1; S[q + 3] = 2 * x1 - 2 * x2 + t0 + t1; }
+    }
+    const pt = (t, k) => { const p = l * t; let s = Math.floor(p), w = p - s; if (w === 0 && s === l) { s = l - 1; w = 1; } const w2 = w * w, w3 = w2 * w; for (let j = 0; j < 3; j++) { const q = s * 12 + j * 4; PT[k + j] = S[q] + S[q + 1] * w + S[q + 2] * w2 + S[q + 3] * w3; } };
+    const G = o.m.geometry.attributes, P = G.position.array, N = G.normal.array, R = o.rad, r = o.r; if (!o.cs) { o.cs = new Float64Array(R * 2 + 2); for (let j = 0; j <= R; j++) { const a = j / R * 2 * PI; o.cs[j * 2] = cos(a); o.cs[j * 2 + 1] = -sin(a); } } const C = o.cs;
+    let ux = .3, uy = .2, uz = .93, v = 0;
+    for (let i = 0; i <= o.n; i++) {
+      const t = i / o.n; pt(t, 0); pt(max(0, t - 1e-4), 3); pt(min(1, t + 1e-4), 6); let tx = PT[6] - PT[3], ty = PT[7] - PT[4], tz = PT[8] - PT[5], h = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1); tx *= h; ty *= h; tz *= h;
+      const d = -(ux * tx + uy * ty + uz * tz); ux += tx * d; uy += ty * d; uz += tz * d; h = 1 / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= h; uy *= h; uz *= h; const wx = ty * uz - tz * uy, wy = tz * ux - tx * uz, wz = tx * uy - ty * ux;
+      for (let j = 0; j <= R; j++, v += 3) { const c = C[j * 2], s = C[j * 2 + 1], x = ux * c + wx * s, y = uy * c + wy * s, z = uz * c + wz * s; N[v] = x; N[v + 1] = y; N[v + 2] = z; P[v] = PT[0] + x * r; P[v + 1] = PT[1] + y * r; P[v + 2] = PT[2] + z * r; }
+    }
+    G.position.needsUpdate = G.normal.needsUpdate = true;
   }
   set(x, y, z, sway = 0) {
     this.pos.x = x; this.pos.y = y; this.pos.z = z; this.car.position.x = x; this.bed.position.set(0, BED_Y, y); this.gantry.position.y = BED_Y + z; this.M.thread.userData.uniforms.uRot.value = -z / 2;
