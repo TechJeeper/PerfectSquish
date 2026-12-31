@@ -123,7 +123,7 @@ class Game {
   fil(id) { if (typeof id === 'string' && id.includes('@')) { const [a, ...b] = id.split('@'), f = this.fil(a) || FILAMENTS[0]; return { ...f, id, bands: b.map(q => { const [z, c] = q.split('='); return [+z, this.fil(c) || f]; }) }; } return FILAMENTS.find(f => f.id === id) || matched(id); }
 
   async boot() {
-    const bar = (p, m) => { $('bootBar').style.width = p * 100 + '%'; $('boot').style.setProperty('--p', p); if (m) $('bootMsg').textContent = m; }; const tick = () => new Promise(r => setTimeout(r, 16));
+    const bar = (p, m) => { $('bootBar').style.width = p * 100 + '%'; if (m) $('bootMsg').textContent = m; }; const tick = () => new Promise(r => setTimeout(r, 16));
     if (window.squishStop?.on) return; document.documentElement.classList.add('run'); // the page has already said what is blocked
     const upd = this.updateFirst(m => bar(.02, m));
     await Promise.race([Promise.all(['500 20px', '600 20px', '700 20px'].map(w => document.fonts.load(w + ' "Barlow Condensed"'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });

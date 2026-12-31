@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.34', name: 'Layer by layer', date: 'December 30, 2026', added: [
+    'A simpler loading screen: strands of dark filament go down back and forth and build up the screen like a print.',
+  ], fixed: [] },
   { v: '0.33', name: 'Warming up', date: 'December 30, 2026', added: [
     'The loading screen is no longer just black: a printer builds the tugboat, layer by layer, while the game loads.',
   ], fixed: [] },
