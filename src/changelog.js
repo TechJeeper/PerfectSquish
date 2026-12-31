@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.35.1', name: 'New sign out front', date: 'December 31, 2026', added: [
+    'A new icon: a little printer making a rainbow PS. If you installed the game, your device may keep the old icon for a while.',
+  ], fixed: [] },
   { v: '0.35', name: 'Midnight snap', date: 'December 31, 2026', added: [
     'A 2027 party headband, free to print until the end of January 1. The zero is a clock, one minute to midnight. After that it is gone, but any you print are yours to keep.',
     'Share your headband with #SquishInto2027. The first share earns 20 bonus reputation.',
