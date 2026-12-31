@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.35', name: 'Midnight snap', date: 'December 31, 2026', added: [
+    'A 2027 party headband, free to print until the end of January 1. The zero is a clock, one minute to midnight. After that it is gone, but any you print are yours to keep.',
+    'Share your headband with #SquishInto2027. The first share earns 20 bonus reputation.',
+  ], fixed: [] },
   { v: '0.34', name: 'Layer by layer', date: 'December 30, 2026', added: [
     'A simpler loading screen: strands of dark filament go down back and forth and build up the screen like a print.',
   ], fixed: [] },

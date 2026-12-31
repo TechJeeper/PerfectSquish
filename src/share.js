@@ -4,6 +4,7 @@
 import { MODELS } from './models.js';
 import { MACHINES, FILAMENTS, hotMat } from './data.js';
 const $ = i => document.getElementById(i), { min, max, round, PI } = Math;
+import { NY_TAG, NY_REP } from './newyear.js';
 export const SITE = 'https://3dpgame.com/', TAG = '#PerfectSquish';
 const wins = (s, f) => s.fests?.[f] === 1;
 // what the shelf remembers: every plastic behind a best print, so older shops get credit too
@@ -62,7 +63,7 @@ export const SIZES = { wide: [1200, 630, 'Wide'], square: [1080, 1080, 'Square']
 const E = encodeURIComponent;
 const NETS = [
   ['X', (t, u) => `https://x.com/intent/post?text=${E(t)}&url=${E(u)}`],
-  ['Facebook', (t, u) => `https://www.facebook.com/sharer/sharer.php?u=${E(u)}&hashtag=${E(TAG)}`],
+  ['Facebook', (t, u, g = TAG) => `https://www.facebook.com/sharer/sharer.php?u=${E(u)}&hashtag=${E(g)}`],
   ['Bluesky', (t, u) => `https://bsky.app/intent/compose?text=${E(t + ' ' + u)}`],
   ['Threads', (t, u) => `https://www.threads.net/intent/post?text=${E(t)}&url=${E(u)}`],
   ['Reddit', (t, u) => `https://www.reddit.com/submit?url=${E(u)}&title=${E(t)}`],
@@ -76,7 +77,7 @@ export function drawCard(g, W, H, src, o) {
   const tall = H > W * 1.3, m = 56 * k, F = (n, w = 700) => { g.font = `${w} ${round(n * k)}px "Barlow Condensed"`; };
   F(tall ? 128 : 112); const T = wrap(g, o.t, W - m * 2 - (o.score ? 190 * k : 0)), lh = (tall ? 122 : 106) * k, foot = 74 * k, th = T.length * lh + 64 * k + foot + m, G = g.createLinearGradient(0, H - th * 1.55, 0, H); G.addColorStop(0, 'rgba(12,14,15,0)'); G.addColorStop(.42, 'rgba(12,14,15,.66)'); G.addColorStop(1, 'rgba(12,14,15,.93)'); g.fillStyle = G; g.fillRect(0, H - th * 1.55, W, th * 1.55);
   g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = '#f7f6f2'; let y = H - m - foot - 58 * k - (T.length - 1) * lh; for (const l of T) { g.fillText(l, m, y); y += lh; } F(46, 500); g.fillStyle = '#d6d8d5'; g.fillText(o.by ? `${o.d}, by ${o.by}` : o.d, m, H - m - foot + 4 * k);
-  g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(m, H - m - foot + 34 * k, W - m * 2, 2 * k); F(38, 600); g.fillStyle = '#f7f6f2'; g.fillText(TAG, m, H - m + 6 * k); g.textAlign = 'right'; g.fillStyle = '#5fd0c4'; g.fillText('Play free at 3dpgame.com', W - m, H - m + 6 * k);
+  g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(m, H - m - foot + 34 * k, W - m * 2, 2 * k); F(38, 600); g.fillStyle = '#f7f6f2'; g.fillText(o.tag || TAG, m, H - m + 6 * k); g.textAlign = 'right'; g.fillStyle = '#5fd0c4'; g.fillText('Play free at 3dpgame.com', W - m, H - m + 6 * k);
   if (o.score) { F(168); g.fillStyle = '#f7f6f2'; g.fillText(o.score, W - m, H - m - foot - 34 * k); F(34, 500); g.fillStyle = '#d6d8d5'; g.fillText('out of 100', W - m, H - m - foot + 4 * k); } g.textAlign = 'left';
 }
 
@@ -103,16 +104,16 @@ export const Share = {
     st.scale = 1; st.resize(w, h); Object.assign(rig.pad, { l: 0, r: 0, t: 0, b: h * .24 }); rig.snap = true; for (let i = 0; i < 40; i++) rig.update(.05, w, h); this.shotFrame(W / H); rig.update(0, w, h); st.pipe.focus = rig.dist; for (let i = 0; i < n; i++) st.pipe.photo(scene, st.cam, i, n, null, rig.dist * .0052); c.getContext('2d').drawImage(this.cv, 0, 0, W, H);
     st.scale = sc; Object.assign(rig.pad, P); Object.assign(rig.pc, pc); rig.fit = fit; Object.assign(rig.g, G0); Object.assign(rig.c, C0); st.resize(this.w, this.h); rig.update(0, this.w, this.h); this.photoN = 0; this.last = 0; return c;
   },
-  shotFrame(asp) { const r = this.rig; if (this.state === 'report') r.g.d = r.c.d = (this.shD ||= r.g.d) * (asp > 1.4 ? .66 : asp > .8 ? .84 : 1.12) / r.fit; },
+  shotFrame(asp) { const r = this.rig; if (this.state === 'report') r.g.d = r.c.d = (this.shD ||= r.g.d) * (asp > 1.4 ? .66 : asp > .8 ? .84 : 1.12) / r.fit; const b = this.R?.bounds; if (this.state === 'report' && b && this.job && MODELS[this.job.model]?.stand && b[3] - b[2] > 100) r.g.d = r.c.d = max(r.c.d, max((b[3] - b[2]) * 3.05, (b[1] - b[0]) * 2.2 / min(1, asp)) / r.fit); },
   share(id) {
     const a = ACH.find(q => q.id === id); this.achDrop(); this.shD = 0; let o; const g = this.lastG, held = this.state === 'report' && g;
-    if (a) o = { id, t: a.t, d: a.id === 'magpie' ? `${a.d}, ${this.save.mag.serial}` : a.d, say: a.say }; else { const m = MODELS[g.model].name; o = { id: 'print', t: m, d: `Printed on a ${this.mc.name}`, score: g.tot, say: `I printed ${/s$/.test(m) ? 'these' : 'this'} ${/^[A-Z]{2}/.test(m) ? m : m.toLowerCase()} in Perfect Squish and scored ${g.tot} out of 100.` }; }
+    if (a) o = { id, t: a.t, d: a.id === 'magpie' ? `${a.d}, ${this.save.mag.serial}` : a.d, say: a.say }; else { const m = MODELS[g.model].name; o = { id: 'print', t: m, d: `Printed on a ${this.mc.name}`, score: g.tot, say: `I printed ${/s$/.test(m) ? 'these' : 'this'} ${/^[A-Z]{2}/.test(m) ? m : m.toLowerCase()} in Perfect Squish and scored ${g.tot} out of 100.` }; if (g.model === 'ny27') Object.assign(o, { tag: NY_TAG, t: 'Happy New Year!', d: `2027 party headband, printed on a ${this.mc.name}`, say: `Happy New Year! My 2027 party headband is printed and ready to wear. It scored ${g.tot} out of 100 in Perfect Squish.` }); }
     this.sh = { o, size: innerWidth < innerHeight ? 'square' : 'wide', shots: {}, clip: !!held && !!this.fm && !!window.MediaRecorder && !!HTMLCanvasElement.prototype.captureStream }; this.shareUI(); setTimeout(() => this.shareMake(), 40);
   },
   shareURL() { return SITE + (this.sh.o.id === 'print' ? '' : `a/${this.sh.o.id}/`); },
   shareUI() {
-    const q = this.sh, native = !!navigator.share; this.modal(`<h2>Share it</h2><div id="shV" class="${q.size}"><p>Taking the photo</p></div><div class="tog">${Object.entries(SIZES).map(([k, v]) => `<button data-a="shsize" data-v="${k}" class="${k === q.size ? 'on' : ''}">${v[2]}</button>`).join('')}</div>${this.save.name ? `<div class="tog"><button data-a="shname" class="${q.by ? 'on' : ''}">${q.by ? 'Name shown' : 'Name hidden'}</button></div>` : ''}<label class="shT">Your words<textarea id="shT" rows="2" maxlength="220"></textarea></label>${native ? '<button class="go" data-a="shnat">Share picture</button>' : ''}<div class="shB"><button data-a="shcopy">Copy picture</button><button data-a="shsave">Save picture</button>${q.clip ? '<button data-a="shclip">Make a clip</button>' : ''}<button data-a="shlink">Copy link</button></div><div><h3>Post a link</h3><div class="shB" style="margin-top:8px">${NETS.map((n, i) => `<button data-a="shnet" data-v="${i}">${n[0]}</button>`).join('')}</div></div><p id="shM" class="shM">Opens the site in a new tab. You decide what gets posted. To add the picture, paste it into your post.</p><button data-a="shend">Done</button>`);
-    const t = $('shT'); t.value = q.words ?? `${q.o.say} ${TAG}`; t.addEventListener('input', () => { q.words = t.value; });
+    const q = this.sh, native = !!navigator.share; this.modal(`<h2>${q.o.tag ? 'Happy New Year!' : 'Share it'}</h2><div id="shV" class="${q.size}"><p>Taking the photo</p></div><div class="tog">${Object.entries(SIZES).map(([k, v]) => `<button data-a="shsize" data-v="${k}" class="${k === q.size ? 'on' : ''}">${v[2]}</button>`).join('')}</div>${this.save.name ? `<div class="tog"><button data-a="shname" class="${q.by ? 'on' : ''}">${q.by ? 'Name shown' : 'Name hidden'}</button></div>` : ''}<label class="shT">Your words<textarea id="shT" rows="2" maxlength="220"></textarea></label>${this.nyDue() ? `<p id="shNY" class="good">Share this to earn ${NY_REP} bonus reputation.</p>` : ''}${native ? '<button class="go" data-a="shnat">Share picture</button>' : ''}<div class="shB"><button data-a="shcopy">Copy picture</button><button data-a="shsave">Save picture</button>${q.clip ? '<button data-a="shclip">Make a clip</button>' : ''}<button data-a="shlink">Copy link</button></div><div><h3>Post a link</h3><div class="shB" style="margin-top:8px">${NETS.map((n, i) => `<button data-a="shnet" data-v="${i}">${n[0]}</button>`).join('')}</div></div><p id="shM" class="shM">Opens the site in a new tab. You decide what gets posted. To add the picture, paste it into your post.</p><button data-a="shend">Done</button>`);
+    const t = $('shT'); t.value = q.words ?? `${q.o.say} ${q.o.tag ? q.o.tag + ' ' : ''}${TAG}`; t.addEventListener('input', () => { q.words = t.value; });
   },
   async shareMake() {
     const q = this.sh; if (!q) return; const [W, H] = SIZES[q.size], k = q.size; if (!q.shots[k]) { await document.fonts.load('700 40px "Barlow Condensed"').catch(() => { }); const p = this.shot(W, H), g = p.getContext('2d'), c = document.createElement('canvas'); c.width = W; c.height = H; drawCard(c.getContext('2d'), W, H, p, q.o); void g; q.shots[k] = { c, blob: await new Promise(r => c.toBlob(r, 'image/png')), jpg: await new Promise(r => c.toBlob(r, 'image/jpeg', .92)) }; }
@@ -124,12 +125,12 @@ export const Share = {
   shareFile() { const q = this.sh, n = 'perfect-squish-' + q.o.id; return q.vid ? new File([q.vid], n + (/mp4/.test(q.vid.type) ? '.mp4' : '.webm'), { type: q.vid.type.split(';')[0] }) : q.shots[q.size] && new File([q.shots[q.size].jpg], n + '.jpg', { type: 'image/jpeg' }); },
   async shareNative() {
     const f = this.shareFile(), text = $('shT').value, url = this.shareURL(); if (!f) return this.shareSay('One moment, the photo is not ready yet.'); const d = navigator.canShare?.({ files: [f] }) ? { files: [f], text: `${text} ${url}` } : { title: 'Perfect Squish', text, url };
-    try { await navigator.share(d); this.shareSay('Handed over. Thank you for telling people.'); } catch (e) { if (e.name !== 'AbortError') this.shareSay('This browser would not share it. Save the picture instead.'); }
+    try { await navigator.share(d); this.nyShared(); this.shareSay('Handed over. Thank you for telling people.'); } catch (e) { if (e.name !== 'AbortError') this.shareSay('This browser would not share it. Save the picture instead.'); }
   },
   async shareCopy() { const q = this.sh, s = q.shots[q.size]; if (!s) return this.shareSay('One moment, the photo is not ready yet.'); try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': s.blob })]); this.shareSay('Picture copied. Paste it into your post.'); } catch { this.shareSay('This browser cannot copy pictures. Use Save picture.'); } },
   shareSave() { const f = this.shareFile(); if (!f) return this.shareSay('One moment, the photo is not ready yet.'); const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); this.shareSay(`Saved as ${f.name}.`); },
   async shareLink() { const u = this.shareURL(); try { await navigator.clipboard.writeText(u); this.shareSay('Link copied. It brings its own picture along.'); } catch { this.shareSay(u); } },
-  shareNet(i) { window.open(NETS[i][1]($('shT').value, this.shareURL()), '_blank', 'noopener'); },
+  shareNet(i) { window.open(NETS[i][1]($('shT').value, this.shareURL(), this.sh.o.tag), '_blank', 'noopener'); this.nyShared(); },
   shareEnd() { if (this.sh?.rec) return; if (this.sh?.url) URL.revokeObjectURL(this.sh.url); this.sh = null; $('modal').hidden = true; },
 
   // six seconds of the print growing layer by layer while it turns, recorded in the browser

@@ -178,3 +178,4 @@ button.goal{background:none;border:0;padding:4px 0;min-height:40px;text-align:le
 #slid.gl .zl,#slid.gr .zr{background:#25b5a8}#slid.gl .zl::after,#slid.gr .zr::after{opacity:1}
 #slid b,#slid u{left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;box-sizing:border-box}#slid b{background:#f6f5f1;box-shadow:0 1px 5px rgba(0,0,0,.6)}#slid b.hit{background:#f4a261}#slid u{border:3px solid #f6f5f1}
 @media (max-height:480px){#slid{padding:7px 0 5px}}
+.shop.ny{display:block}.shop.ny .lt{width:96px;height:96px}.shop.ny button{width:100%;margin-top:12px}
