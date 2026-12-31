@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.35.2', name: 'Stay in your lane', date: 'December 31, 2026', added: [], fixed: [
+    'The text on the 2027 party headband card no longer slips under the picture.',
+  ] },
   { v: '0.35.1', name: 'New sign out front', date: 'December 31, 2026', added: [
     'A new icon: a little printer making a rainbow PS. If you installed the game, your device may keep the old icon for a while.',
   ], fixed: [] },
