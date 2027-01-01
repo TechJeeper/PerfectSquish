@@ -18,7 +18,7 @@ const CLUE = {
 };
 // for the very first one, said plainly
 const SAY1 = { tangle: 'the filament is stuck.', blob: 'the nozzle is dirty.', belt: 'a belt is loose.', lift: 'a corner is coming off the plate.', ridge: 'the infill is going too fast.', fan: 'a strand of plastic has stopped the fan that cools the print.', clog: 'something is stuck inside the nozzle.', jam: 'the old color is stuck in the feeder, so the new one cannot get in.', support: 'a piece of support has come loose.' };
-const DO = { tangle: 'Free the spool', blob: 'Wipe the nozzle', belt: 'Tension the belt', lift: 'Glue the corner down', ridge: 'Slow the infill down', fan: 'Untangle the fan', clog: 'Unclog the nozzle', jam: 'Reload the color', support: 'Glue the support back down', slow: 'Turn the fan down', temp: 'Make the nozzle 10 °C hotter' };
+const DO = { tangle: 'Free the spool', blob: 'Wipe the nozzle', belt: 'Tension the belt', lift: 'Glue the corner down', ridge: 'Slow the infill down', fan: 'Clear the obstruction from the fan', clog: 'Unclog the nozzle', jam: 'Reload the color', support: 'Glue the support back down', slow: 'Turn the fan down', temp: 'Make the nozzle 10 °C hotter' };
 const NO = { tangle: 'The spool spins freely. Not that.', blob: 'The nozzle is shiny. Not that.', belt: 'The belt is tight as a drum. Not that.', lift: 'Every corner is flat on the plate. Not that.', ridge: 'The infill is lying flat. Not that.', fan: 'The fans are all spinning. Not that.', clog: 'Plastic flows straight through. Not that.', jam: 'The right color is loaded. Not that.', support: 'The supports are solid. Not that.', slow: 'Nothing changes. Not that.', temp: 'The nozzle is hotter, and nothing changed. Not that.' };
 const NEW = ['fan', 'clog', 'jam', 'support'], UNFAIR = { clog: ['temp', 'tangle', 'blob'], tangle: ['clog', 'jam'], blob: ['clog'], jam: ['tangle', 'clog'], ridge: ['clog', 'temp', 'tangle'], fan: ['temp', 'slow', 'tangle'], support: ['lift'], lift: ['support'] };
 const AS = { ridge: 'blob', clog: 'blob', fan: 'blob', jam: 'tangle', support: 'lift' }; // where on the machine to look
@@ -27,7 +27,7 @@ const LOST = { tangle: 'It starved for a few layers.', blob: 'The blob dropped o
 export const WHY = { tangle: 'The filament got stuck', blob: 'The nozzle got dirty', belt: 'A belt slipped', lift: 'A corner lifted', ridge: 'The nozzle hit the infill', fan: 'The cooling fan stopped', clog: 'The nozzle clogged', jam: 'A color change got stuck', support: 'A support fell over' };
 const SIDE = [-.35, -.94]; // supports break off on the side you are looking at (plate x, y)
 export const Faults = {
-  FIX: { tangle: 'Free the tangle', blob: 'Wipe the nozzle', belt: 'Turn the tensioner', lift: 'Glue it down', ridge: 'Slow the infill', fan: 'Pull the strand out', clog: 'Heat it and push', jam: 'Pull it back and reload', support: 'Glue it back down' },
+  FIX: { tangle: 'Free the tangle', blob: 'Wipe the nozzle', belt: 'Turn the tensioner', lift: 'Glue it down', ridge: 'Slow the infill', fan: 'Clear the fan', clog: 'Heat it and push', jam: 'Pull it back and reload', support: 'Glue it back down' },
   diagnose(f) {
     f.limit += this.save.saved ? 7 : 20; this.follow = true; this.rig.min = 36; this.rig.go({ d: f.t === 'support' || f.t === 'fan' ? 250 : this.pr.o ? 210 : 190, a: f.t === 'lift' || f.t === 'fan' && this.pr.fan2 ? -.75 : -.45, p: .2, f: 30 });
     // the first of each newer kind says what it is. Wrong answers never include one that would also be fair to try

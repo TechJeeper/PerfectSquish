@@ -87,7 +87,7 @@ export function makeMaterials(T, q) {
 
 // what is printed on a bought plate: its own name, the small print, and no grid on the patterned ones
 const PRINT = { sheet: ['EAST3D', 'PEI SHEET   EXTRA GRIP   DO NOT USE ACETONE'], carbon: ['CARBON FIBER', '      SMOOTH PEI   PATTERN SIDE UP', 1], holo: ['HOLOGRAPHIC', '      KEEP CLEAN   NO GLUE', 1] };
-const CO = new Float64Array(60), PT = new Float64Array(9); // working space for bending tubes
+const CO = new Float64Array(200), PT = new Float64Array(9); // working space for bending tubes
 export class Printer {
   constructor(renderer, M, tex, q) {
     this.M = M; this.root = new THREE.Group(); this.bed = new THREE.Group(); this.gantry = new THREE.Group(); this.car = new THREE.Group(); this.spool = new THREE.Group();
@@ -114,8 +114,38 @@ export class Printer {
   motorSpeeds(vx, vy) { return [vx, vy]; }
   showSlot(i, on) { const s = this.slots[i]; if (!s) return; s.group.visible = on; const t = this.lines?.[i]; if (t) t.visible = on; }
   setFil(f, i = 0) { const s = this.slots[i]; if (!s) return; this.showSlot(i, true); s.fil = f; s.paint(f); const t = this.lines?.[i] || (i ? null : this.filMat); if (t) { strandColor(f, s.radius, t.color); t.metalness = f.metal || 0; t.roughness = f.rough * .8; } if (!i) this.blob.material.color.set(f.color); }
-  setRoll(k) { this.slots[0]?.fill?.(this.o ? .5 + k / 2 : k); }
-  feed(mm, i = 0) { const s = this.slots[i] || this.slots[0]; s.turn = (s.turn || 0) + mm; s.group.rotation.set(-s.turn / 86, 0, PI / 2); }
+  setRoll(k) { const s = this.slots[0]; s?.fill?.(this.o ? .5 + k / 2 : k); s?.lay?.(); if (this.fil?.m.visible) this.set(this.pos.x, this.pos.y, this.pos.z); } // the strand follows the thinner roll even while nothing moves
+  feed(mm, i = 0) { const s = this.slots[i] || this.slots[0]; this.fi = i; if (this.taut && s === this.snS) { const k = s.jk = ((s.jk || 0) + abs(mm)) % 9, a = .045 * (k < 7 ? k / 7 : (9 - k) / 2); s.group.rotation.set((s.ang || 0) * (s.dir || 1) + a * (s.dir || 1), 0, PI / 2); this.sn.rotation.x = a * (s.dir || 1); return; } s.ang = (s.ang || 0) + mm / s.radius; s.group.rotation.set(s.ang * (s.dir || 1), 0, PI / 2); } // an emptier roll has to turn faster for the same plastic
+  // A tangle: an older turn has slipped over the strand and holds it down. Loose turns cross it both ways, the strand runs slantwise under them, and the roll can only twitch.
+  snag(on, i = this.fi || 0) {
+    on = !!on; if (on === !!this.taut) return; this.taut = on; if (this.sn) { this.sn.removeFromParent(); for (const m of this.sn.children) m.geometry.dispose(); this.sn = null; } const s = on ? this.slots[i] || this.slots[0] : this.snS; if (!s) return; this.snS = on ? s : null;
+    if (!on) { s.group.rotation.set((s.ang || 0) * (s.dir || 1), 0, PI / 2); s.lay?.(); return; }
+    s.lay?.(); const g = this.sn = new THREE.Group(), side = s.side || 1, up = s.up || -1, R = s.radius, th = s.th || 0, a0 = side > 0 ? th - .55 : -PI - .1, off = s.off || 0, sg = off > 0 ? 1 : -1, xc = off - sg * 11, mat = this.lines?.[i] || (this.lines?.length ? null : this.filMat) || (s.snM ||= new THREE.MeshPhysicalMaterial({ roughness: .38 })); if (mat === s.snM) mat.color.copy(s.mat.color);
+    const run = (n, f) => { const p = []; for (let k = 0; k <= n; k++) { const [a, x, r] = f(k / n); p.push([max(-28, min(28, x)), up * r * sin(a), side * r * cos(a)]); } const m = new THREE.Mesh(tube(p, .9, n * 7, 7), mat); m.castShadow = m.receiveShadow = true; g.add(m); };
+    // [where it starts and ends around the roll, sideways at each end, how far it stands off]
+    for (const [a, b, x, y, h] of [[-1.15, .5, 15, -9, 3], [-.8, .95, -17, 8, 4], [-1.3, .8, 7, -15, 1.8], [-.55, .6, -7, 12, 6], [-1.0, 1.1, 20, 3, 1.6], [-.7, .35, -12, -2, 8.5]]) run(12, u => [a0 + a + (b - a) * u, xc + x + (y - x) * (u * u * (3 - 2 * u)), R - 1.3 + (h + 1.3) * sin(PI * u) ** .7]);
+    if (side < 0) run(22, u => { const a = a0 - .7 + (th - .9 - a0 + .7) * u; return [a, xc - sg * 9 * (1 - u) * 2 + (off - sg * 20 - xc) * u, R + .5]; });
+    s.group.parent.add(g);
+  }
+  // a strand that stays put, from a roll on the side of a printer: laid again when the roll gets thinner
+  layLine(s, c, e, side, up, end, rest, mat, i) {
+    s.dir = -side * up; s.side = side; s.up = up; const t = new THREE.Mesh(undefined, mat); t.castShadow = true; this.root.add(t); this.lines.push(mat);
+    s.lay = () => { const P = this.payout(s, c, e, side, up, end, this.taut && s === this.snS ? .2 : 1, i); t.geometry.dispose(); t.geometry = tube([...P, ...rest], .95, 190, 8); }; s.lay();
+  }
+  // Where the strand leaves a roll that hangs on a sideways axle, and how it gets to e. It lies on the coil, peels off where a line to e just touches it,
+  // stays between the two rims until it is clear of them, and bows out a little: plastic that was wound up wants to stay curled.
+  // side 1 is the front of the roll, -1 the back; up 1 pulls it upward, -1 down; end is the way it points when it arrives
+  payout(s, c, e, side, up, end, slack = 1, i = 0) {
+    const span = 52, q = (((i * 17 + 17 + (s.ang || 0) / (2 * PI) * 1.79) % (span * 2)) + span * 2) % (span * 2), off = (q < span ? q : span * 2 - q) - span / 2; // one turn lies next to the last, there and back
+    const R = s.radius * (1 + .006 * sin(i - off * .32) - .01 * Math.pow(abs(off) / 30, 4)) + .5, ez = side * (e[2] - c.z), ey = up * (e[1] - c.y), D = max(R * 1.02, hypot(ez, ey)), th = Math.atan2(ey, ez) - Math.acos(R / D) - .16 * slack;
+    const P = this.pay ||= Array.from({ length: 17 }, () => [0, 0, 0]), at = (k, x, y, z) => { P[k][0] = x; P[k][1] = y; P[k][2] = z; }, x0 = c.x + off, dg = this.taut && s === this.snS ? (off > 0 ? 5 : -5) : .07; s.th = th; s.off = off;
+    for (let k = 0; k < 9; k++) { const a = th - (8 - k) * .32, r = k ? R : R - 1.6; at(k, x0 - min(8 - k, 4) * dg, c.y + up * r * sin(a), c.z + side * r * cos(a)); }
+    const z0 = P[8][2], y0 = P[8][1], L = hypot(e[0] - x0, e[1] - y0, e[2] - z0), h = max(L * (.55 + .5 * slack), 80 * slack), dz = -side * sin(th) * h, dy = up * cos(th) * h, fz = end[2] * h, fy = end[1] * h, fx = end[0] * h;
+    const H = (u, a, b, d, f) => { const v = u * u, w = v * u; return (2 * w - 3 * v + 1) * a + (w - 2 * v + u) * d + (3 * v - 2 * w) * b + (w - v) * f; };
+    let ue = .9; for (let u = .04; u < .9; u += .04) if (hypot(H(u, y0, e[1], dy, fy) - c.y, H(u, z0, e[2], dz, fz) - c.z) > 101) { ue = u; break; }
+    for (let k = 1; k < 9; k++) { const u = k / 8, lean = Math.sign(e[0] - x0) * min(abs(e[0] - x0) * .2, max(0, e[0] > x0 ? 29 - off : 29 + off)) * min(1, u / ue), w = max(0, (u - ue) / (1 - ue)), m = w * w * (3 - 2 * w); at(8 + k, (x0 + lean) * (1 - m) + e[0] * m + fx * (u - 1) * u * u * .5, H(u, y0, e[1], dy, fy), H(u, z0, e[2], dz, fz)); }
+    return P;
+  }
   swapTo() { }
   door() { }
   // ---- bolt-on parts from the shop, really there on the machine
@@ -337,11 +367,11 @@ export class Printer {
   dynamic() {
     const mk = this.mkTube = (r, n, rad, mat) => { const c = new THREE.CatmullRomCurve3(Array.from({ length: 6 }, () => new THREE.Vector3())); const g = new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), n, r, rad); g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(.85), 1)); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; hookNormalMatrix(m); this.root.add(m); return { c, m, n, rad, r }; };
     this.cable = mk(5.2, 56, 10, this.M.braid); this.bedCable = mk(4, 40, 8, this.M.braid);
-    this.filMat = new THREE.MeshPhysicalMaterial({ color: 0xff5a1f, roughness: .34 }); this.fil = mk(.875, 48, 8, this.filMat);
+    this.filMat = new THREE.MeshPhysicalMaterial({ color: 0xff5a1f, roughness: .34 }); this.fil = mk(.875, 176, 8, this.filMat);
   }
   // The same curve three.js draws (centripetal Catmull-Rom), without creating anything while it works. Tubes that did not move are left alone.
   bendTube(o, pts) {
-    const n = pts.length, K = o.k ||= new Float64Array(18); let far = o.kn !== n; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) if (!(abs(pts[i][j] - K[i * 3 + j]) < 1e-3)) far = true; if (!far) return; o.kn = n; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) K[i * 3 + j] = pts[i][j];
+    const n = pts.length, K = o.k ||= new Float64Array(60); let far = o.kn !== n; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) if (!(abs(pts[i][j] - K[i * 3 + j]) < 1e-3)) far = true; if (!far) return; o.kn = n; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) K[i * 3 + j] = pts[i][j];
     const S = CO, l = n - 1, at = (i, j) => i < 0 ? K[j] - K[3 + j] + K[j] : i > l ? K[l * 3 + j] - K[l * 3 - 3 + j] + K[l * 3 + j] : K[i * 3 + j];
     const gap = i => { const x = at(i, 0) - at(i + 1, 0), y = at(i, 1) - at(i + 1, 1), z = at(i, 2) - at(i + 1, 2); return Math.pow(x * x + y * y + z * z, .25); };
     for (let s = 0; s < l; s++) {
@@ -363,7 +393,7 @@ export class Printer {
     const gy = BED_Y + z, sag = 40 + (x + 120) * .16;
     this.bendTube(this.cable, [[x - 8, gy + 146, ROD_Z - 32], [x - 14, gy + 168, ROD_Z - 58], [x * .72 - 60, gy + 186 - abs(x) * .06, -104], [-140 + x * .12, gy * .6 + 150, -138], [-166, 246, -132], [-168, 222, -124]]);
     this.bendTube(this.bedCable, [[-14, BED_Y - 8, y - 134], [-22, BED_Y - 12, y - 156], [-60 , 60, y * .5 - 190], [-116, 66, -196 + y * .1], [-146, 92, -176], [-152, 108, -150]]);
-    const sy = this.spool.position.y, R = this.spoolObj.radius; this.bendTube(this.fil, [[x - 8.5, gy + 134, 8], [x - 8.5, gy + 158, 7], [x * .6 - 4, gy + 158 + (sy - gy - 158) * .5, -4 + sway], [x * .12 + 2, sy - R * .25, this.spool.position.z + R * .985], [2, sy + R * .3, this.spool.position.z + R * .955]]);
+    this.bendTube(this.fil, this.payout(this.spoolObj, this.spool.position, [x - 8.5, gy + 134, 8], 1, -1, [0, -1, 0], this.taut ? .2 : 1));
   }
   update(dt, st) {
     if (!st.still && !st.dark) { this.fan1.rotation.z += dt * 47; this.fan2.rotation.z += dt * (st.fan ? 39 : 0); }

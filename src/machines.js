@@ -177,7 +177,8 @@ export class BoxPrinter extends Printer {
     at.slice(0, n).forEach(([s, y, z], i) => { const x = s * (W + 46); k.add(bcyl(12, 84, 2), 'blackp', s * (W + 40), y, z, 0, 0, PI / 2); k.add(ring(17, 10, 6, 32, 1), this.kind === 'q4' ? 'yel' : this.kind === 'cube' ? 'petg' : this.st.c ? 'orange' : 'shell', s * (W + 84), y, z, 0, 0, PI / 2); k.add(rbox(8, 44, 44, 4), 'blackp', s * (W + 3), y, z);
       const o = makeSpool(this.M, 0x888888, [.86, .7, .78, .6][i % 4], i); o.group.rotation.z = PI / 2; const g = i ? new THREE.Group() : this.spool; if (i) this.root.add(g); g.add(o.group); g.position.set(x, y - 14, z); this.slots.push(o);
       const m = new THREE.MeshPhysicalMaterial({ color: 0x888888, roughness: .35 }), top = this.kind === 'cube' && this.tools > 1 ? [[s * 200, H + 6, -60], [s * 176, H + 84, -60], [s * 130, H + 70, -50]] : [[s * (W + 20), H - 60, -130], [s * (W + 4), H - 40, -D - 12], [s * 130, H - 30, -D - 14]];
-      const t = new THREE.Mesh(tube([[x, y - 14 + o.radius * .5, z - o.radius * .86], [x, max(y + o.radius * .8, y + 60), z - o.radius * 1.02], ...top], .95, 80, 8), m); t.castShadow = true; this.root.add(t); this.lines.push(m); });
+      // up the back of the roll, over to the wall while still below the roll above, then along the wall to the tube
+      const c = { x, y: y - 14, z }, side = top[0][2] > z && n > 4 ? 1 : -1; if (n > 1 && y + 88 < top[0][1]) this.layLine(o, c, [s * (W + 9), y + 88, z + side * 74], side, 1, [0, 1, 0], top, m, i); else this.layLine(o, c, top[0], side, 1, [0, .8, -.6], top.slice(1), m, i); });
     this.spoolObj = this.slots[0]; this.hParts = k.build(this.M, this.root);
   }
   front() {

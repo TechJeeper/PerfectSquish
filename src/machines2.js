@@ -75,7 +75,7 @@ export class MiniPrinter extends Printer {
   }
   tubes() {
     this.lines = []; this.ptfe = []; this.bedCable.m.visible = true; const M = this.M.ptfe || new THREE.MeshPhysicalMaterial({ color: 0xd8dcda, roughness: .35, transparent: true, opacity: .62 }); this.fil.m.visible = !this.lite;
-    if (this.lite) for (let i = 0; i < 4; i++) { this.ptfe.push(this.mkTube(2, 48, 8, M)); const [z, y] = this.at[i], X = 330, R = this.slots[i].radius, m = new THREE.MeshPhysicalMaterial({ color: 0x888888, roughness: .35 }), t = new THREE.Mesh(tube([[X - 6, y - 6 + R * .4, z + (z < 0 ? 1 : -1) * R * .93], [X - 26, y + 40, z * .3], [X - 54 + (i % 2 ? 6 : -6), 404, (i - 1.5) * 9]], .95, 40, 8), m); this.root.add(t); this.lines.push(m); }
+    if (this.lite) for (let i = 0; i < 4; i++) { this.ptfe.push(this.mkTube(2, 48, 8, M)); const [z, y] = this.at[i], X = 330, m = new THREE.MeshPhysicalMaterial({ color: 0x888888, roughness: .35 }), c = { x: X, y: y - 6, z }, side = z < 0 ? 1 : -1, end = [X - 54 + (i % 2 ? 6 : -6), 404, (i - 1.5) * 9]; if (y > 200) this.layLine(this.slots[i], c, end, side, 1, [-.6, .8, 0], [], m, i); else this.layLine(this.slots[i], c, [X - 39, y + 104, -side * 10], side, 1, [0, 1, 0], [[X - 39.5, 384, -side * 8], end], m, i); }
     // scraps from every color change, on the desk where they land
     const c = this.crumbs = new THREE.InstancedMesh(tube([[0, 1, 0], [4, 2.4, 2], [2, 4, 6], [-4, 2.6, 5], [-5, 3.4, -1], [0, 5.4, -3], [4, 4.4, 0]], 1.5, 26, 6), new THREE.MeshStandardMaterial({ roughness: .4 }), 90); c.castShadow = c.receiveShadow = true; c.frustumCulled = false; c.count = 0; this.root.add(c);
   }
@@ -90,7 +90,7 @@ export class MiniPrinter extends Printer {
     const gy = BED_Y + z; this.bendTube(this.cable, [[x + 8, gy + 104, -2], [x + 14, gy + 126, -14], [x * .7 + 40, gy + 142 - abs(x) * .1, AZ - 12], [TX - 34, gy * .5 + 190, AZ - 34], [TX - 8, 250, AZ - 48], [TX, 214, AZ - 44]]);
     this.bendTube(this.bedCable, [[0, BED_Y - 10, y - 102], [6, BED_Y - 14, y - 118], [30, 60, y * .5 - 150], [60, 34, -152 + y * .1], [70, 26, -138], [72, 24, -130]]);
     if (this.lite) this.ptfe.forEach((t, i) => this.bendTube(t, [[x - 13.5 + i * 9, gy + 128, 8], [x - 12 + i * 8, gy + 158, 6], [lerp(x, 200, .4), max(gy + 176, 400) + i * 7, 2 + i * 5], [lerp(x, 270, .8), 446 + i * 6, (i - 1.5) * 8], [272 + (i % 2 ? 6 : -6), 452, (i - 1.5) * 9], [276 + (i % 2 ? 6 : -6), 438, (i - 1.5) * 9]]));
-    else { const s = this.spool.position, R = this.spoolObj.radius; this.bendTube(this.fil, [[x, gy + 113, 8], [x, gy + 136, 8], [lerp(x, s.x, .45), max(gy + 150, 330) + 24, 12 + sway], [s.x - 24, s.y - R * .7, s.z + R * .8], [s.x, s.y, s.z + R * .97], [s.x, s.y + R * .3, s.z + R * .93]]); }
+    else this.bendTube(this.fil, this.payout(this.spoolObj, this.spool.position, [x, gy + 113, 8], 1, -1, [0, -1, 0], max(0, 1 + sway * .12)));
   }
   // one nozzle: run to the side, push out the old color, wipe, come back
   swapTo(u, from, to, px, py) {
