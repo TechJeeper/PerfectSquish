@@ -1,6 +1,14 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.37', name: 'Stab or no stab', date: 'December 31, 2026', added: [
+    'Opening a new roll is now in your hands. Tear it: drag across the top of the bag, with a slide bar that shows how far to go. Stab it: pick the exact spot where the blade goes in.',
+    'The bag looks like a real one: film sucked tight onto the roll you just bought, crumpled at the corners. The first hole lets the air in and it all goes slack.',
+    'How straight you tear, and what is under the blade, nudges what the community says about it. Or press Do it for me.',
+    'MakerCrisps have an In one color button, next to Print a plate.',
+  ], fixed: [
+    'StubblePrinter now takes any MakerCrisp made in one color. Silk, glitter and glow used to be refused, and with a multi-color printer no crisp ever counted. Your last one-color crisp is also kept for StubblePrinter.',
+  ] },
   { v: '0.36', name: 'Some assembly required', date: 'December 31, 2026', added: [
     'HugeForge Flower by BizLiz, a peony painted with nothing but thickness. It prints solid in 0.08 mm layers, dark colors first, and the thin light ones let the dark ones show through.',
     'With one nozzle the color changes are already set from the rolls you own. With a multi-color printer it runs by itself. On your shelf and at a fest it sits on a plate stand.',

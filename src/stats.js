@@ -22,7 +22,7 @@ export function watch(P) {
   after('endFault', function ([ok], b) { if (b.fault) count(`fault-${b.fault.t}-${ok ? 'fixed' : 'missed'}`); });
   after('golive', function (a, b) { if (!b.live && this.live) count('stream-start'); });
   after('cmSend', () => count('coolmakes-send')); after('cmShip', function () { if (this.cmHit) count('coolmakes-featured'); }); after('cmTalk', function () { if (this.cmCanTalk()) count('coolmakes-interview'); });
-  after('refill', function ([id]) { if (this.left(id) > 149) count('buy-roll-' + id); }); after('bagDone', function ([v]) { if (v !== 'load') count('bag-' + v); }); after('runOut', () => count('print-roll-empty'));
+  after('refill', function ([id]) { if (this.left(id) > 149) count('buy-roll-' + id); }); after('bagDone', function ([v]) { if (v === 'open' || v === 'stab') count('bag-' + v); }); after('runOut', () => count('print-roll-empty'));
   after('msOpen', () => count('makerset-watch')); after('msFix', () => count('makerset-spaghetti')); after('msAns', ([i]) => count(`makerset-answer-${i ? 'wrong' : 'right'}`));
   after('zzOpen', () => count('zednzee-watch')); after('zzEnd', () => count('zednzee-finished')); after('evPick', ([k]) => count('fest-event-' + k)); after('dsBuy', function () { if (this.ds().kit) count('buy-deathsmasher'); }); after('dsPrint', () => count('deathsmasher-part')); after('kitBuy', function ([k]) { if (this.kitS(k).kit) count('buy-kit-' + k); });
   after('swok', () => count('color-swap')); after('buyPlate', ([k]) => count('buy-plate-' + k)); after('newNoz', () => count('blob-of-death')); after('under', () => count('look-underneath'));
