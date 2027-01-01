@@ -18,6 +18,7 @@ export const Hints = {
     const s = this.save, q = this.seenS(); if (s.n < (s.hintN || 0)) return null; const v = g?.v || {}, low = Object.keys(v).filter(k => v[k] < LOW && SHOP[k]).sort((a, b) => v[a] - v[b])[0];
     if (!q.shop && s.n >= 1 && (low || s.n >= 2)) return ['parts', 'See the shop', low ? SHOP[low] : `You have $${s.money} to spend. The shop sells glue, tools and filament that make the next print easier.`];
     if (!q.community && s.n >= 2) return s.asks ? ['community', 'Open Community', 'Somebody in the Community is stuck on a bad print. Help them out for 3 reputation. You need reputation to get into the fests.'] : ['community', 'Open Community', 'The fests, the live shows and your own stream are under Community. That is where you earn reputation between orders.'];
+    if (this.setDot()) return ['kits', 'See Print Sets', 'New in the shop: Print Sets. Print two or three parts, put them together, and you have a thing that works.'];
     return null;
   },
   hintCard(g) { const h = this.save.box ? null : this.hint(g); return h ? `<div class="hint"><p>${h[2]}</p><div><button data-a="hintgo" data-v="${h[0]}">${h[1]}</button><button class="lnk" data-a="hintno">Later</button></div></div>` : ''; },

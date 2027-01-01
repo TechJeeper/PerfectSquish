@@ -34,5 +34,6 @@ export function watch(P) {
   let seen = null; const KEYS = { machines: 'buy-printer-', up: 'buy-part-', owned: 'buy-filament-', ach: 'achievement-' }, snap = s => Object.fromEntries(Object.keys(KEYS).map(k => [k, [...(s[k] || [])]]));
   const boot = P.menu; P.menu = function (...a) { seen ||= snap(this.save); return boot.apply(this, a); };
   after('store', function () { if (seen) for (const k in KEYS) for (const id of this.save[k] || []) if (!seen[k].includes(id)) count(KEYS[k] + id); if (seen) seen = snap(this.save); });
+  addEventListener('click', e => { const q = e.target.closest?.('.sup a'); if (q) count(q.className === 'mer' ? 'link-merch' : 'link-coffee'); });
   addEventListener('appinstalled', () => count('app-installed'));
 }

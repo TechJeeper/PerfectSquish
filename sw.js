@@ -1,6 +1,6 @@
 // Offline copy of the game. When you change any file, change VERSION too,
 // otherwise returning players keep the copy they already have.
-const VERSION = 'squish-498620b0e3';
+const VERSION = 'squish-c76b38dfae';
 const FILES = [
  "./",
  "index.html",
@@ -49,6 +49,7 @@ const FILES = [
  "src/rolls.js",
  "src/room.js",
  "src/sandbox.js",
+ "src/sets.js",
  "src/share.js",
  "src/slicer.js",
  "src/smash.js",
@@ -63,8 +64,14 @@ const FILES = [
  "style.css"
 ];
 // three.js, fonts and icons hardly ever change, so an update does not download them again
-const LIB = 'squish-lib-6cda4925e9';
+const LIB = 'squish-lib-a77c6e8285';
 const LIBFILES = [
+ "icons/po-180.png",
+ "icons/po-192.png",
+ "icons/po-32.png",
+ "icons/po-48.png",
+ "icons/po-512.png",
+ "icons/po-mask-512.png",
  "icons/ps-180.png",
  "icons/ps-192.png",
  "icons/ps-32.png",

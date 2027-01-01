@@ -1,6 +1,16 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.39', name: 'Print Sets', date: 'January 1, 2027', added: [
+    'Print Sets: one project in a box, with the hardware, two or three parts to print and a snack. The shop has one at a time and brings a different one after every 8 finished prints. There are 12 to collect. Look under Shop, Kits.',
+    'Every finished set does something. Put it on your bench and press its button, or tap it: a clock that tells the real time, a marble run, a catapult that knows where your mug is, a tiny arcade you can play and eight more.',
+    'Finished sets can go on your table at a fest, and finishing all 12 earns an achievement.',
+    'The game icon has a dark orange background, so it stands out on light and dark screens.',
+    'The spaghetti camera has an on/off switch, under Parts and next to Supports before you print. Turn it off if you want to meet the blob of death.',
+    'A Buy Merch button on the title screen and in Settings. The title screen is tidier and easier to read, too.',
+  ], fixed: [
+    'Spools now fit inside the four-spool feeder on the Rattan R1, under a lid that closes over them.',
+  ] },
   { v: '0.38', name: 'Make it yours', date: 'January 1, 2027', added: [
     'Decorate your shop: wall paint, wood or brick, pegboard colors, a light strip, desk mats, a corkboard and one of your own prints on the desk. Tap anything to try it on before you pay. Look under Shop.',
     'One poster to start with and seven to earn, from fests, sponsors, shows and the filament you own.',

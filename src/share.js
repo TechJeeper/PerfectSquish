@@ -5,6 +5,7 @@ import { MODELS } from './models.js';
 import { MACHINES, FILAMENTS, hotMat } from './data.js';
 const $ = i => document.getElementById(i), { min, max, round, PI } = Math;
 import { NY_TAG, NY_REP } from './newyear.js';
+import { SETID } from './sets.js';
 export const SITE = 'https://3dpgame.com/', TAG = '#PerfectSquish';
 const wins = (s, f) => s.fests?.[f] === 1;
 // what the shelf remembers: every plastic behind a best print, so older shops get credit too
@@ -48,6 +49,7 @@ export const ACH = [
   { id: 'upload', t: 'Bring your own', d: 'Printed your own STL or 3MF', say: 'I put my own 3D model into Perfect Squish and printed it there.', ok: s => !!s.did?.up || !!s.ups?.some(u => Object.keys(s.best || {}).some(k => [u.id, 'p_' + u.id].includes(k.split(':')[0]))) },
   { id: 'klips', t: 'No loose ends', d: 'Printed a set of K2_Klips', say: 'Every spool on my rack is clipped. No loose ends, no tangles.', ok: s => s.klips?.n >= 1 },
   { id: 'kits', t: 'Some assembly required', d: 'Finished all three show kits', say: 'Headphones, a foam blaster and a pair of speakers, all off my own printer.', ...goal(3, s => ['head', 'blast', 'geo'].filter(k => s.kits?.[k]?.done).length) },
+  { id: 'sets', t: 'Box by box', d: 'Finished all 12 Print Sets', say: 'Twelve Print Sets, twelve snacks, and one marble I never found.', ...goal(12, s => SETID.filter(k => s.kits?.[k]?.done).length) },
   // the shop
   { id: 'bench2', t: 'Second shift', d: 'Set up a second bench', say: 'Two printers running at once. My tiny print shop has a night shift now.', ok: s => s.bench >= 1 },
   { id: 'topshelf', t: 'Straight to the top shelf', d: 'Bought the Rattan H3O', say: 'I saved up for a printer with nine tools. Nobody needs nine tools. I love it.', ok: s => !!s.machines?.includes('h3o') },

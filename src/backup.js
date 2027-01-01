@@ -34,7 +34,7 @@ const clean = (v, k = '', d = 0) => {
   if (Array.isArray(v)) return v.map(q => k === 'pal' ? COL.test(q) ? q : '#888888' : clean(q, k, d + 1)); if (typeof v !== 'object') return null;
   const o = {}; for (const q of Object.keys(v)) if (!BANNED.includes(q)) o[clean(q)] = clean(v[q], q, d + 1); return o;
 };
-const LISTS = ['owned', 'up', 'machines', 'stars', 'shelf', 'lic', 'designs', 'ups', 'jobs', 'ach', 'plates', 'nz', 'thanks'], MAPS = ['done', 'fil', 'fests', 'best', 'stock', 'grime', 'cm', 'mag', 'ds', 'kits', 'glue', 'crisp', 'deco', 'zz', 'ms', 'did'], NUMS = ['money', 'rep', 'n', 'asks', 'askI', 'bench', 'xseq', 'dseq'];
+const LISTS = ['owned', 'up', 'machines', 'stars', 'shelf', 'lic', 'designs', 'ups', 'jobs', 'ach', 'plates', 'nz', 'thanks'], MAPS = ['done', 'fil', 'fests', 'best', 'stock', 'grime', 'cm', 'mag', 'ds', 'kits', 'pset', 'glue', 'crisp', 'deco', 'zz', 'ms', 'did'], NUMS = ['money', 'rep', 'n', 'asks', 'askI', 'bench', 'xseq', 'dseq', 'camOff'];
 export function checkSave(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Number.isFinite(raw.money) || !Array.isArray(raw.owned)) throw 0; const s = clean(raw), ids = L => new Set(L.map(q => q.id));
   for (const k of LISTS) if (k in s && !Array.isArray(s[k])) delete s[k]; for (const k of MAPS) if (k in s && (typeof s[k] !== 'object' || !s[k] || Array.isArray(s[k]))) delete s[k]; for (const k of NUMS) if (k in s && typeof s[k] !== 'number') delete s[k];
