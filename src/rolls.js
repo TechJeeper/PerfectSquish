@@ -6,8 +6,8 @@ export const ROLL = 150, START = { orange: 90, white: 60 };
 const g1 = v => v >= 10 ? round(v) + ' g' : v.toFixed(1) + ' g';
 
 export const Rolls = {
-  left(id) { return this.save.fil?.[id] ?? (this.save.owned.includes(id) ? ROLL : 0); },
-  use(id, g) { (this.save.fil ||= {})[id] = max(0, this.left(id) - g); },
+  left(id) { return this.save.box ? ROLL : this.save.fil?.[id] ?? (this.save.owned.includes(id) ? ROLL : 0); },
+  use(id, g) { if (this.save.box) return; (this.save.fil ||= {})[id] = max(0, this.left(id) - g); },
   // the fullest roll of a material, or the wanted one if there is anything on it
   bestRoll(mat, want) { const o = this.save.owned.filter(q => !mat || this.fil(q).mat === mat).filter(q => !hardOnly(this.fil(q)) || this.has('hard')); if (want && o.includes(want) && this.left(want) >= 12) return want; return o.sort((a, b) => this.left(b) - this.left(a))[0]; },
   // printed straight from your rolls? Color orders come with their own plastic, billed by the gram
@@ -29,6 +29,10 @@ export const Rolls = {
     const y = $('panel').querySelector('.body').scrollTop; this.board('filament'); $('panel').querySelector('.body').scrollTop = y; this.unbag(f.id);
   },
   // nothing to print with and no money for a roll: the community sorts you out
+  // a full wall of rolls is a lot of dots to scroll past, so from two dozen on they come sorted by kind
+  swKind(i) { const f = this.fil(i); return f.glow ? 'Glow' : f.mat; },
+  swList() { const o = this.save.owned; if (o.length < 25) return o; return o.filter(i => this.swKind(i) === (this.swK || this.swKind(this.fsel.id))); },
+  swBar() { const o = this.save.owned; if (o.length < 25) return ''; const on = this.swK || this.swKind(this.fsel.id); return `<div class="mats" role="group" aria-label="Kind of plastic">${[...new Set(o.map(i => this.swKind(i)))].map(k => `<button data-a="swf" data-v="${k}" class="${k === on ? 'on' : ''}" aria-pressed="${k === on}">${k}</button>`).join('')}</div>`; },
   matBar() { const N = { '': 'All' }; return `<div class="mats" role="group" aria-label="Kind of plastic">${['', 'PLA', 'Glow', 'Silk', 'PETG', 'TPU', 'ASA', 'ABS'].map(k => `<button data-a="matf" data-v="${k}" class="${(this.matK || '') === k ? 'on' : ''}" aria-pressed="${(this.matK || '') === k}">${N[k] ?? k}</button>`).join('')}</div>${['ASA', 'ABS'].includes(this.matK) ? '<p>Hambrosia, “Filament of the Hogs”, is East3D’s own line, on cardboard spools. Print it with the door shut.</p>' : this.matK === 'PLA' ? '<p>New from Troy, Michigan: Solar Filament. “Prepare for sunburn!” Look for their Old Computer colors.</p>' : this.matK === 'Glow' ? `<p>Luminous rolls are the same color day and night. Glow rolls are pale until the lights go out. ${this.has('hard') ? 'Your hardened nozzle can take it.' : '<b class="need">Needs the hardened steel nozzle, in Parts.</b>'} Look at the finished print under the UV light.</p>` : ''}`; },
   broke() { const s = this.save, pla = FILAMENTS.filter(f => f.mat === 'PLA'); return !s.owned.some(id => this.fil(id).mat === 'PLA' && this.left(id) >= 15) && s.money < min(...pla.map(f => this.price(f))); },
   ends(n = 60) { const s = this.save; if (!s.owned.includes('orange')) s.owned.push('orange'); (s.fil ||= {}).orange = this.left('orange') + n; this.store(); this.snd.play('set'); this.toast(`A box from the Layer Lines server: ${n} g of orange ends, taped together. “Pay it forward.”`, 5); },

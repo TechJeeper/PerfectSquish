@@ -74,7 +74,7 @@ export const Paint = {
     this.keepCfg = { ...this.cfg }; this.gen = null; this.pv?.dispose(); this.pv = null; this.marks3({ bad: [] }); this.state = 'paint'; this.hideAll(); this.ud = { ...u }; const D = u.box.D; this.rig.go({ x: 0, y: D[2] * .45, z: 0, d: 95 + max(...D) * 1.75 }); this.paintOn();
   },
   paintLeave() { this.upRun = (this.upRun || 0) + 1; this.pnt = null; this.state = 'slice'; this.dropUp(); this.keep(); },
-  keep() { const k = this.keepCfg, c = this.cfg; for (const q of ['lh', 'speed', 'infill', 'pat', 'walls', 'top', 'bot', 'tb', 'supports', 'brim', 'copies', 'glue', 'plate']) c[q] = k[q]; this.slicePanel(); this.reslice(); },
+  keep() { const k = this.keepCfg, c = this.cfg; for (const q of ['dia', 'lh', 'speed', 'infill', 'pat', 'walls', 'top', 'bot', 'tb', 'supports', 'brim', 'copies', 'glue', 'plate']) c[q] = k[q]; this.slicePanel(); this.reslice(); },
   async paintDone() {
     const j = this.job, u = this.ud, t = this.tools(); this.paintKeep(); if (!u.mine) { this.toast('Nothing painted yet.'); return this.paintLeave(); } const w = u.pal.map(() => 0), P = u.pos; for (let i = 0; i < u.col.length; i++) { const o = i * 9, a = [0, 1, 2].map(k => P[o + 3 + k] - P[o + k]), b = [0, 1, 2].map(k => P[o + 6 + k] - P[o + k]); w[u.col[i]] += hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
     keepInk(u, w); const f = fold(u.pal, w, t); if (f.pal.length < 2) { this.toast('That is all one color. Pick a second one and brush it on, or go back and choose a filament.', 4); return this.paintOn(); }

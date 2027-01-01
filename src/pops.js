@@ -2,16 +2,17 @@
 // sheet, crack loose and hop on its own.
 import * as THREE from 'three';
 import { T } from './slicer.js';
+import { FOLD_GLSL } from './phone.js';
 
 const { abs, min, max, sin, cos, exp, floor, ceil, hypot, random, PI } = Math;
 const MAX = 64, STAGE = [.1, .4, .75, 1]; // how much of the plate is loose after each good bend
 const dot1 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); dot1.needsUpdate = true;
 const mov0 = new THREE.DataTexture(new Float32Array(8), 1, 2, THREE.RGBAFormat, THREE.FloatType); mov0.needsUpdate = true;
 
-export const islU = () => ({ uIslGo: { value: 0 }, uIslMap: { value: dot1 }, uIslMov: { value: mov0 }, uIslB: { value: new THREE.Vector4(0, 0, 1, 1) } });
-export const ISL_GLSL = `
+export const islU = () => ({ uIslGo: { value: 0 }, uIslMap: { value: dot1 }, uIslMov: { value: mov0 }, uIslB: { value: new THREE.Vector4(0, 0, 1, 1) }, uFold: { value: new THREE.Vector2() } });
+export const ISL_GLSL = FOLD_GLSL + `
 uniform float uIslGo; uniform sampler2D uIslMap; uniform highp sampler2D uIslMov; uniform vec4 uIslB; mat3 islM = mat3(1.);
-vec3 islPos(vec3 p){ if (uIslGo < .5) return p; int id = int(texture2D(uIslMap, (p.xz - uIslB.xy) * uIslB.zw).r * 255. + .5);
+vec3 islPos(vec3 p){ if (uIslGo < .5) { p = foldPos(p); islM = foldM; return p; } int id = int(texture2D(uIslMap, (p.xz - uIslB.xy) * uIslB.zw).r * 255. + .5);
   vec4 a = texelFetch(uIslMov, ivec2(id, 0), 0), b = texelFetch(uIslMov, ivec2(id, 1), 0); float c = cos(a.w), s = sin(a.w), e = cos(b.z), f = sin(b.z);
   islM = mat3(c, s, 0., -s, c, 0., 0., 0., 1.) * mat3(e, 0., -f, 0., 1., 0., f, 0., e); return islM * (p - vec3(b.x, 0., b.y)) + vec3(b.x, 0., b.y) + a.xyz; }`;
 

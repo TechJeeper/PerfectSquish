@@ -4,7 +4,7 @@ import { MODELS, gradient } from './models.js';
 
 export const T = { OUTER: 0, INNER: 1, SOLID: 2, SPARSE: 3, SUPPORT: 4, SKIRT: 5, BRIM: 6, TOP: 7 };
 const { sqrt, abs, min, max, hypot, floor, ceil, PI } = Math;
-const LW = 0.45;               // line width for a 0.4 nozzle
+const LW0 = 0.45;              // line width for a 0.4 nozzle
 const G = 0.3;                 // slicing grid, mm
 
 class Grow {
@@ -48,14 +48,14 @@ function multiply(A, paths, layers, at, box) {
 
 // params: {lh, infill, walls, supports, brim, speed (mm/s), accel, scale}
 export function* slice(key, p) {
-  let copies = 1, box = null;
+  let copies = 1, box = null, lost = 0; const LW = p.lw || LW0;
   const model = MODELS[key], S = p.scale || 1, f0 = model.f;
   const f = S === 1 ? f0 : (x, y, z) => f0(x / S, y / S, z / S) * S;
   const [bx0, bx1, by0, by1, H0] = model.b, H = H0 * S;
   const pad = p.brim ? 5.4 : 1.5;
   const x0 = bx0 * S - pad, y0 = by0 * S - pad;
   const nx = ceil((bx1 * S + pad - x0) / G) + 1, ny = ceil((by1 * S + pad - y0) / G) + 1, NN = nx * ny;
-  const lh = p.lh, fh = p.solid && lh < .1 ? .16 : max(0.2, min(lh, 0.28));
+  const lh = p.lh, fh = LW < .3 ? .14 : LW > .5 ? LW * .42 : p.solid && lh < .1 ? .16 : max(0.2, min(lh, 0.28));
   const nL = max(2, Math.round((H - fh) / lh) + 1);
   const layerZ = k => fh + k * lh;          // top of layer k
   const D = new Array(nL);
@@ -300,8 +300,10 @@ export function* slice(key, p) {
     }
     const labAt = (x, y) => { const i = floor((x - x0) / G), j = floor((y - y0) / G); for (let r = 0; r < 3; r++) for (let b = -r; b <= r + 1; b++) for (let a = -r; a <= r + 1; a++) { const q = (j + b) * nx + i + a; if (q >= 0 && q < NN && label[q] >= 0) return label[q]; } return 0; };
     const isl = Array.from({ length: max(1, nLab) }, () => ({ outer: [], inner: [], solid: [], sparse: [] }));
-    const walls = p.walls;
-    for (let w = 0; w < walls; w++) for (const c of contour(d, -LW * (0.5 + w * 0.98))) isl[labAt(c[0], c[1])][w ? 'inner' : 'outer'].push(c);
+    const walls = p.walls, one1 = LW > .5 && walls === 1 && MODELS[key].thin, area = c => { let a = 0; for (let i = 2; i < c.length; i += 2) a += c[i - 2] * c[i + 1] - c[i] * c[i - 1]; return a; };
+    for (let w = 0; w < walls; w++) for (const c of contour(d, -LW * (0.5 + w * 0.98) + (LW > .8 ? .09 : 0))) isl[labAt(c[0], c[1])][w ? 'inner' : 'outer'].push(c);
+    if (one1) for (const I of isl) if (I.outer.length > 1) { const A = I.outer.map(area), big = A.reduce((a, b) => abs(b) > abs(a) ? b : a); I.outer = I.outer.filter((_, i) => A[i] * big > 0); }
+    if (LW > .5 && nLab) { const A = new Int32Array(nLab); for (let q = 0; q < NN; q++) if (label[q] >= 0) A[label[q]]++; for (let i = 0; i < nLab; i++) if (!isl[i].outer.length) lost += A[i] * G * G * lh; } // too thin for a fat nozzle: it never gets drawn
 
     const Sk = F, hasIn = skin(k, Sk);
     if (hasIn) {
@@ -378,7 +380,7 @@ export function* slice(key, p) {
   for (const q of pathsOut) { const h = layers[q.k].h; for (let i = q.s + 1; i < q.e; i++) vol += hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) * W[i] * h * 0.93; }
   grams = vol * 1.24e-3;
   const foot = D[0].reduce((a, v) => a + (v < 0 ? 1 : 0), 0) * G * G;
-  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: touch ? min(foot, touch * 1.5) : foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, bridge, bad, sagN: hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
+  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: touch ? min(foot, touch * 1.5) : foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, lost, bridge, bad, sagN: hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
 }
 
 function dilate(a, d, nx, ny) {

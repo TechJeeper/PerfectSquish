@@ -89,10 +89,11 @@ export const Share = {
   },
   // called from store(): works out what is new. An old save gets its list filled in quietly.
   earn() {
+    if (this.save.box) return; // nothing in the sandbox counts
     const s = this.save, old = !s.ach; s.ach ||= []; const nu = ACH.filter(a => !s.ach.includes(a.id) && a.ok(s)); if (!nu.length) return; s.ach.push(...nu.map(a => a.id)); if (old && s.n > 1) return; this.achQ = [...(this.achQ || []), ...(nu.length > 2 ? [{ many: nu.length, t: `${nu.length} achievements` }] : nu)]; clearTimeout(this.achT); this.achT = setTimeout(() => this.achShow(), 900);
   },
   achShow() {
-    const a = this.achQ?.[0], e = $('ach'); if (!a) { e.hidden = true; return; } if (!$('modal').hidden && !this.sh || this.busy || this.fp?.e?.on || this.arena?.cnt > 0 || this.arena?.go) { this.achT = setTimeout(() => this.achShow(), 1200); return; }
+    const a = this.achQ?.[0], e = $('ach'); if (!a) { e.hidden = true; return; } if (this.state === 'deco' || $('toast').classList.contains('on') || !$('modal').hidden && !this.sh || this.busy || this.fp?.e?.on || this.arena?.cnt > 0 || this.arena?.go) { this.achT = setTimeout(() => this.achShow(), 1200); return; }
     e.innerHTML = `<div><small>${a.many ? 'See them in Community' : 'Achievement'}</small><b>${a.t}</b></div>${a.many ? '' : `<button class="go" data-a="share" data-v="${a.id}">Share</button>`}<button data-a="achx" aria-label="Dismiss">Close</button>`; e.hidden = false; this.snd.play('done'); this.achT = setTimeout(() => { this.achQ.shift(); e.hidden = true; this.achT = setTimeout(() => this.achShow(), 600); }, 9000);
   },
   achDrop() { clearTimeout(this.achT); this.achQ?.shift(); $('ach').hidden = true; if (this.achQ?.length) this.achT = setTimeout(() => this.achShow(), 600); },
@@ -104,7 +105,7 @@ export const Share = {
     st.scale = 1; st.resize(w, h); Object.assign(rig.pad, { l: 0, r: 0, t: 0, b: h * .24 }); rig.snap = true; for (let i = 0; i < 40; i++) rig.update(.05, w, h); this.shotFrame(W / H); rig.update(0, w, h); st.pipe.focus = rig.dist; for (let i = 0; i < n; i++) st.pipe.photo(scene, st.cam, i, n, null, rig.dist * .0052); c.getContext('2d').drawImage(this.cv, 0, 0, W, H);
     st.scale = sc; Object.assign(rig.pad, P); Object.assign(rig.pc, pc); rig.fit = fit; Object.assign(rig.g, G0); Object.assign(rig.c, C0); st.resize(this.w, this.h); rig.update(0, this.w, this.h); this.photoN = 0; this.last = 0; return c;
   },
-  shotFrame(asp) { const r = this.rig; if (this.state === 'report') r.g.d = r.c.d = (this.shD ||= r.g.d) * (asp > 1.4 ? .66 : asp > .8 ? .84 : 1.12) / r.fit; const b = this.R?.bounds; if (this.state === 'report' && b && this.job && MODELS[this.job.model]?.stand && b[3] - b[2] > 100) r.g.d = r.c.d = max(r.c.d, max((b[3] - b[2]) * 3.05, (b[1] - b[0]) * 2.2 / min(1, asp)) / r.fit); },
+  shotFrame(asp) { const r = this.rig; if (this.state === 'report') r.g.d = r.c.d = (this.shD ||= r.g.d) * (asp > 1.4 ? .66 : asp > .8 ? .84 : 1.12) / r.fit; const b = this.R?.bounds; if (this.state === 'report' && b && this.job && MODELS[this.job.model]?.stand && !MODELS[this.job.model].fold && b[3] - b[2] > 100) r.g.d = r.c.d = max(r.c.d, max((b[3] - b[2]) * 3.05, (b[1] - b[0]) * 2.2 / min(1, asp)) / r.fit); },
   share(id) {
     const a = ACH.find(q => q.id === id); this.achDrop(); this.shD = 0; let o; const g = this.lastG, held = this.state === 'report' && g;
     if (a) o = { id, t: a.t, d: a.id === 'magpie' ? `${a.d}, ${this.save.mag.serial}` : a.d, say: a.say }; else { const m = MODELS[g.model].name; o = { id: 'print', t: m, d: `Printed on a ${this.mc.name}`, score: g.tot, say: `I printed ${/s$/.test(m) ? 'these' : 'this'} ${/^[A-Z]{2}/.test(m) ? m : m.toLowerCase()} in Perfect Squish and scored ${g.tot} out of 100.` }; if (g.model === 'ny27') Object.assign(o, { tag: NY_TAG, t: 'Happy New Year!', d: `2027 party headband, printed on a ${this.mc.name}`, say: `Happy New Year! My 2027 party headband is printed and ready to wear. It scored ${g.tot} out of 100 in Perfect Squish.` }); }

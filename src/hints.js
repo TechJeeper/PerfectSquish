@@ -20,7 +20,7 @@ export const Hints = {
     if (!q.community && s.n >= 2) return s.asks ? ['community', 'Open Community', 'Somebody in the Community is stuck on a bad print. Help them out for 3 reputation. You need reputation to get into the fests.'] : ['community', 'Open Community', 'The fests, the live shows and your own stream are under Community. That is where you earn reputation between orders.'];
     return null;
   },
-  hintCard(g) { const h = this.hint(g); return h ? `<div class="hint"><p>${h[2]}</p><div><button data-a="hintgo" data-v="${h[0]}">${h[1]}</button><button class="lnk" data-a="hintno">Later</button></div></div>` : ''; },
+  hintCard(g) { const h = this.save.box ? null : this.hint(g); return h ? `<div class="hint"><p>${h[2]}</p><div><button data-a="hintgo" data-v="${h[0]}">${h[1]}</button><button class="lnk" data-a="hintno">Later</button></div></div>` : ''; },
   hintGo(v) { this.act('board'); this.board(v); },
   hintNo() { this.save.hintN = this.save.n + 2; this.store(); document.querySelector('#panel .hint')?.remove(); },
 };

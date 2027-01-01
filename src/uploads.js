@@ -1,5 +1,6 @@
 // Printing your own files. An STL or 3MF is read on the player's device, turned the right way up, made solid and kept
 // in this browser's own storage. It is never sent anywhere.
+import { FILES } from './mode.js';
 import * as THREE from 'three';
 import { MODELS } from './models.js';
 import { field, colours, fold, keepInk } from './mesh.js';
@@ -14,7 +15,7 @@ const tidy = s => String(s).replace(/[^\p{L}\p{N} .,+()-]/gu, ' ').replace(/\s+/
 export const LIM = TOUCH ? { mb: 60, tri: 6e5, cells: 5e6, box: 17e4 } : { mb: 120, tri: 2e6, cells: 1e7, box: 32e4 }, SPAN = [150, 130, 110], KEEP = 12;
 
 // ---- the browser's own storage ---------------------------------------------------
-let db = null; const open = () => db ||= new Promise((ok, no) => { const r = indexedDB.open('perfect-squish-files', 1); r.onupgradeneeded = () => { r.result.createObjectStore('low'); r.result.createObjectStore('full'); }; r.onsuccess = () => { r.result.onclose = () => { db = null; }; ok(r.result); }; r.onerror = r.onblocked = () => { db = null; no(r.error); }; });
+let db = null; const open = () => db ||= new Promise((ok, no) => { const r = indexedDB.open(FILES, 1); r.onupgradeneeded = () => { r.result.createObjectStore('low'); r.result.createObjectStore('full'); }; r.onsuccess = () => { r.result.onclose = () => { db = null; }; ok(r.result); }; r.onerror = r.onblocked = () => { db = null; no(r.error); }; });
 export const tx = async (S, mode, f) => { const d = await open(); return new Promise((ok, no) => { let t; try { t = d.transaction(S, mode); } catch (e) { db = null; return no(e); } const r = f(...S.map(s => t.objectStore(s))); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
 const unpack = async p => !p ? null : p.z ? new Uint8Array(await new Response(new Blob([p.b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : p.b;
 
@@ -127,7 +128,7 @@ export const Uploads = {
   },
   delUp(id, sure) { const u = this.upOf(id); if (!u) return; if (!sure) return this.modal(`<h2>Remove ${esc(u.name)}?</h2><p>The model, its scores and any copies on your stall go with it. The file on your device is not touched.</p><div class="tog"><button data-a="close">Keep it</button><button class="stop" data-a="updel2" data-v="${id}">Remove</button></div>`); $('modal').hidden = true; this.forget(id); this.store(); tx(['low', 'full'], 'readwrite', (a, b) => { a.delete(id); b.delete(id); }).catch(() => { }); this.decor(); this.board('models'); },
   upsCard() {
-    const L = this.save.ups.filter(u => MODELS[u.id]); return `<h3>Your own files</h3><p>Print any STL or 3MF. Files stay on this device and are never uploaded.${TOUCH ? '' : ' You can also drop one on the page.'}</p>${L.map(u => { const m = MODELS[u.id]; m.use?.(8); return `<div class="shop upc"><h3>${esc(u.name)}</h3><p><img class="lt" alt="" ${thumbAttr(this.st, u.id, this.filsOf(u.id))}>${u.size.map(v => round(v)).join(' × ')} mm${u.pal.length > 1 ? `, ${u.pal.length} colors` : ''}. ${u.s ? `Best score ${u.s}. Sells for $${this.priceOf(u.id)}.` : 'Not printed yet.'}</p><div class="prow"><button class="go" data-a="upprint" data-v="${u.id}">Print it</button><button data-a="upsell" data-v="${u.id}">Print to sell</button><button data-a="updel" data-v="${u.id}">Remove</button></div></div>`; }).join('')}<button data-a="upload">Add an STL or 3MF</button>${L.length ? '<p>Only sell prints of models you have the rights to.</p>' : ''}`;
+    const L = this.save.ups.filter(u => MODELS[u.id]); return `<h3>Your own files</h3><p>Print any STL or 3MF. Files stay on this device and are never uploaded.${TOUCH ? '' : ' You can also drop one on the page.'}</p>${L.map(u => { const m = MODELS[u.id]; m.use?.(8); return `<div class="shop upc"><h3>${esc(u.name)}</h3><p><img class="lt" alt="" ${thumbAttr(this.st, u.id, this.filsOf(u.id))}>${u.size.map(v => round(v)).join(' × ')} mm${u.pal.length > 1 ? `, ${u.pal.length} colors` : ''}. ${u.s ? `Best score ${u.s}.${this.save.box ? '' : ` Sells for $${this.priceOf(u.id)}.`}` : 'Not printed yet.'}</p><div class="prow"><button class="go" data-a="upprint" data-v="${u.id}">Print it</button>${this.save.box ? '' : `<button data-a="upsell" data-v="${u.id}">Print to sell</button>`}<button data-a="updel" data-v="${u.id}">Remove</button></div></div>`; }).join('')}<button data-a="upload">Add an STL or 3MF</button>${L.length ? '<p>Only sell prints of models you have the rights to.</p>' : ''}`;
   },
   uact(a, v) { ({ upload: () => this.pickUp(), upstop: () => this.stopUp(), upturn: () => this.turnUp(v), upbest: () => this.bestUp(), upitem: () => { this.ud.pick = +v; this.fitUp(); this.showUp(); this.upPanel(); }, upback: () => this.board('models'), upsave: () => this.saveUp(), upprint: () => this.printUp(v), upsell: () => this.printUp(v, 1), updel: () => this.delUp(v), updel2: () => this.delUp(v, 1) })[a]?.(); },
 };

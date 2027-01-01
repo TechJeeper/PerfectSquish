@@ -35,13 +35,13 @@ export function buildRoom(M, tex, q) {
     k.add(bcyl(7, 12, 1.2), 'steel', x, y, z, PI / 2); hookP(x, y - 14, 20); };
   plier(-392, 420, 'gripR', 58); plier(-316, 420, 'gripB', 30); plier(-240, 420, 'gripY', 44);
   // hex drivers in a rack
-  k.add(rbox(196, 10, 34, 3), 'walnut', 330, 500, -308); ['gripR', 'gripY', 'gripB', 'orange', 'petg'].forEach((g, i) => { const x = 252 + i * 39; k.add(bcyl(9.5 - i * .6, 66, 3, 24), g, x, 540, -306); for (let r = 0; r < 6; r++) k.add(cyl(1.3, 46, 8), 'black', x + cos(r * PI / 3) * (9.2 - i * .6), 538, -306 + sin(r * PI / 3) * (9.2 - i * .6)); k.add(cyl(2.7 - i * .3, 100, 12), 'steel', x, 460, -306); });
+  k.add(rbox(196, 10, 34, 3), 'walnut', 330, 500, -308); ['gripR', 'gripY', 'gripB', 'orange', 'petg'].forEach((g, i) => { const x = 248 + i * 33; k.add(bcyl(9.5 - i * .6, 66, 3, 24), g, x, 540, -306); for (let r = 0; r < 6; r++) k.add(cyl(1.3, 46, 8), 'black', x + cos(r * PI / 3) * (9.2 - i * .6), 538, -306 + sin(r * PI / 3) * (9.2 - i * .6)); k.add(cyl(2.7 - i * .3, 100, 12), 'steel', x, 460, -306); });
   // steel rule and square
   k.add(rbox(26, 310, 1.2, .5), 'blade', -458, 340, -322); for (let i = 0; i < 60; i++) k.add(rbox(i % 10 ? (i % 5 ? 4 : 7) : 11, .5, .3, .1), 'dark', -445 - (i % 10 ? (i % 5 ? 2 : 3.5) : 5.5), 200 + i * 5, -321.2);
   k.add(shapeGeo(p => { p.moveTo(0, 0); p.lineTo(110, 0); p.lineTo(110, 22); p.lineTo(22, 22); p.lineTo(22, 160); p.lineTo(0, 160); p.closePath(); }, [], 3, .5), 'blade', 474, 410, -318); hookP(488, 562, 16);
   // spare nozzles tray & scraper
-  k.add(rbox(3, 74, 60, 1), 'blade', 430, 550, -300, 0, PI / 2, 0); k.add(bcyl(13, 92, 6), 'walnut', 430, 460, -302);
-  k.add(shapeGeo(p => { p.moveTo(-30, 0); p.lineTo(30, 0); p.lineTo(14, -46); p.lineTo(-14, -46); p.closePath(); }, [], 1.4, .3), 'blade', 430, 548, -302);
+  k.add(rbox(3, 74, 60, 1), 'blade', 436, 550, -300, 0, PI / 2, 0); k.add(bcyl(13, 92, 6), 'walnut', 436, 460, -302);
+  k.add(shapeGeo(p => { p.moveTo(-30, 0); p.lineTo(30, 0); p.lineTo(14, -46); p.lineTo(-14, -46); p.closePath(); }, [], 1.4, .3), 'blade', 436, 548, -302);
   // the spool rack along the top: printed brackets, two rails, and every roll sits on its rims between them
   const spools = []; const addSpool = (c, x, y, z, rx, ry, rz, fill, s) => { const o = makeSpool(M, c, fill, s); o.group.position.set(x, y, z); o.group.rotation.set(rx, ry, rz); root.add(o.group); spools.push(o); return o; };
   const RY = 695, RZ = -214, BAY = 5, PITCH = 72, X0 = 40 - (BAY * PITCH * 3 + 14 * 4) / 2, slots = [];
@@ -84,5 +84,5 @@ export function buildRoom(M, tex, q) {
   const lab = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#efeee8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d4f86'; c.fillRect(0, 0, w, 120); c.fillStyle = '#fff'; c.font = '700 84px "Barlow Condensed"'; c.fillText('IPA 99%', 34, 90); c.fillStyle = '#222'; c.font = '600 46px "Barlow Condensed"'; c.fillText('Isopropyl alcohol', 34, 196); c.font = '500 34px "Barlow Condensed"'; ['Wipe plate before every print.', 'Highly flammable.', 'Keep away from hot nozzles.'].forEach((t, i) => c.fillText(t, 34, 262 + i * 46)); c.fillStyle = '#c22'; c.save(); c.translate(420, 440); c.rotate(PI / 4); c.lineWidth = 8; c.strokeStyle = '#c22'; c.strokeRect(-38, -38, 76, 76); c.restore(); });
   const lb = new THREE.Mesh(new THREE.CylinderGeometry(34.3, 34.3, 66, 40, 1, true, -.95, 1.9), new THREE.MeshStandardMaterial({ map: lab, roughness: .5 })); lb.position.set(-392, 56, -96); lb.rotation.y = .1; root.add(lb);
   bakeList.push(...Object.entries(parts).filter(([n]) => !['bottle', 'liquid'].includes(n)).map(e => e[1]));
-  return { root, bakeList, spools, spare, rack, slots, shelf: { x0: 230, x1: 575, y: 339, z: -268 }, mat: matG, mug, stick };
+  return { root, wall, peg, bakeList, spools, spare, rack, slots, shelf: { x0: 230, x1: 575, y: 339, z: -268 }, mat: matG, mug, stick };
 }

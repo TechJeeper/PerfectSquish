@@ -28,6 +28,10 @@ const SURF = {
   pei: `void surf(vec2 p,out vec3 c,out float r,out float h){ vec2 q=p*3.4; vec2 i=floor(q); float m=9.,m2=9.; vec2 id; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y); vec2 z=o+vec2(h21(i+o),h21(i+o+7.7))-fract(q); float d=dot(z,z); if(d<m){m2=m;m=d;id=i+o;}else m2=min(m2,d); }
     float g=h21(id+3.); float bump=smoothstep(.75,.0,sqrt(m)); c=mix(vec3(.052,.047,.040),vec3(.105,.088,.060),g*g)*(.8+.45*bump); c+=vec3(.20,.15,.07)*step(.965,g)*bump; r=.60-.12*g; h=bump*1.0*(.5+g); }`,
   cork: `void surf(vec2 p,out vec3 c,out float r,out float h){ float f=fbm(p*.6),g=fbm(p*1.7+9.); c=mix(vec3(.42,.26,.14),vec3(.60,.41,.24),smoothstep(.3,.7,f)); c*=mix(.45,1.,smoothstep(.28,.42,g)); r=.9; h=f*.6+g*.5; }`,
+  brick: `void surf(vec2 p,out vec3 c,out float r,out float h){ float R=62.5,L=125.; vec2 q=p+250.; float row=floor(q.y/R); float x=mod(q.x+mod(row,2.)*L*.5,500.); float col=floor(x/L); vec2 f=vec2(mod(x,L),mod(q.y,R)); vec2 e=min(f,vec2(L,R)-f); float n=fbm(vec2(x,q.y)*.09+vec2(col,row)*7.); float d=min(e.x,e.y)-5.2+(n-.5)*3.; float b=smoothstep(0.,2.6,d); float id=h21(vec2(col,row+3.));
+    c=mix(vec3(.40,.375,.33)*(.85+.25*n),mix(vec3(.30,.095,.060),vec3(.43,.165,.095),id)*(.72+.55*n),b); r=.92; h=b*2.2+n*.9; }`,
+  boards: `void surf(vec2 p,out vec3 c,out float r,out float h){ float R=125.; vec2 q=p+250.; float row=floor(q.y/R); float x=mod(q.x+mod(row,2.)*250.+row*61.,500.); float y=mod(q.y,R); vec2 z=vec2(x,y)+row*vec2(311.,97.); float b=(fbm(vec2(z.x*.006,z.y*.03))-.5)*34.; float g=fbm(vec2(z.x*.010,(z.y+b)*.33)); float fine=fbm(vec2(z.x*.03,(z.y+b)*1.5)); float id=h21(vec2(row,9.));
+    c=mix(vec3(.43,.255,.125),vec3(.235,.125,.058),smoothstep(.25,.75,g)*.8+fine*.2)*(.82+.34*id); float e=min(min(y,R-y),min(x,500.-x)); float gap=1.-smoothstep(.8,2.6,e); c*=1.-.8*gap; r=.6+.12*fine; h=fine*.35-gap*2.6; }`,
   cloth: `void surf(vec2 p,out vec3 c,out float r,out float h){ vec2 q=p*1.5; float w=sin(q.x*3.14)*sin(q.y*3.14); float f=fbm(p*2.5); c=vec3(.035,.13,.25)*(.72+.30*f+.18*w); r=.97; h=w*.5+f*.7; }`,
 };
 let quad, cam;

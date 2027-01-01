@@ -1,6 +1,7 @@
 // Printable models, each defined as a signed distance field in millimeters.
 // x,y lie on the build plate, z is up, negative is inside. z = 0 is the plate.
 
+import { phone, phoneCol, PARTS, B as PB } from './phone.js';
 import { peony, BANDS, S as PS, TOP } from './peony.js';
 const { sqrt, abs, min, max, sin, cos, atan2, PI, hypot, floor, round } = Math;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -499,6 +500,8 @@ export const MODELS = {
   wacky:    { name: 'WackyStacky Organizer', f: organizer, col: COL.wacky, colours: ['galaxy', 'red', 'macaw', 'ocean'], b: [-24.2, 24.2, -28.6, 29.7, 22.6], stand: 1, infill: 12, blurb: 'Eleven bins, one print, no assembly.' },
   toasty:   { name: 'Toasty Duck', f: toasty, col: COL.toasty, colours: ['macaw', 'orange', 'red', 'galaxy'], b: [-19, 19, -23, 23, 61.2], infill: 12, blurb: 'Hat, scarf, mittens, toast. Ready.' },
   druid:    { name: 'Mini Druid', f: druid, col: COL.druid, colours: ['teal', 'macaw', 'white', 'galaxy'], b: [-19.2, 19.2, -16, 15.4, 72.3], infill: 12, blurb: 'Small druid. Large opinions.' },
+  // fold: prints flat as three joined pieces and opens up afterwards
+  phone:    { name: 'Folding phone stand', f: phone, fold: PARTS, col: phoneCol, colours: ['galaxy', 'orange', 'teal'], b: PB, stand: 1, infill: 15, blurb: 'Three pieces, two hinges, no assembly.' },
   // hue: where each color starts. Solid all through, 0.08 mm layers, and what you see depends on the thickness alone
   peony:    { name: 'HugeForge Flower', f: peony, hue: BANDS, solid: 1, stand: 1, col: (x, y, z) => { let k = 0; while (k < 3 && z >= BANDS[k + 1]) k++; return k; }, colours: ['galaxy', 'ocean', 'red', 'white'], swapAt: [[BANDS[1], 'the shadows'], [BANDS[2], 'the petals'], [BANDS[3], 'the light']], b: [-PS, PS, -PS, PS, TOP], infill: 100, blurb: 'A painting made of nothing but thickness.' },
   hook:     { name: 'Coat hook', f: hook, b: [-17, 19.5, -25, 25, 16], infill: 40, blurb: 'Someone will hang a wet coat on this.' },

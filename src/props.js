@@ -3,12 +3,20 @@ import * as THREE from 'three';
 import { fxColor, glowAt, glowK } from './filament.js';
 import { MODELS, gradient } from './models.js';
 import { S, FH, LH, TOP, heightAt, seen, edge } from './peony.js';
+import { unfold, OPEN } from './phone.js';
 import { material, hookNormalMatrix } from './core.js';
 
 const cache = {}, min = Math.min, PI = Math.PI;
 export function sdfGeometry(key, h = 0.9) {
   h *= MODELS[key].sc || 1;
-  const id = key + h; return cache[id] ||= netSDF(MODELS[key].f, MODELS[key].b, h);
+  const id = key + h; return cache[id] ||= MODELS[key].fold ? pieces(MODELS[key], h) : netSDF(MODELS[key].f, MODELS[key].b, h);
+}
+// a model that folds is drawn piece by piece, so the small gaps in the hinges do not close up
+function pieces(M, h) {
+  const G = M.fold.map(f => netSDF(f, M.b, h)), g = new THREE.BufferGeometry(), I = [], n = []; let o = 0;
+  for (const q of G) { for (const i of q.index.array) I.push(i + o); n.push(o += q.attributes.position.count); }
+  for (const k of ['position', 'normal', 'ao']) { const s = G[0].attributes[k].itemSize, a = new Float32Array(o * s); let w = 0; for (const q of G) { a.set(q.attributes[k].array, w); w += q.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, s)); }
+  g.setIndex(I); g.userData.n = n; return g;
 }
 // b: x0, x1, y0, y1, top and, when it is not the bed, bottom
 export function netSDF(f, b, h, skip) {
@@ -77,8 +85,8 @@ export function finishedPrint(key, fil, h) {
   if (!multi && fil.bands) { g = g.clone(); const p = g.attributes.position, c = new Float32Array(p.count * 3), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { let f = fil; for (const [z, o] of fil.bands) if (p.getY(i) >= z) f = o; fxColor(f, p.getX(i), p.getY(i), p.getZ(i), 0, 0, 1, q); c[i * 3] = q.r; c[i * 3 + 1] = q.g; c[i * 3 + 2] = q.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
   const gf = multi || [fil, ...(fil.bands || []).map(b => b[1])], lit = gf.some(f => f?.glow);
   if (lit) { g = g.clone(); const p = g.attributes.position, n = g.attributes.normal, a = new Float32Array(p.count * 3), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { let f = fil; if (multi) f = multi[col(p.getX(i) - n.getX(i) * .1, -p.getZ(i) + n.getZ(i) * .1, p.getY(i) - n.getY(i) * .1)] || multi[0]; else if (fil.bands) for (const [z, o] of fil.bands) if (p.getY(i) >= z) f = o; glowAt(f, p.getY(i), q); a[i * 3] = q.r; a[i * 3 + 1] = q.g; a[i * 3 + 2] = q.b; } g.setAttribute('gl', new THREE.BufferAttribute(a, 3)); }
-  if (MODELS[key].stand) { const b = MODELS[key].b; g = g.clone().rotateX(PI / 2).translate(0, -b[2], -b[4] / 2); } // printed lying down, shown on its wheels
-  const vc = !!multi || !!fil.fx || !!fil.bands, m = new THREE.Mesh(g, material({ color: vc ? '#ffffff' : fil.color, vertexColors: vc, roughness: fil.rough ?? .5, metalness: fil.metal || 0, layers: .2 })); m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); if (lit) glows(m.material); return m;
+  if (MODELS[key].fold) g = unfold(g.clone(), g.userData.n); else if (MODELS[key].stand) { const b = MODELS[key].b; g = g.clone().rotateX(PI / 2).translate(0, -b[2], -b[4] / 2); } // printed lying down, shown on its wheels
+  const vc = !!multi || !!fil.fx || !!fil.bands, m = new THREE.Mesh(g, material({ color: vc ? '#ffffff' : fil.color, vertexColors: vc, roughness: fil.rough ?? .5, metalness: fil.metal || 0, layers: MODELS[key].fold ? 0 : .2 })); m.castShadow = m.receiveShadow = true; hookNormalMatrix(m); if (lit) glows(m.material); return m;
 }
 // Kit parts are drawn small and printed bigger, close to the real thing. The picture of one needs no more detail for that
 export const grow = (s, ...keys) => { for (const k of keys) { const m = MODELS[k], f = m.f; m.f = (x, y, z) => f(x / s, y / s, z / s) * s; m.b = m.b.map(v => v * s); m.sc = s; } };
@@ -106,7 +114,7 @@ export function portrait(stage, g, at, d, W = 200) { // a character's face, for 
 export function thumb(stage, key, fil) {
   const id = key + [].concat(fil).map(f => f.id).join(); if (thumbs[id]) return thumbs[id];
   const r = stage.r, W = 280, rt = new THREE.WebGLRenderTarget(W, W, { samples: 4, colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); s.environment = stage.env.texture; s.environmentIntensity = .95;
-  const m = finishedPrint(key, fil, 1.0); s.add(m); const b = MODELS[key].b, c = new THREE.Vector3((b[0] + b[1]) / 2, (MODELS[key].stand ? b[3] - b[2] : b[4]) / 2, 0), R = Math.hypot(b[1] - b[0], b[3] - b[2], b[4]) / 2;
+  const m = finishedPrint(key, fil, 1.0); s.add(m); const b = MODELS[key].b, c = new THREE.Vector3((b[0] + b[1]) / 2, (MODELS[key].fold ? OPEN.h : MODELS[key].stand ? b[3] - b[2] : b[4]) / 2, 0), R = Math.hypot(b[1] - b[0], b[3] - b[2], b[4]) / 2;
   const l = new THREE.DirectionalLight(0xfff0dc, 2.6); l.position.set(-1.2, 2, 1.6); s.add(l); const cam = new THREE.PerspectiveCamera(24, 1, 1, 2000); cam.position.set(key === 'hook' ? .35 : -.62, key === 'hook' ? 1.3 : .52, 1).normalize().multiplyScalar(R / Math.sin(.21) * .94).add(c); cam.lookAt(c);
   const u = shoot(r, rt, s, cam, W); m.geometry.dispose(); m.material.dispose(); return thumbs[id] = u;
 }

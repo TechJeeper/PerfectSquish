@@ -1,6 +1,13 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.38', name: 'Make it yours', date: 'January 1, 2027', added: [
+    'Decorate your shop: wall paint, wood or brick, pegboard colors, a light strip, desk mats, a corkboard and one of your own prints on the desk. Tap anything to try it on before you pay. Look under Shop.',
+    'One poster to start with and seven to earn, from fests, sponsors, shows and the filament you own.',
+    'Customers who give you five stars send a photo for the corkboard.',
+    'Nozzle sizes: buy 0.2, 0.6 and 0.8 mm nozzles under Parts and pick one before you print. Small ones draw fine detail slowly, big ones are quick and strong. Some customers now ask for one.',
+    'Sandbox: every printer, filament, model and decoration unlocked, with no money and no achievements. Your real shop stays just as you left it. Look in Settings.',
+  ], fixed: [] },
   { v: '0.37', name: 'Stab or no stab', date: 'December 31, 2026', added: [
     'Opening a new roll is now in your hands. Tear it: drag across the top of the bag, with a slide bar that shows how far to go. Stab it: pick the exact spot where the blade goes in.',
     'The bag looks like a real one: film sucked tight onto the roll you just bought, crumpled at the corners. The first hole lets the air in and it all goes slack.',
