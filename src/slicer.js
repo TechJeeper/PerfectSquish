@@ -160,7 +160,7 @@ export function* slice(key, p) {
   const NXa = new Grow(Float32Array), NYa = new Grow(Float32Array), NZa = new Grow(Float32Array), EX = new Grow(Uint8Array);
   const paths = [], layers = [];
   let curX = -80, curY = -90, curTool = p.colours && model.base || 0;
-  const col = p.colours && model.col ? (x, y, z) => model.col(x / S, y / S, z / S) : null, bucket = col ? new Map() : null; let swaps = 0;
+  const bands = p.bands || [], own = p.colours && model.col, col = own || p.colours && bands.length ? (x, y, z) => { for (let i = bands.length; i--;) if (z >= bands[i][0] - 1e-3) return bands[i][1]; return own ? own(x / S, y / S, z / S) : 0; } : null, bucket = col ? new Map() : null; let swaps = 0;
   const samp = (d, x, y) => {
     let u = (x - x0) / G, v = (y - y0) / G; if (u < 0 || v < 0 || u >= nx - 1 || v >= ny - 1) return 50;
     const i = u | 0, j = v | 0, q = j * nx + i; u -= i; v -= j;

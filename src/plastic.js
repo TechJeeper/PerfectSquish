@@ -7,6 +7,7 @@ import { toolGlow } from './filament.js';
 import { T } from './slicer.js';
 import { ROLL } from './rolls.js';
 import { deep, LH } from './peony.js';
+import { glows } from './bands.js';
 const { PI, min, max, abs, sin, cos, exp, round, floor, hypot, random } = Math, $ = i => document.getElementById(i);
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ease = t => t * t * (3 - 2 * t), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -34,19 +35,19 @@ export const Plastic = {
   squeeze() { const q = this.sqz ||= { x: 0, v: 0 }; q.v = min(5.5, q.v + 4.2); this.snd.tone(260, .16, .10, 'triangle', 0, 150); this.snd.tone(170, .22, .10, 'sine', .14, 330); },
   // ---- one kind of plastic per print ----------------------------------------------------
   mixPanel() {
-    const M = MODELS[this.job.model], kind = family(this.fil(this.csel[0])), i = this.slotI = min(this.slotI || 0, this.csel.length - 1), was = M.up && M.colours[i], L = [...(was ? [this.fil(was)] : []), ...FILAMENTS.filter(f => !f.fx)], need = this.job.need?.mat;
-    const ok = L.filter(f => family(f) === kind), no = FILAMENTS.filter(f => !f.fx && family(f) !== kind).slice(0, 5), softOK = this.soft(this.job.model) >= 0 && !need, feeder = !!this.machineOpt().feeder;
-    return `<div class="tog" role="group" aria-label="Kind of plastic">${['PLA', 'TPU'].map(k => `<button data-a="mat" data-v="${k}" class="${k === kind ? 'on' : ''}" aria-pressed="${k === kind}" ${k !== kind && k === 'TPU' && (!softOK || feeder) ? 'disabled' : ''}>All ${k}</button>`).join('')}</div>
-      <p class="patT">Color for tool ${i + 1}. ${kind} only: Other plastics want other heat, and the joint would be weak.${feeder ? ' A feeder cannot push TPU, it is too soft.' : ''}</p>
-      <div class="sw" role="group" aria-label="Color for tool ${i + 1}">${ok.map(f => `<button data-a="slotf" data-v="${f.id}" class="${this.csel[i] === f.id ? 'on' : ''}" style="background:${swatch(f)}" aria-label="${f.name}" title="${f.name}"></button>`).join('')}${no.map(f => `<button disabled class="nomix" style="background:${swatch(f)}" aria-label="${f.name}, cannot be mixed with ${kind}" title="${f.mat} cannot be mixed with ${kind}"></button>`).join('')}</div>`;
+    const M = MODELS[this.job.model], kind = family(this.fil(this.csel[0])), i = this.slotI = min(this.slotI || 0, this.csel.length - 1), was = M.up && M.colours[i], L = [...(was ? [this.fil(was)] : []), ...FILAMENTS.filter(f => !f.fx || f.glow)], need = this.job.need?.mat, now = this.fil(this.csel[i]); if (this.solo && !L.includes(now)) L.unshift(now);
+    const all = L.filter(f => family(f) === kind), ok = all.filter(f => !f.glow), lit = all.filter(f => f.glow), no = FILAMENTS.filter(f => !f.fx && family(f) !== kind).slice(0, 5), softOK = this.soft(this.job.model) >= 0 && !need, feeder = !!this.machineOpt().feeder;
+    return `${this.solo ? '' : `<div class="tog" role="group" aria-label="Kind of plastic">${['PLA', 'TPU'].map(k => `<button data-a="mat" data-v="${k}" class="${k === kind ? 'on' : ''}" aria-pressed="${k === kind}" ${k !== kind && k === 'TPU' && (!softOK || feeder) ? 'disabled' : ''}>All ${k}</button>`).join('')}</div>`}
+      <p class="patT"><b>Tool ${i + 1}: ${now.name}.</b> ${kind} only: Other plastics want other heat, and the joint would be weak.${feeder ? ' A feeder cannot push TPU, it is too soft.' : ''}</p>
+      <div class="sw" role="group" aria-label="Color for tool ${i + 1}">${ok.map(f => `<button data-a="slotf" data-v="${f.id}" class="${this.csel[i] === f.id ? 'on' : ''}" style="background:${swatch(f)}" aria-label="${f.name}" title="${f.name}"></button>`).join('')}${no.map(f => `<button disabled class="nomix" style="background:${swatch(f)}" aria-label="${f.name}, cannot be mixed with ${kind}" title="${f.mat} cannot be mixed with ${kind}"></button>`).join('')}</div>${lit.length ? `<p class="patT">Glow in the dark. It mixes with any ${kind}${this.has('hard') ? '' : ', and needs the hardened steel nozzle'}.</p><div class="sw" role="group" aria-label="Glow color for tool ${i + 1}">${lit.map(f => `<button data-a="slotf" data-v="${f.id}" ${glows(f, this.csel[i] === f.id ? ' on' : '')} aria-label="${f.name}" title="${f.name}"></button>`).join('')}</div>` : ''}`;
   },
   setSlot(id) { const f = this.fil(id); if (family(f) !== family(this.fil(this.csel[0])) && this.csel.length > 1) return this.toast('One kind of plastic per print. They want different heat, and the joint is weak.'); this.csel[this.slotI || 0] = id; this.recolor(); },
   setMat(k) {
     const all = FILAMENTS.filter(f => family(f) === k && !f.fx && !f.glow), used = []; if (family(this.fil(this.csel[0])) === k) return; const orig = MODELS[this.job.model].colours;
-    this.csel = this.csel.map((id, i) => { if (k === 'PLA' && family(this.fil(orig[i])) === 'PLA') return orig[i]; const c = this.fil(id).color, o = [...all].sort((a, b) => far(a.color, c) + used.filter(u => u === a.id).length * 160 - far(b.color, c) - used.filter(u => u === b.id).length * 160)[0].id; used.push(o); return o; });
+    this.csel = this.csel.map((id, i) => { if (k === 'PLA' && orig?.[i] && i < this.n0 && family(this.fil(orig[i])) === 'PLA') return orig[i]; const c = this.fil(id).color, o = [...all].sort((a, b) => far(a.color, c) + used.filter(u => u === a.id).length * 160 - far(b.color, c) - used.filter(u => u === b.id).length * 160)[0].id; used.push(o); return o; });
     this.fsel = k === 'TPU' ? this.fil(this.csel[0]) : this.fil('white'); this.cfg.noz = this.fsel.noz; this.cfg.bed = this.fsel.bed; const re = this.tune(); this.recolor(); if (re) this.reslice();
   },
-  recolor() { this.repanel(); if (this.pvU) { this.csel.forEach((c, k) => this.toolU(this.pvU, k, this.fil(c))); if (this.SR) this.hueU(this.pvU, this.SR); } this.photoN = 0; this.showEst(); },
+  recolor() { this.bandSync(); this.repanel(); if (this.pvU) { this.csel.forEach((c, k) => this.toolU(this.pvU, k, this.fil(c))); if (this.SR) this.hueU(this.pvU, this.SR); } this.photoN = 0; this.showEst(); },
   repanel() { const s = $('panel').querySelector('.body')?.scrollTop || 0; this.slicePanel(); $('panel').querySelector('.body').scrollTop = s; },
   toolU(U, i, f) { U.uTool.value[i].set(f.color); U.uTool2.value[i].set(f.color2 || f.color); U.uToolX.value[i].set(['rainbow', 'shift', 'sprinkles', 'fade', 'dual'].indexOf(f.fx) + 1, f.sparkle || 0, f.rough ?? .5, f.metal || 0); toolGlow(U, i, f); },
 
@@ -66,17 +67,18 @@ export const Plastic = {
   solidRow() { const n = this.csel ? 0 : this.cfg.sw.length; return `<label class="row"><span>Infill</span><b>100%</b><small>Solid, so light comes back evenly through every layer${n ? `. ${n} color change${n > 1 ? 's are' : ' is'} set for you` : ''}</small></label>`; },
 
   // ---- color changes by hand, for printers with one nozzle --------------------------------
-  canSwap() { return !this.csel && this.tools() < 2; },
+  canSwap() { return !(this.csel && MODELS[this.job.model].hue); },
   swapPanel() {
-    if (!this.canSwap()) return ''; const c = this.cfg, own = this.save.owned.filter(i => family(this.fil(i)) === family(this.fsel)), R = this.SR, M = MODELS[this.job.model], tip = (M.swapAt || []).filter(q => !c.sw.some(s => abs(s.z - q[0]) < (M.hue ? .05 : .5)));
+    if (!this.canSwap()) return ''; if (this.auto()) return this.bandPanel(); const c = this.cfg, own = this.save.owned.filter(i => family(this.fil(i)) === family(this.fsel)), R = this.SR, M = MODELS[this.job.model], tip = (M.swapAt || []).filter(q => !c.sw.some(s => abs(s.z - q[0]) < (M.hue ? .05 : .5)));
     return `<div class="cs"><h3>Color changes</h3><p class="patT">${own.length < 2 ? `Pause at a layer and load another color. Buy a second roll of ${family(this.fsel)} to use this.` : c.sw.length ? 'The printer stops there and waits for you to change the roll.' : 'Pause at a layer and load another color. No extra parts needed.'}</p>${c.sw.map((s, i) => `<div class="csr"><p><b>From layer ${R ? this.layerAt(R, s.z) + 1 : '…'}</b> ${s.z.toFixed(M.hue ? 2 : 1)} mm up</p><button data-a="swdel" data-v="${i}" aria-label="Remove this color change">Remove</button><div class="sw">${own.map(f => `<button data-a="swcol" data-v="${i}|${f}" class="${s.f === f ? 'on' : ''}" style="background:${swatch(this.fil(f))}" aria-label="${this.fil(f).name}, ${round(this.left(f))} grams left" title="${this.fil(f).name}"></button>`).join('')}</div></div>`).join('')}
       ${own.length > 1 && c.sw.length < 3 ? `${tip.map(q => `<button data-a="swadd" data-v="${q[0]}">Change color for ${q[1]}</button>`).join('')}<button data-a="swadd" data-v="" id="swB" ${R && this.pl > 1 && this.pl < R.layers.length && !this.swapUsed() ? '' : 'disabled'}>${this.swapWord()}</button>` : ''}</div>`;
   },
   swapUsed() { return !!this.SR && this.cfg.sw.some(s => this.layerAt(this.SR, s.z) === this.pl - 1); },
-  swapWord() { return this.swapUsed() ? 'Slide the preview to add another' : this.pl > 1 && this.pl < (this.SR?.layers.length || 0) ? `Pause at layer ${this.pl} for a new color` : 'Slide the preview to pick a layer'; },
+  swapWord() { return this.swapUsed() ? 'Slide the preview to add another' : this.pl > 1 && this.pl < (this.SR?.layers.length || 0) ? this.auto() ? `Change color from layer ${this.pl}` : `Pause at layer ${this.pl} for a new color` : 'Slide the preview to pick a layer'; },
   swapLabel() { const b = $('swB'); if (b) { b.textContent = this.swapWord(); b.disabled = !this.SR || this.pl < 2 || this.pl >= this.SR.layers.length || this.swapUsed(); } },
   layerAt(R, z) { const k = R.layers.findIndex(l => l.z - l.h / 2 >= z); return k < 1 ? k < 0 ? R.layers.length - 1 : 1 : k; },
   swAct(a, v) {
+    if (this.auto()) return this.bandAct(a, v);
     const c = this.cfg, R = this.SR; if (a === 'swdel') c.sw.splice(+v, 1); if (a === 'swcol') { const [i, f] = v.split('|'); c.sw[+i].f = f; }
     if (a === 'swadd') { if (!R) return; const L = R.layers[this.pl - 1], z = v === '' ? L.z - L.h / 2 : +v; if (c.sw.some(s => this.layerAt(R, s.z) === this.layerAt(R, z))) return this.toast('There is already a color change on that layer.'); c.sw.push({ z, f: '' }); c.sw.sort((p, q) => p.z - q.z); const i = c.sw.findIndex(s => !s.f), prev = i ? c.sw[i - 1].f : this.fsel.id, own = this.save.owned.filter(q => q !== prev && family(this.fil(q)) === family(this.fsel)).sort((p, q) => (this.left(q) > 5) - (this.left(p) > 5) || far(this.fil(q).color, this.fil(prev).color) - far(this.fil(p).color, this.fil(prev).color)); c.sw[i].f = own[0]; }
     if (R) { this.swapsOn(R); this.pvShow(R); this.preview(); } this.repanel(); this.showEst();
@@ -86,7 +88,7 @@ export const Plastic = {
     if (this.csel) { R.sw = null; return; } const c = this.cfg, L = R.layers, sw = R.sw = []; for (const s of c.sw) { const k = this.layerAt(R, s.z); if (k < L.length && !sw.some(q => q.k === k)) sw.push({ k, f: s.f, z: L[k].z - L[k].h }); }
     const g = sw.map(() => 0); g.unshift(0); let all = 0; for (const q of R.paths) { let t = 0; while (t < sw.length && q.k >= sw[t].k) t++; q.tool = t; let l = 0; for (let i = q.s + 1; i < q.e; i++) l += hypot(R.X[i] - R.X[i - 1], R.Y[i] - R.Y[i - 1]); l *= L[q.k].h; g[t] += l; all += l; } R.part = g.map(v => v / all * R.grams); if (!sw.length) R.sw = null;
   },
-  bandId() { const R = this.R; return this.fsel.id + (R?.sw ? R.sw.map(s => `@${s.z.toFixed(2)}=${s.f}`).join('') : ''); },
+  bandId() { const R = this.R; if (this.solo) return this.savedCols()[0]; return this.fsel.id + (R?.sw ? R.sw.map(s => `@${s.z.toFixed(2)}=${s.f}`).join('') : ''); },
   curF() { return this.cf && !this.csel ? this.fil(this.cf) : this.fsel; },
   shortRoll() { const R = this.SR, c = this.cfg; if (!R || this.csel) return null; const need = {}; [this.fsel.id, ...(R.sw || []).map(s => s.f)].forEach((f, i) => { need[f] = (need[f] || 0) + (R.sw ? R.part[i] : R.grams); }); for (const f in need) if (this.left(f) < need[f]) return { f, n: need[f], out: this.left(f) < max(.4, need[f] * .12) }; void c; return null; },
   colorStop(sw) {

@@ -100,7 +100,7 @@ export const Deco = {
   decoThanks() {
     const T = Array.isArray(this.save.thanks) ? this.save.thanks.filter(q => q && MODELS[q.m]) : [], have = new Set(T.map(q => q.m)), old = this.topPrints().filter(p => p.s >= 92 && !have.has(p.m) && JOBS.some(j => j.model === p.m)).map(p => ({ m: p.m, f: p.f, c: p.c, w: JOBS.find(j => j.model === p.m).who.split(',')[0] })); return [...T, ...old].slice(0, 6);
   },
-  decoThank(j, g) { if (g.stars < 5 || j.own || j.gen || !j.who) return; const s = this.save, L = Array.isArray(s.thanks) ? s.thanks : []; s.thanks = [{ m: j.model, f: this.bandId(), ...(this.csel ? { c: [...this.csel] } : {}), w: j.who.split(',')[0] }, ...L.filter(q => q.m !== j.model)].slice(0, 6); },
+  decoThank(j, g) { if (g.stars < 5 || j.own || j.gen || !j.who) return; const s = this.save, L = Array.isArray(s.thanks) ? s.thanks : []; s.thanks = [{ m: j.model, f: this.bandId(), ...(this.csel && !this.solo ? { c: this.savedCols() } : {}), w: j.who.split(',')[0] }, ...L.filter(q => q.m !== j.model)].slice(0, 6); },
   decoCork(on) {
     this.decoDrop('cork'); if (!on) return; const g = new THREE.Group(), w = 236, h = 172, T = this.decoThanks(), t = canvasTex(1180, 860, c => { c.fillStyle = '#b48552'; c.fillRect(0, 0, 1180, 860); for (let i = 0; i < 9000; i++) { c.fillStyle = ['#8d6236', '#cfa26c', '#a37443', '#70491f'][i % 4]; c.globalAlpha = .5; c.fillRect((i * 7919) % 1180, (i * 6101 + (i * i) % 97) % 860, 2 + i % 5, 2 + i % 3); } c.globalAlpha = 1;
       if (!T.length) { c.translate(590, 400); c.rotate(-.03); c.fillStyle = '#fff3a8'; c.fillRect(-300, -170, 600, 340); c.fillStyle = '#2b2b2b'; fitT(c, 'Your first five-star print', 0, -20, 540, 64, 600); fitT(c, 'goes right here', 0, 56, 540, 64, 600); disc(c, 0, -146, 16, '#c9271c'); } });
@@ -138,5 +138,5 @@ export const Deco = {
     if (this.state !== 'deco' && this.dTry && Object.keys(this.dTry).length) { this.dTry = {}; this.decoShow(); } if (this.decoS().on.led === 'alarm' && this.state !== 'deco') this.decoShow(); if (this.state !== 'deco') return; this.dRect = $('panel').getBoundingClientRect();
     for (const b of document.querySelectorAll('.dmk')) { const S = spotOf(b.dataset.v), v = (this.dV ||= new THREE.Vector3()).set(...S.m).project(this.st.cam), x = (v.x + 1) / 2 * this.w, y = (1 - v.y) / 2 * this.h, P = this.dRect, out = v.z > 1 || x < 26 || x > this.w - 26 || y < 92 || y > this.h - 26 || x > P.left - 26 && x < P.right + 26 && y > P.top - 26 && y < P.bottom + 26; if (b.hidden !== out) b.hidden = out; if (!out) b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
   },
-  decoBtn() { return `<button class="decob" data-a="deco">Decorate your shop</button>`; },
+  decoBtn() { return `<button data-a="deco" aria-label="Space: decorate your shop" title="Decorate your shop">Space</button>`; },
 };
