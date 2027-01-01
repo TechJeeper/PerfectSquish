@@ -6,6 +6,7 @@ import { FILAMENTS, PLATES, swatch } from './data.js';
 import { toolGlow } from './filament.js';
 import { T } from './slicer.js';
 import { ROLL } from './rolls.js';
+import { deep, LH } from './peony.js';
 const { PI, min, max, abs, sin, cos, exp, round, floor, hypot, random } = Math, $ = i => document.getElementById(i);
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ease = t => t * t * (3 - 2 * t), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -44,15 +45,30 @@ export const Plastic = {
     this.csel = this.csel.map((id, i) => { if (k === 'PLA' && family(this.fil(orig[i])) === 'PLA') return orig[i]; const c = this.fil(id).color, o = [...all].sort((a, b) => far(a.color, c) + used.filter(u => u === a.id).length * 160 - far(b.color, c) - used.filter(u => u === b.id).length * 160)[0].id; used.push(o); return o; });
     this.fsel = k === 'TPU' ? this.fil(this.csel[0]) : this.fil('white'); this.cfg.noz = this.fsel.noz; this.cfg.bed = this.fsel.bed; const re = this.tune(); this.recolor(); if (re) this.reslice();
   },
-  recolor() { this.repanel(); if (this.pvU) this.csel.forEach((c, k) => this.toolU(this.pvU, k, this.fil(c))); this.photoN = 0; this.showEst(); },
+  recolor() { this.repanel(); if (this.pvU) { this.csel.forEach((c, k) => this.toolU(this.pvU, k, this.fil(c))); if (this.SR) this.hueU(this.pvU, this.SR); } this.photoN = 0; this.showEst(); },
   repanel() { const s = $('panel').querySelector('.body')?.scrollTop || 0; this.slicePanel(); $('panel').querySelector('.body').scrollTop = s; },
   toolU(U, i, f) { U.uTool.value[i].set(f.color); U.uTool2.value[i].set(f.color2 || f.color); U.uToolX.value[i].set(['rainbow', 'shift', 'sprinkles', 'fade', 'dual'].indexOf(f.fx) + 1, f.sparkle || 0, f.rough ?? .5, f.metal || 0); toolGlow(U, i, f); },
+
+  // ---- filament painting: solid, very thin layers, dark colors first ------------------------
+  hueU(U, R) {
+    const H = MODELS[this.job?.model]?.hue, ids = this.csel || (R.sw ? [this.fsel.id, ...R.sw.map(s => s.f)] : null); if (!H || !ids) return; U.uHue.value.set(1, R.layers[0].h, R.params.lh, 0);
+    const mid = z => { const k = R.layers.findIndex(l => l.z - l.h / 2 >= z); return k < 1 ? 0 : R.layers[k].z - R.layers[k].h; }; ids.forEach((c, i) => { U.uHz.value[i] = i ? R.sw ? R.sw[i - 1].z : mid(H[i]) : 0; U.uHt.value[i] = deep(this.fil(c).color); });
+  },
+  hueSet() { // the slicer settings it needs, and with one nozzle the color changes as well, from the rolls you own
+    const M = MODELS[this.job.model], c = this.cfg; if (M.solid) Object.assign(c, { lh: LH, pat: 'gyroid', infill: 100, top: 8, bot: 8 }); if (!M.hue || this.csel || this.job.need?.mat) return;
+    const fam = f => family(this.fil(f)), ok = this.save.owned.filter(i => !this.fil(i).fx && !this.fil(i).glow && !this.fil(i).cf && this.left(i) >= 3), k = ok.some(i => fam(i) === 'PLA') ? 'PLA' : fam(this.fsel.id), L = ok.filter(i => fam(i) === k).sort((a, b) => lum(this.fil(a).color) - lum(this.fil(b).color)); if (L.length < 2) return;
+    const near = (id, w) => L.length && L.splice(L.indexOf([...L].sort((a, b) => far(this.fil(a).color, w) - far(this.fil(b).color, w))[0]), 1)[0], lo = L.shift(), hi = L.pop(), C = M.colours.map(i => this.fil(i).color), red = near(0, C[2]), blue = near(0, C[1]), H = M.hue;
+    this.fsel = this.fil(lo); c.noz = this.fsel.noz; c.bed = this.fsel.bed; c.sw = blue ? [{ z: H[1], f: blue }, { z: H[2], f: red }, { z: H[3], f: hi }] : red ? [{ z: H[1], f: red }, { z: H[3], f: hi }] : [{ z: H[2], f: hi }];
+  },
+  hueLoss() { const M = MODELS[this.job.model], n = this.csel ? new Set(this.csel).size : 1 + (this.R?.sw?.length || 0); return M?.hue ? max(0, this.cfg.lh - .085) * 300 + (n < 2 ? 40 : n < 3 ? 6 : 0) : 0; },
+  hueNote() { const M = MODELS[this.job.model], R = this.SR; if (!M.hue || !R) return ''; return !this.csel && !R.sw ? 'In one color you only see bumps. Add a color change below to bring out the picture.' : this.cfg.lh > .085 ? 'Layers this thick jump from one shade to the next. Use 0.08 mm.' : ''; },
+  solidRow() { const n = this.csel ? 0 : this.cfg.sw.length; return `<label class="row"><span>Infill</span><b>100%</b><small>Solid, so light comes back evenly through every layer${n ? `. ${n} color change${n > 1 ? 's are' : ' is'} set for you` : ''}</small></label>`; },
 
   // ---- color changes by hand, for printers with one nozzle --------------------------------
   canSwap() { return !this.csel && this.tools() < 2; },
   swapPanel() {
-    if (!this.canSwap()) return ''; const c = this.cfg, own = this.save.owned.filter(i => family(this.fil(i)) === family(this.fsel)), R = this.SR, M = MODELS[this.job.model], tip = (M.swapAt || []).filter(q => !c.sw.some(s => abs(s.z - q[0]) < .5));
-    return `<div class="cs"><h3>Color changes</h3><p class="patT">${own.length < 2 ? `Pause at a layer and load another color. Buy a second roll of ${family(this.fsel)} to use this.` : c.sw.length ? 'The printer stops there and waits for you to change the roll.' : 'Pause at a layer and load another color. No extra parts needed.'}</p>${c.sw.map((s, i) => `<div class="csr"><p><b>From layer ${R ? this.layerAt(R, s.z) + 1 : '…'}</b> ${s.z.toFixed(1)} mm up</p><button data-a="swdel" data-v="${i}" aria-label="Remove this color change">Remove</button><div class="sw">${own.map(f => `<button data-a="swcol" data-v="${i}|${f}" class="${s.f === f ? 'on' : ''}" style="background:${swatch(this.fil(f))}" aria-label="${this.fil(f).name}, ${round(this.left(f))} grams left" title="${this.fil(f).name}"></button>`).join('')}</div></div>`).join('')}
+    if (!this.canSwap()) return ''; const c = this.cfg, own = this.save.owned.filter(i => family(this.fil(i)) === family(this.fsel)), R = this.SR, M = MODELS[this.job.model], tip = (M.swapAt || []).filter(q => !c.sw.some(s => abs(s.z - q[0]) < (M.hue ? .05 : .5)));
+    return `<div class="cs"><h3>Color changes</h3><p class="patT">${own.length < 2 ? `Pause at a layer and load another color. Buy a second roll of ${family(this.fsel)} to use this.` : c.sw.length ? 'The printer stops there and waits for you to change the roll.' : 'Pause at a layer and load another color. No extra parts needed.'}</p>${c.sw.map((s, i) => `<div class="csr"><p><b>From layer ${R ? this.layerAt(R, s.z) + 1 : '…'}</b> ${s.z.toFixed(M.hue ? 2 : 1)} mm up</p><button data-a="swdel" data-v="${i}" aria-label="Remove this color change">Remove</button><div class="sw">${own.map(f => `<button data-a="swcol" data-v="${i}|${f}" class="${s.f === f ? 'on' : ''}" style="background:${swatch(this.fil(f))}" aria-label="${this.fil(f).name}, ${round(this.left(f))} grams left" title="${this.fil(f).name}"></button>`).join('')}</div></div>`).join('')}
       ${own.length > 1 && c.sw.length < 3 ? `${tip.map(q => `<button data-a="swadd" data-v="${q[0]}">Change color for ${q[1]}</button>`).join('')}<button data-a="swadd" data-v="" id="swB" ${R && this.pl > 1 && this.pl < R.layers.length && !this.swapUsed() ? '' : 'disabled'}>${this.swapWord()}</button>` : ''}</div>`;
   },
   swapUsed() { return !!this.SR && this.cfg.sw.some(s => this.layerAt(this.SR, s.z) === this.pl - 1); },
@@ -69,7 +85,7 @@ export const Plastic = {
     if (this.csel) { R.sw = null; return; } const c = this.cfg, L = R.layers, sw = R.sw = []; for (const s of c.sw) { const k = this.layerAt(R, s.z); if (k < L.length && !sw.some(q => q.k === k)) sw.push({ k, f: s.f, z: L[k].z - L[k].h }); }
     const g = sw.map(() => 0); g.unshift(0); let all = 0; for (const q of R.paths) { let t = 0; while (t < sw.length && q.k >= sw[t].k) t++; q.tool = t; let l = 0; for (let i = q.s + 1; i < q.e; i++) l += hypot(R.X[i] - R.X[i - 1], R.Y[i] - R.Y[i - 1]); l *= L[q.k].h; g[t] += l; all += l; } R.part = g.map(v => v / all * R.grams); if (!sw.length) R.sw = null;
   },
-  bandId() { const R = this.R; return this.fsel.id + (R?.sw ? R.sw.map(s => `@${s.z.toFixed(1)}=${s.f}`).join('') : ''); },
+  bandId() { const R = this.R; return this.fsel.id + (R?.sw ? R.sw.map(s => `@${s.z.toFixed(2)}=${s.f}`).join('') : ''); },
   curF() { return this.cf && !this.csel ? this.fil(this.cf) : this.fsel; },
   shortRoll() { const R = this.SR, c = this.cfg; if (!R || this.csel) return null; const need = {}; [this.fsel.id, ...(R.sw || []).map(s => s.f)].forEach((f, i) => { need[f] = (need[f] || 0) + (R.sw ? R.part[i] : R.grams); }); for (const f in need) if (this.left(f) < need[f]) return { f, n: need[f], out: this.left(f) < max(.4, need[f] * .12) }; void c; return null; },
   colorStop(sw) {
@@ -104,7 +120,7 @@ export const Plastic = {
   },
 
   // ---- pick it up and turn it over --------------------------------------------------------
-  under() { this.flipTo = this.flipTo ? 0 : 1; this.snd.play('tap'); this.inspPanel(); const b = this.R.bounds, h = this.R.height, lying = MODELS[this.job.model].stand && this.up >= 1.9; if (this.flipTo) this.rig.go({ a: lying ? -.35 : -.2, p: .20, y: this.flipY() + 3, d: 120 + max(b[1] - b[0], b[3] - b[2], h * .6) * 2.0 }); else this.rig.go({ x: 400, y: (lying ? max(h, b[3] - b[2]) : h) * .45 + 2, z: 170, d: 130 + max(h, b[1] - b[0], lying ? b[3] - b[2] : 0) * 2.1, a: -.55, p: .30 }); },
+  under() { this.flipTo = this.flipTo ? 0 : 1; this.snd.play('tap'); this.inspPanel(); const b = this.R.bounds, h = this.R.height, lying = MODELS[this.job.model].stand && this.up >= 1.9; if (this.flipTo) this.rig.go({ a: lying ? -.35 : -.2, p: .20, y: this.flipY() + 3, d: 120 + max(b[1] - b[0], b[3] - b[2], h * .6) * 2.0 }); else this.rig.go({ x: this.deskX(), y: (lying ? max(h, b[3] - b[2]) : h) * .45 + 2, z: 170, d: 130 + max(h, b[1] - b[0], lying ? b[3] - b[2] : 0) * 2.1, a: -.55, p: .30 }); },
   flipY() { const b = this.R.bounds, h = this.R.height; return MODELS[this.job.model].stand && this.up >= 1.9 ? (b[3] - b[2]) / 2 : max(h / 2, (b[3] - b[2]) / 2 + 9); },
   underText() { const q = this.fq, n = this.plateN(), s = this.stamp(); if (this.R?.params.bot === 0) return `<p><b>No floor. The walls and the infill are what held on.</b> First layer: ${round(q * 100)} of 100.</p>`; return `<p><b>${q > .9 ? 'Flat, fused, no gaps.' : q > .6 ? 'Mostly fused, with a few gaps.' : this.dzAvg > 0 ? 'You can count the lines. The nozzle was too high.' : 'Ridged and rough. The nozzle was too low.'}</b> First layer: ${round(q * 100)} of 100.${n ? ` ${s > .6 ? `The ${PLATES[n].short.toLowerCase()} pattern came out crisp.` : s > .2 ? `The ${PLATES[n].short.toLowerCase()} pattern is faint.${this.glue ? ' The adhesive filled it in.' : this.fq > .85 ? ' This plastic only picks up part of it.' : ' More squish would press it in.'}` : 'The pattern did not take.'}` : ''}</p>`; },
   flipTick(dt) {

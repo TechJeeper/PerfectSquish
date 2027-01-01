@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { UPGRADES, hardOnly } from './data.js';
 import { glowK } from './filament.js';
 
-const { min, max } = Math, $ = id => document.getElementById(id), VIOLET = new THREE.Color(0x3a10ff), LOOK = { inspect: 1, report: 1 };
+const { min, max } = Math, $ = id => document.getElementById(id), VIOLET = new THREE.Color(0x3a10ff), LOOK = { inspect: 1, report: 1, kit: 1 };
 export const Uv = {
   // every roll that goes into this print
   rollsIn() { const c = this.csel || [this.fsel.id, ...((this.SR || this.R)?.sw || []).map(s => s.f)]; return c.map(i => this.fil(i)); },
@@ -19,7 +19,7 @@ export const Uv = {
   // only for prints with something in them that glows
   uvBtn() { return !this.lit().length ? '' : `<button data-a="uv" class="${this.uv ? 'on' : ''}" aria-pressed="${!!this.uv}">${this.uv ? 'Room light' : 'UV light'}</button>`; },
   uvNote() { return !this.lit().length ? '' : `<p class="uvT" ${this.uv ? '' : 'hidden'}>${this.csel || this.R?.sw ? 'Only the glow colors light up. The rest stays dark.' : 'A UV light charges it in seconds.'}</p>`; },
-  lit() { const c = this.cols || [this.cf ? this.fil(this.cf) : this.fsel, ...(this.R?.sw || []).map(s => this.fil(s.f))]; if (!c.some(f => f?.glow)) return []; const on = this.cols && this.R ? new Set(this.R.paths.map(p => p.tool)) : null; return c.filter((f, i) => f?.glow && (!on || on.has(i))); },
+  lit() { if (this.state === 'kit') return this.kitRolls().filter(f => f?.glow); const c = this.cols || [this.cf ? this.fil(this.cf) : this.fsel, ...(this.R?.sw || []).map(s => this.fil(s.f))]; if (!c.some(f => f?.glow)) return []; const on = this.cols && this.R ? new Set(this.R.paths.map(p => p.tool)) : null; return c.filter((f, i) => f?.glow && (!on || on.has(i))); },
   uvFlip() {
     if (!LOOK[this.state] || !this.uv && !this.lit().length) return; this.uv = this.uv ? 0 : 1; this.snd.play('click'); this.photoN = 0;
     for (const b of document.querySelectorAll('[data-a="uv"]')) b.outerHTML = this.uvBtn(); for (const e of document.querySelectorAll('.uvT')) e.hidden = !this.uv; document.querySelector('#panel [data-a="uv"]')?.focus({ preventScroll: true });
@@ -35,7 +35,7 @@ export const Uv = {
     if (k === o.k && g === o.g && !gone) return; o.k = k; o.g = g; this.photoN = 0; const e = k * k * (3 - 2 * k), glow = g * (2 - g), dim = 1 - e, w = st.work;
     st.key.intensity = o.key * (dim + .3 * e); st.key.color.copy(o.kc).lerp(VIOLET, e); st.rim.intensity = o.rim * dim; st.scene.environmentIntensity = o.env * (dim + .022 * e); for (const [m, i] of o.lamps) m.emissiveIntensity = i * (dim + .02 * e); glowK.value = glow; st.pipe.mOut.uniforms.uBloom.value = o.bl * (1 + 2.4 * glow * e);
     if (k < .5) { if (o.moved) { o.moved = 0; st.hangLight(); o.wi = w.intensity; w.color.copy(o.wc); } w.intensity = o.wi * max(0, 1 - 2 * k); }
-    else { if (!o.moved) { o.moved = 1; w.removeFromParent(); st.scene.add(w); w.position.set(400, max(16, this.R.height * .55), 170); w.distance = 520; w.color.copy(o.c); } w.intensity = 1900 * o.n * glow * (2 * k - 1); }
+    else { if (!o.moved) { o.moved = 1; w.removeFromParent(); st.scene.add(w); w.position.set(400, max(16, (this.kitG ? this.kitG.userData.h : this.R.height) * .55), 170); w.distance = 520; w.color.copy(o.c); } w.intensity = 1900 * o.n * glow * (2 * k - 1); }
     if (!k && !g && !this.uv) { st.key.intensity = o.key; st.key.color.copy(o.kc); st.rim.intensity = o.rim; st.scene.environmentIntensity = o.env; for (const [m, i] of o.lamps) m.emissiveIntensity = i; w.intensity = o.wi; w.color.copy(o.wc); glowK.value = 0; st.pipe.mOut.uniforms.uBloom.value = o.bl; this.uvS = null; }
   },
 };

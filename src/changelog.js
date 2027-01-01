@@ -1,6 +1,18 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.36', name: 'Some assembly required', date: 'December 31, 2026', added: [
+    'HugeForge Flower by BizLiz, a peony painted with nothing but thickness. It prints solid in 0.08 mm layers, dark colors first, and the thin light ones let the dark ones show through.',
+    'With one nozzle the color changes are already set from the rolls you own. With a multi-color printer it runs by itself. On your shelf and at a fest it sits on a plate stand.',
+    'View kit: stand a finished kit on your bench, as big as on a fest table, and turn it around. Look under Models, in Your kits.',
+    'Kit parts print much closer to real size: headphones a third bigger, speakers 40%, the DeathSmasher 60% and the blaster 70%. They need more filament too.',
+    'Kits have their own section in the shop, next to Printers, Parts and Filament.',
+  ], fixed: [
+    'Big kit parts no longer print past the edge of a small bed. The game offers your bigger printer instead.',
+    'Back in the slicer returns to the kit you were printing a part for.',
+    'Models with a license can now be printed for yourself, as the Library always promised. Look for the Print button.',
+    'The spools of the Rattan Feeder Lite no longer stand in front of your finished print, on the bench or at a fest.',
+  ] },
   { v: '0.35.2', name: 'Stay in your lane', date: 'December 31, 2026', added: [], fixed: [
     'The text on the 2027 party headband card no longer slips under the picture.',
   ] },

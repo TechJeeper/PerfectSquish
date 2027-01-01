@@ -55,7 +55,7 @@ export function* slice(key, p) {
   const pad = p.brim ? 5.4 : 1.5;
   const x0 = bx0 * S - pad, y0 = by0 * S - pad;
   const nx = ceil((bx1 * S + pad - x0) / G) + 1, ny = ceil((by1 * S + pad - y0) / G) + 1, NN = nx * ny;
-  const lh = p.lh, fh = max(0.2, min(lh, 0.28));
+  const lh = p.lh, fh = p.solid && lh < .1 ? .16 : max(0.2, min(lh, 0.28));
   const nL = max(2, Math.round((H - fh) / lh) + 1);
   const layerZ = k => fh + k * lh;          // top of layer k
   const D = new Array(nL);
@@ -226,7 +226,7 @@ export function* slice(key, p) {
   };
 
   // how far outside the neighboring layers above and below are: positive means this spot needs solid skin
-  const [nt0, nb0] = skins(lh), nt = p.top ?? nt0, nb = p.bot ?? nb0, inner = -LW * p.walls, thr = -LW * 0.6;
+  const [nt0, nb0] = skins(lh), nt = p.top ?? nt0, nb = p.solid ? 1e4 : p.bot ?? nb0, inner = -LW * p.walls, thr = -LW * 0.6;
   const skin = (k, Sk) => {
     const d = D[k]; let hasIn = false;
     for (let q = 0; q < NN; q++) {

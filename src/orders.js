@@ -7,7 +7,7 @@ const { round, max, min, abs } = Math;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return (s >>> 8) / 16777216; };
 // default print time in minutes and weight in grams on the Kestrel i3, measured with the slicer
-export const BASE = { cube: [11, 3.2], tug: [27, 7], hook: [14, 3.3], vase: [37, 10], toadstool: [39, 8], gear: [54, 12], gyroid: [40, 8], rocket: [26, 6], fisher: [48, 6], dragon: [40, 9], pod: [91, 28.5], heep: [61, 15.9], wacky: [91, 25], vase7: [35, 10], rigid: [90, 26], toasty: [32, 10], druid: [38, 10.8] };
+export const BASE = { cube: [11, 3.2], tug: [27, 7], hook: [14, 3.3], vase: [37, 10], toadstool: [39, 8], gear: [54, 12], gyroid: [40, 8], rocket: [26, 6], fisher: [48, 6], dragon: [40, 9], pod: [91, 28.5], heep: [61, 15.9], wacky: [91, 25], vase7: [35, 10], rigid: [90, 26], toasty: [32, 10], peony: [65, 8.4], druid: [38, 10.8] };
 const WHO = ['Imani, school makerspace', 'Tomas, model harbor', 'Bea, corner café', 'Noor, florist', 'Pip, puppet theater', 'Ruth, clock repair', 'Leo, math teacher', 'Ada, age nine', 'Wren, river trust', 'Gus, community garden', 'Marit, night bus driver', 'Oskar, chess club', 'Fern, vet', 'Dev, quiz host', 'Sister Agnes, bell ringer', 'Yusuf, bike workshop', 'Hattie, retired welder', 'Kofi, radio station', 'Lena, escape room', 'Bram, cheese stall'];
 const lc = s => /^([A-Z]{2}|Rope|Rigid|Wacky|Vase 0|Toasty|Mini D)/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 // k: kind, from: reputation at which it starts turning up, m: models, x: pay factor, t: words, n: the hard requirement
@@ -55,7 +55,7 @@ export const Orders = {
   },
   // people who know you own a fast printer expect it sooner
   due(j) {
-    if (j.gen) return j; const M = this.mc; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 90, wacky: 92, rigid: 92, toasty: 75, druid: 102 }[j.model] || j.mins) * (M.swapT > 30 ? 2.9 : M.swapT < 7 ? 1 : 1.3)) };
+    if (j.gen) return j; const M = this.mc; if (MODELS[j.model].hue) return this.tools() > 1 ? { ...j, multi: 1 } : j; if (j.multi) return { ...j, mins: round(({ toadstool: 42, rocket: 42, tug: 37, fisher: 68, dragon: 62, pod: 92, heep: 90, wacky: 92, rigid: 92, toasty: 75, druid: 102 }[j.model] || j.mins) * (M.swapT > 30 ? 2.9 : M.swapT < 7 ? 1 : 1.3)) };
     return M.box || M.fast ? { ...j, mins: max(9, round(j.mins * .55)) } : j;
   },
   // ---- a second bench: spare printers that work while you do
@@ -82,7 +82,7 @@ export const Orders = {
   swapMain(m) { const s = this.save, L = this.spots(), i = L.indexOf(m), was = s.machine; s.machine = m; if (i >= 0) L[i] = was; this.spots(); },
   freeSpots() { return this.spots().map((m, i) => [m, i]).filter(([m]) => m && !this.jobOn(m)); },
   // why an order has to stay on the bench you work at
-  benchNo(j) { return j.multi ? 'more than one color' : j.need?.swap ? 'a color change' : j.need?.plate ? 'a special build plate' : ''; },
+  benchNo(j) { return j.multi ? 'more than one color' : j.need?.swap || MODELS[j.model].hue ? 'a color change' : j.need?.plate ? 'a special build plate' : ''; },
   benchPay(j) { return round(j.pay * .85); },
   benchJobs() { const h = this.spots().map((m, i) => { const q = this.jobOn(m); return m ? `<p><b>${this.benchName(i)}, ${this.pname(m)}:</b> ${q ? `printing the ${q.name} for ${esc(q.who)}. Ready when your next print is done.` : 'free. Open an order and choose this printer.'}</p>` : ''; }).join(''); return h && `<div class="spotL">${h}</div>`; },
   // in the slicer: where should this order print?

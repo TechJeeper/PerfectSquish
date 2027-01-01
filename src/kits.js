@@ -3,7 +3,8 @@
 // and the DesperationSound Geoid of the Deposition Sound FDMGeo speakers.
 import * as THREE from 'three';
 import { MODELS } from './models.js';
-import { finishedPrint, thumbAttr, portrait } from './props.js';
+import { grow, kitPart, thumbAttr, portrait } from './props.js';
+import { MACHINES } from './data.js';
 import { material, Kit } from './core.js';
 import { rbox, cyl } from './printer.js';
 import { PARTS } from './build.js';
@@ -58,15 +59,18 @@ function ring(x, y, z) { const d = abs(hypot(x, y) - 22.2) - 1.9; return max(d, 
 function posts(x, y, z) { const X = x - (round(clamp(x / 15 + .5, -1, 2)) - .5) * 15, Y = abs(y) - 8, r = hypot(X, Y); return max(min(max(r - 4.4, z - 1.6), max(r - 2.7, z - 14)), 1 - r, -z); }
 const two = (f, o) => (x, y, z) => f(abs(x) - o, y, z), M = (k, name, f, b, infill) => { MODELS[k] = { name, f, b, infill, part: 1 }; };
 M('hmcup', 'Pair of ear cups', two(cup, 36), [-70, 70, -37, 37, 17], 15); M('hmcup1', 'Ear cup', cup, [-34, 34, -37, 37, 17], 15);
-M('hmyoke', 'Pair of yokes', two(yoke, 45), [-90, 90, -6, 61, 8], 30); M('hmyoke1', 'Yoke', yoke, [-45, 45, -6, 61, 8], 30);
+M('hmyoke', 'Pair of yokes', (x, y, z) => min(yoke(x + 26.8, y + 35, z), yoke(26.8 - x, 35 - y, z)), [-71.5, 71.5, -41, 41, 8], 30); // head to tail, so both fit the bed
+  M('hmyoke1', 'Yoke', yoke, [-45, 45, -6, 61, 8], 30);
 M('hmband', 'Headband', band, [-69, 69, -13, 65, 13], 40);
-M('opbody', 'Blaster body', receiver, [-56, 56, -13, 17, 20], 20); M('opgrip', 'Stock and grip', furniture, [-37, 72, -29, 29, 14], 20);
+M('opbody', 'Blaster body', receiver, [-56, 56, -13, 17, 20], 12); M('opgrip', 'Stock and grip', furniture, [-37, 72, -29, 29, 14], 15);
 M('oppump', 'Pump slide', slide, [-21, 21, -12, 12, 20], 25); M('opsear', 'Trigger and sear', sear, [-28, 19, -10, 10, 7], 60);
 M('optrig1', 'Trigger', (x, y, z) => slab(lever(x, y), z, 7, .8), [-14, 6, -10, 10, 7], 60); M('optip', 'Muzzle', muzzle, [-11, 11, -11, 11, 17], 30);
 
 const GS = .75, gs = f => (x, y, z) => f(x / GS, y / GS, z / GS) * GS; // drawn big, printed at three quarters, so a pair fits a small bed and slices fast
-M('gecab', 'Pair of cabinets', two(gs(cabinet), 24), [-46, 46, -28, 28, 37.5], 20); M('gecab1', 'Cabinet', gs(cabinet), [-22.5, 22.5, -28, 28, 37.5], 20); M('gebaf', 'Pair of baffles', two(gs(baffle), 24), [-46, 46, -28, 28, 9.8], 20); M('gebaf1', 'Baffle', gs(baffle), [-22.5, 22.5, -28, 28, 9.8], 20);
+M('gecab', 'Pair of cabinets', two(gs(cabinet), 24), [-46, 46, -28, 28, 37.5], 12); M('gecab1', 'Cabinet', gs(cabinet), [-22.5, 22.5, -28, 28, 37.5], 20); M('gebaf', 'Pair of baffles', two(gs(baffle), 24), [-46, 46, -28, 28, 9.8], 20); M('gebaf1', 'Baffle', gs(baffle), [-22.5, 22.5, -28, 28, 9.8], 20);
 M('gering', 'Pair of accent rings', two(gs(ring), 20.5), [-39.5, 39.5, -19, 19, 2.3], 100); M('gering1', 'Accent ring', gs(ring), [-19, 19, -19, 19, 2.3], 100); M('gepost', 'Crossover stand-offs', posts, [-28, 28, -13, 13, 14], 60);
+
+grow(1.35, 'hmcup', 'hmcup1', 'hmyoke', 'hmyoke1', 'hmband'); grow(1.7, 'opbody', 'opgrip', 'oppump', 'opsear', 'optrig1', 'optip'); grow(1.4, 'gecab', 'gecab1', 'gebaf', 'gebaf1', 'gering', 'gering1', 'gepost');
 
 export const KITS = {
   head: { name: 'Headamommy', by: 'Headphone kit', price: 65, rep: 15, box: 'Two drivers, plush ear pads, a leather strap and a cable. You print the rest. The ear grilles are bare gyroid infill, so your infill finally gets seen.', buy: 'Two drivers and a leather strap land on the bench. Now print the headphones.', done: 'You put them on. For a moment, nobody can hear the printer.',
@@ -79,17 +83,18 @@ export const KITS = {
     parts: [['gecab', 'Cabinets', 'A pair, printed on their backs. A thin box buzzes along with the music, so use 3 walls or more.', 'galaxy'], ['gebaf', 'Front baffles', 'All those angles, and everyone sits facing them. Nowhere to hide a bad layer.', 'teal'], ['gering', 'Accent rings', 'They go round the woofers. Pick the color you want people to ask about.', 'orange'], ['gepost', 'Crossover stand-offs', 'Eight tiny posts for the crossover boards. Give each layer time to cool.', 'white']],
     who: 'Someone in a band shirt, already reaching for the volume', q: 'Can plastic make a good speaker?', o: [['Yes, if the walls are thick and nothing buzzes', 3], ['It gets loud, anyway', 1], ['What?', 0]] },
 };
+export const KITBOX = [185, 215]; // how wide or tall a finished kit stands, on a fest table and on the bench
 const ORANGE = f => ['orange', 'asaO'].includes(f.id), idOf = k => k.startsWith('kit_') ? k.slice(4) : '', pics = {};
 const CROWD = { smash: { who: 'A nine year old with a clipboard', q: 'How do you take the head off?', o: [['Swing the back end around, fast', 3], ['We do not talk about it', 0], ['With difficulty', 1]] }, kit_head: KITS.head, kit_blast: KITS.blast, kit_geo: KITS.geo };
 
 // ---- the finished things, put together from the real prints -------------------------------
-const flat = (k, f, h) => { const g = new THREE.Group(), m = finishedPrint(k, f, h); m.rotation.x = PI / 2; g.add(m); return g; }; // stands a flat print up: print x and y become across and up
+const flat = (k, f, h) => { const g = new THREE.Group(), m = kitPart(k, f, h); m.rotation.x = PI / 2; g.add(m); return g; }; // stands a flat print up: print x and y become across and up
 function buildHead(f) {
   const g = new THREE.Group(), up = new THREE.Group(), own = { pad: material({ color: 0x1b1c1f, roughness: .85 }), lea: material({ color: 0x7a4a28, roughness: .7 }), met: material({ color: 0xb9bdc0, roughness: .3, metalness: .9 }), wood: material({ color: 0xb98a55, roughness: .75 }) }, k = new Kit(); g.add(up); up.position.y = 92;
   const b = flat('hmband', f[2], .7); b.position.z = -6.5; up.add(b);
   for (const s of [-1, 1]) {
     const y = flat('hmyoke1', f[1], .7), p = new THREE.Group(); y.rotation.y = s * PI / 2; p.add(y); p.position.set(s * 58, -50, 0); up.add(p);
-    const c = finishedPrint('hmcup1', f[0], .55); c.rotation.z = s * PI / 2; c.position.set(s * 71, -50, 0); up.add(c);
+    const c = kitPart('hmcup1', f[0], .55); c.rotation.z = s * PI / 2; c.position.set(s * 71, -50, 0); up.add(c);
     k.add(cyl(26, 3, 36), 'met', s * 63, -50, 0, 0, 0, PI / 2); k.add(cyl(9, 1, 24), 'pad', s * 65, -50, 0, 0, 0, PI / 2); k.add(new THREE.TorusGeometry(23, 8, 14, 40), 'pad', s * 49, -50, 0, 0, PI / 2);
   }
   k.add(new THREE.TorusGeometry(55, 1.5, 8, 44, PI * .84).scale(1, .96, 6).rotateZ(PI * .08), 'lea', 0, 0, 0);
@@ -99,7 +104,7 @@ function buildHead(f) {
 function buildBlast(f) {
   const g = new THREE.Group(), up = new THREE.Group(), own = { met: material({ color: 0xc3c7ca, roughness: .25, metalness: .95 }), dark: material({ color: 0x232527, roughness: .6 }), foam: material({ color: 0x2f7fd6, roughness: .95 }), tip: material({ color: 0xf08a2c, roughness: .8 }), wood: material({ color: 0xb98a55, roughness: .75 }) }, k = new Kit(); g.add(up); up.position.set(0, 62, 0);
   const body = flat('opbody', f[0], .7); body.position.z = -10; up.add(body); const st = flat('opgrip', f[1], .7); st.position.set(-70, -15, -7); up.add(st); const tr = flat('optrig1', f[3], .5); tr.position.set(-15, -15, -3.5); up.add(tr);
-  const p = finishedPrint('oppump', f[2], .6); p.position.set(76, -17, 0); up.add(p); const m = finishedPrint('optip', f[4], .5); m.rotation.z = -PI / 2; m.position.set(100, 5, 0); up.add(m);
+  const p = kitPart('oppump', f[2], .6); p.position.set(76, -17, 0); up.add(p); const m = kitPart('optip', f[4], .5); m.rotation.z = -PI / 2; m.position.set(100, 5, 0); up.add(m);
   k.add(cyl(6, 50, 24), 'met', 79, 5, 0, 0, 0, PI / 2); k.add(cyl(4.9, 52, 24), 'dark', 80, -7, 0, 0, 0, PI / 2); k.add(cyl(5.8, 4, 24), 'met', 107, -7, 0, 0, 0, PI / 2);
   for (const x of [-72, 40]) { k.add(rbox(6, x < 0 ? 52 : 48, 5, 1), 'wood', x, x < 0 ? -36 : -38, 0); k.add(rbox(8, 5, 34, 1.5), 'wood', x, -59.5, 0); } k.add(rbox(112, 4, 6, 1), 'wood', -16, -59, 0);
   for (const [x, z, a] of [[52, 34, .3], [74, 40, -.5], [30, 42, 1.1]]) { k.add(cyl(5.4, 24, 18), 'foam', x, -56.6, z, PI / 2, 0, a); k.add(new THREE.SphereGeometry(5.5, 16, 10), 'tip', x - sin(a) * 13, -56.6, z + cos(a) * 13); }
@@ -139,14 +144,36 @@ export const Kits = {
   kitFold(id, name, note, body) { const o = this.kitO?.[id]; return `<details class="more fold" id="fold_${id}" ${o ? 'open' : ''} ontoggle="(__game.kitO||={})['${id}']=this.open"><summary><span>${name}<small>${note}</small></span></summary><div>${body}</div></details>`; },
   kitTab() { // only what you own. The rest is in the shop
     const n = (a, b) => `${a} of ${b} parts printed`, d = this.ds(), b = this.magState(), mp = PARTS.filter(p => b.parts[p[0]]).length;
-    let h = Object.entries(KITS).filter(([id]) => this.kitS(id).kit).map(([id, K]) => { const s = this.kitS(id), c = K.parts.filter(p => s.parts[p[0]]).length, ok = this.kitReady(id); return this.kitFold(id, K.name, ok ? 'Finished' : n(c, K.parts.length), (ok ? `<p>Finished, average score ${this.showOf('kit_' + id).s}. Pick it for your table at the next fest.</p>` : '') + K.parts.map(([k, nm, t, f]) => { const q = s.parts[k]; return `<div class="job" style="cursor:default"><img alt="" ${thumbAttr(this.st, k, this.fil(q?.f || f))}><h3>${nm}</h3><span>${t}</span><div class="prow">${q ? `<b>Scored ${q.s}</b>` : ''}<button data-a="kitprint" data-v="${k}">${q ? 'Reprint' : 'Print it'}</button></div></div>`; }).join('')); }).join('');
+    let h = Object.entries(KITS).filter(([id]) => this.kitS(id).kit).map(([id, K]) => { const s = this.kitS(id), c = K.parts.filter(p => s.parts[p[0]]).length, ok = this.kitReady(id); return this.kitFold(id, K.name, ok ? 'Finished' : n(c, K.parts.length), (ok ? `<p>Finished, average score ${this.showOf('kit_' + id).s}. Pick it for your table at the next fest.</p>${this.viewBtn(id)}` : '') + K.parts.map(([k, nm, t, f]) => { const q = s.parts[k]; return `<div class="job" style="cursor:default"><img alt="" ${thumbAttr(this.st, k, this.fil(q?.f || f))}><h3>${nm}</h3><span>${t}</span><div class="prow">${q ? `<b>Scored ${q.s}</b>` : ''}<button data-a="kitprint" data-v="${k}">${q ? 'Reprint' : 'Print it'}</button></div></div>`; }).join('')); }).join('');
     if (d.kit) h += this.kitFold('smash', 'DeathSmasher', this.dsReady() ? 'Ready to fight' : n(this.dsN(), 4), this.dsCard());
     if (this.magDone() || b.step || b.wait) h += this.kitFold('mag', 'Magpie', this.magDone() ? 'Built' : b.wait ? 'Parts are in the mail' : b.step === 1 ? n(mp, 3) : 'On the workbench', this.magCard());
     return h && `<h3>Your kits</h3><p>Things that take more than one print. Open a folder to see its parts.</p>${h}`;
   },
+  viewBtn(id) { return `<button class="go" data-a="kitview" data-v="${id}">View kit</button>`; },
+  // ---- the finished thing on your own bench, as big as on a fest table. Drag turns it, so you see it from every side
+  kitView(id) {
+    const k = id === 'smash' ? id : 'kit_' + id; if (this.state !== 'board' || !this.showOf(k)) return; this.kitDrop(); this.state = 'kit'; this.hideAll();
+    const g = this.kitG = new THREE.Group(), m = this.showMake(k), box = new THREE.Box3(), sz = new THREE.Vector3(), c = new THREE.Vector3(); g.add(m); g.updateMatrixWorld(true); box.setFromObject(m, true).getSize(sz); m.scale.multiplyScalar(min(KITBOX[0] / sz.x, KITBOX[1] / sz.y));
+    g.updateMatrixWorld(true); box.setFromObject(m, true).getSize(sz); box.getCenter(c); m.position.set(m.position.x - c.x, m.position.y - box.min.y, m.position.z - c.z); g.userData = { id, h: sz.y }; g.position.set(this.deskX(), 3.4, 170); g.rotation.y = -.35; this.st.scene.add(g);
+    this.rig.min = 120; this.rig.go({ x: this.deskX(), y: sz.y * .47, z: 170, d: 110 + max(sz.y * 2.35, hypot(sz.x, sz.z) * 1.9), a: -.12, p: .2, f: 28 }); this.kitPanel(); $('panel').querySelector('[data-a="kitback"]')?.focus({ preventScroll: true });
+  },
+  kitPanel() {
+    const id = this.kitG.userData.id, k = id === 'smash' ? id : 'kit_' + id;
+    this.panel(`<h2>${this.showName(k)}</h2><p>Your parts, put together. They scored ${this.showOf(k).s} on average. Drag to turn it, scroll or pinch to look closer.</p>${this.lit().length ? `<div class="tog">${this.uvBtn()}</div>` : ''}`, '<button class="go" data-a="kitback">Back to your kits</button>', 'short'); this.photoN = 0;
+  },
+  kitSpin(dx, dy) { this.kitG.rotation.y += dx * .0085; this.rig.drag(0, dy); this.rig.moved = this.photoN = 0; },
+  kitRolls() { const id = this.kitG?.userData.id; return !id ? [] : id === 'smash' ? Object.values(this.ds().parts).map(p => this.fil(p.f)) : this.kitFils(id); },
+  kitDrop() { const g = this.kitG; if (!g) return; this.kitG = null; g.removeFromParent(); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); },
   kitGo(id) { this.kitO = { [id]: true }; this.board('models'); $('fold_' + id)?.scrollIntoView({ block: 'start' }); },
   kitBuy(id) { const K = KITS[id], s = this.kitS(id), p = this.price(K); if (s.kit || this.save.money < p) return; this.save.money -= p; s.kit = 1; this.store(); this.purse(); this.snd.play('cash'); this.kitGo(id); this.toast(K.buy, 4); },
-  kitPrint(k) { const id = Object.keys(KITS).find(i => KITS[i].parts.some(p => p[0] === k)), P = KITS[id].parts.find(p => p[0] === k); this.ownJob(k, { kitp: id, tip: P[2], ...(k === 'optip' ? { fil: 'orange' } : k === 'hmband' && this.save.owned.some(i => this.fil(i).mat === 'PETG') ? { need: { mat: 'PETG' } } : {}) }); },
+  // the big parts do not fit a small bed. Somebody always has a bigger printer: the one they started with
+  bedOk(k) {
+    const b = MODELS[k].b, w = b[1] - b[0], h = b[3] - b[2], fits = m => { const [W, H] = m.plate || [196, 156]; return w <= W && h <= H; }; if (fits(this.mc)) return true;
+    const o = MACHINES.find(m => this.save.machines.includes(m.id) && fits(m) && !this.save.jobs?.some(q => q.m === m.id)), side = `${round(w)} by ${round(h)} mm`;
+    this.modal(`<h2>Too big for this bed</h2><p>${MODELS[k].name}: ${side}. The ${this.mc.name} prints up to ${this.mc.plate[0]} by ${this.mc.plate[1]} mm.</p><p>${o ? `Your ${o.name} has room for it.` : 'Your bigger printer is busy with an order. It is free when you ship your next one.'}</p><div class="foot" style="padding:0;border:0"><button data-a="close" ${o ? '' : 'class="go"'}>${o ? 'Not now' : 'OK'}</button>${o ? `<button class="go" data-a="bigbed" data-v="${o.id}:${k}">Use the ${o.name}</button>` : ''}</div>`); return false;
+  },
+  async bigBed(v) { const [m, k] = v.split(':'); this.swapMain(m); this.store(); await this.refit(`Moving the ${this.pname(m)} to your bench`, 'models'); k.startsWith('sm') ? this.dsPrint(k) : this.kitPrint(k); },
+  kitPrint(k) { if (!this.bedOk(k)) return; const id = Object.keys(KITS).find(i => KITS[i].parts.some(p => p[0] === k)), P = KITS[id].parts.find(p => p[0] === k); this.ownJob(k, { kitp: id, tip: P[2], ...(k === 'optip' ? { fil: 'orange' } : k === 'hmband' && this.save.owned.some(i => this.fil(i).mat === 'PETG') ? { need: { mat: 'PETG' } } : {}) }); },
   kitShip(j, g) {
     const id = j.kitp; if (!id) return ''; const K = KITS[id], s = this.kitS(id), f = this.fsel, say = t => `<div class="news"><p>${t}</p></div>`; if (g.stars < 2) return say('That one does not fit together. Print it again.');
     if (j.model === 'optip' && !ORANGE(f)) return say('The muzzle has to be bright orange, or no fest will let it in. Print it again in orange.');

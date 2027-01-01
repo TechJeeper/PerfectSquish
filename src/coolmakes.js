@@ -16,6 +16,7 @@ const GUESTS = [
   ['dragon', 'teal', 'Built_under_Bot', 'It is a dragon. It is made of rope. We have eleven on order.'], ['pod', 'orange', 'Verrari3d', 'It started as one drawer. We can no longer see the wall.'], ['heep', 'ocean', 'Wreckemdude', 'It rolled off the plate, off the desk, and under the fridge. Five stars.'],
   ['druid', 'teal', 'Wrekster', 'He has been judging us since the cold open. We think he is right.'],
   ['toasty', 'macaw', 'KarenWowDesigns', 'It brought its own toast. That is more than any other guest has done.'],
+  ['peony', 'red', 'BizLiz', 'It is two millimeters thick, and it still has more depth than any of us.'],
   ['rigid', 'orange', 'K2_Heaven', 'We dropped it down the studio stairs. The stairs have asked for a day off.'],
   ['vase7', 'berry', 'StubblePrinter', 'The name is Vase. Spiral Vase. It expects you to dust.'],
   ['wacky', 'red', 'ZombieHamster', 'Eleven bins, and every one of them already has a single mystery screw in it.'],
@@ -58,7 +59,7 @@ export const CoolMakes = {
   },
   cmFrame(img, lower, sub, live) { return `<div class="cms"><b class="cml">COOL<i>MAKES</i></b><span class="cmr">${live}</span>${img}<div class="cmt"><b>${lower}</b><span>${sub}</span></div></div>`; },
   cmWatch(i = 0) {
-    const L = this.cm().last; if (!L) return; const A = [...L.g.map(n => { const g = GUESTS[n]; return { img: thumb(this.st, g[0], FILAMENTS.find(f => f.id === g[1]) || FILAMENTS[0]), t: MODELS[g[0]].name, by: g[2], l: g[3] }; }), { img: this.cmImg(L.k), t: this.showName(L.k) || 'Print', by: this.save.name || 'a tiny print shop', l: L.l, me: 1 }], a = A[i];
+    const L = this.cm().last; if (!L) return; const A = [...L.g.map(n => { const g = GUESTS[n]; return { img: thumb(this.st, g[0], MODELS[g[0]].hue ? MODELS[g[0]].colours.map(c => this.fil(c)) : FILAMENTS.find(f => f.id === g[1]) || FILAMENTS[0]), t: MODELS[g[0]].name, by: g[2], l: g[3] }; }), { img: this.cmImg(L.k), t: this.showName(L.k) || 'Print', by: this.save.name || 'a tiny print shop', l: L.l, me: 1 }], a = A[i];
     this.modal(`${this.cmFrame(`<img src="${a.img}" alt="${esc(a.t)}">`, esc(a.t), `made by ${esc(a.by)}`, `Episode ${L.ep}`)}<div class="say"><p><b>${host(L.ep + i)}</b><br>${a.l}</p>${a.me ? `<p><b>${host(L.ep + i + 1)}</b><br>${pick(['And that is why we make this show.', 'Can we keep it? I am asking for the shelf behind me.', 'I had notes. I do not need the notes.'])}</p><p><b>${host(L.ep + i + 2)}</b><br>${pick(['Send us more. That is not a request.', 'Right. I am going home to level my bed.', 'Nobody touch it. I said nobody.'])}</p>` : ''}</div>${a.me ? `<p class="good">${views(L.v)} views</p><button class="go" data-a="close">Done</button>` : `<button class="go" data-a="cmwatch" data-v="${i + 1}">Next print</button>`}`); this.snd.play(a.me ? 'done' : 'knob');
   },
   // ---- the interview, with your own bench as the webcam picture

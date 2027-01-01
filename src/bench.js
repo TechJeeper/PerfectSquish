@@ -4,7 +4,7 @@ import { MODELS } from './models.js';
 import { rbox, cyl, bcyl, tube, shapeGeo } from './printer.js';
 import { Kit, material, hookNormalMatrix } from './core.js';
 import { canvasTex } from './textures.js';
-import { finishedPrint, thumbAttr } from './props.js';
+import { finishedPrint, onStand, thumbAttr } from './props.js';
 import { ROLL } from './rolls.js';
 const { max, min, abs, hypot, round, sqrt, PI } = Math, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, $ = id => document.getElementById(id);
 
@@ -77,7 +77,7 @@ export const Bench = {
   decor() {
     const L = this.topPrints(), key = JSON.stringify(L); if (key === this.shelfK) return; this.shelfK = key; this.shelfG?.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.shelfG?.removeFromParent(); const G = this.shelfG = new THREE.Group(), S = this.st.room.shelf; this.st.scene.add(G);
     const Q = L.map((o, i) => {
-      const m = finishedPrint(o.m, o.c && MODELS[o.m].col ? o.c.map(q => this.fil(q)) : this.fil(o.f) || this.fil('orange'), 1), g = new THREE.Group(); g.add(m); m.rotation.y = -.3 + (i * 37 % 5) * .11; if (o.m === 'gear') m.rotation.set(PI / 2 - .32, 0, 0); if (o.m === 'pod') m.rotation.set(PI / 2, 0, 0);
+      const m = onStand(o.m, finishedPrint(o.m, o.c && MODELS[o.m].col ? o.c.map(q => this.fil(q)) : this.fil(o.f) || this.fil('orange'), 1)), g = new THREE.Group(); g.add(m); m.rotation.y = -.3 + (i * 37 % 5) * .11; if (o.m === 'gear') m.rotation.set(PI / 2 - .32, 0, 0); if (o.m === 'pod') m.rotation.set(PI / 2, 0, 0);
       const b = new THREE.Box3().setFromObject(m, true), v = b.getSize(new THREE.Vector3()), k = min(1, 68 / v.x, 104 / v.z, 72 / v.y); m.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale.setScalar(k); G.add(g); return [g, v.x * k];
     });
     const gap = 9; let x = S.x0; for (const [g, w] of Q) { g.position.set(x + w / 2, S.y, S.z); x += w + gap; }

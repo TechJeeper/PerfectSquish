@@ -5,12 +5,13 @@ import * as THREE from 'three';
 import { MODELS } from './models.js';
 import { T } from './slicer.js';
 import { FilamentMesh, Strings, makeFilamentUniforms, makeFilamentMaterial, defaultState } from './filament.js';
-import { finishedPrint, thumbAttr } from './props.js';
+import { finishedPrint, onStand, thumbAttr } from './props.js';
 import { material, hookNormalMatrix, Kit, SH } from './core.js';
 import { Printer, rbox, cyl, bcyl, tube } from './printer.js';
 import { BoxPrinter } from './machines.js';
 import { canvasTex } from './textures.js';
 import { FILAMENTS, SPONSORS } from './data.js';
+import { KITBOX } from './kits.js';
 import { SAY, TALK, PROMPTS, tint, speak, someone, chatter } from './chat.js';
 
 const { PI, sin, cos, min, max, abs, random, round } = Math;
@@ -112,7 +113,7 @@ function buildHall(G, f) {
   return { scene: s, crowd, drop() { other.dispose(); drop.forEach(t => t.dispose()); s.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose?.(); if (o.isSpotLight) o.dispose(); }); bt.dispose(); } };
 }
 
-const KITW = 185, KITH = 215; // how much room a finished kit gets on a fest table, in mm
+const [KITW, KITH] = KITBOX; // how much room a finished kit gets on a fest table, in mm
 export const Community = {
   rank() { let r = RANKS[0]; for (const q of RANKS) if (this.save.rep >= q[0]) r = q; return r[1]; },
   addRep(n) { const a = this.rank(); this.save.rep = max(0, this.save.rep + n); this.store(); this.purse(); if (this.rank() !== a && n > 0) this.toast(`You are now a ${this.rank()} on the Layer Lines server.`, 4); },
@@ -154,7 +155,7 @@ ${this.achTab()}`;
   chatReply(i) { const l = this.live; if (!l?.ask) return; const ok = i === l.ask.r; this.line('', l.ask.a[i], 'you'); setTimeout(() => this.line('', speak(ok ? SAY.yes : SAY.no)[1]), 900); l.hype += ok ? 9 : 3; if (ok) l.ok++; l.ask = null; l.pq = 24 + random() * 16; document.getElementById('lp').innerHTML = ''; },
   // ---- fest
   async fest(id) {
-    const f = this.ff = FESTS.find(q => q.id === id); if (this.save.money < f.fee) return; this.save.money -= f.fee; this.store(); this.modal(`<h2>Loading the car</h2><p>${f.where}.</p>`); this.busy = true; await new Promise(r => setTimeout(r, 60)); this.clearPart(); this.hall = buildHall(this, f); this.hall.scene.add(this.pr.root); this.pr.root.position.x = -230; this.pr.door(false); this.busy = false; this.last = 0; document.getElementById('modal').hidden = true;
+    const f = this.ff = FESTS.find(q => q.id === id); if (this.save.money < f.fee) return; this.save.money -= f.fee; this.store(); this.modal(`<h2>Loading the car</h2><p>${f.where}.</p>`); this.busy = true; await new Promise(r => setTimeout(r, 60)); this.clearPart(); this.hall = buildHall(this, f); this.hall.scene.add(this.pr.root); this.pr.root.position.x = this.pr.lite ? -350 : -230; this.pr.door(false); this.busy = false; this.last = 0; document.getElementById('modal').hidden = true;
     this.state = 'fest'; this.hideAll(); this.rig.amax = .8; this.fp = { sel: [], talk: 0, tn: 0, sq: [], st: 0 }; this.festView(true); this.pp = this.pr.poses().idle; this.festTable();
   },
   festClear() { this.festG?.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.festG?.removeFromParent(); this.festG = null; },
@@ -162,7 +163,7 @@ ${this.achTab()}`;
     this.festClear(); const G2 = this.festG = new THREE.Group(), box = new THREE.Box3(), sz = new THREE.Vector3(), c0 = new THREE.Vector3(), row = []; this.hall.scene.add(G2);
     this.fp.sel.forEach(q => {
       let o; const kit = this.isKit(q); if (kit) { o = new THREE.Group(); const g = this.showMake(q); g.rotation.y = -.4; o.add(g); o.updateMatrixWorld(true); box.setFromObject(g, true).getSize(sz); const s = min(KITW / sz.x, KITH / sz.y); g.scale.multiplyScalar(s); }
-      else { const [m, c] = q.split(':'), b = MODELS[m].b; o = new THREE.Group(); const g = finishedPrint(m, c ? c.split(',').map(x => this.fil(x)) : this.fil(this.save.best[q].f), 1); g.scale.setScalar(MODELS[m].up ? min(1.25, 78 / max(b[1] - b[0], b[3] - b[2], b[4])) : 1.25); g.rotation.y = -.4; o.add(g); }
+      else { const [m, c] = q.split(':'), b = MODELS[m].b; o = new THREE.Group(); const g = onStand(m, finishedPrint(m, c ? c.split(',').map(x => this.fil(x)) : this.fil(this.save.best[q].f), 1)); g.scale.setScalar(MODELS[m].up ? min(1.25, 78 / max(b[1] - b[0], b[3] - b[2], b[4])) : 1.25); g.rotation.y = -.4; o.add(g); }
       o.updateMatrixWorld(true); box.setFromObject(o, true).getSize(sz); box.getCenter(c0); o.children[0].position.x -= c0.x; o.children[0].position.z -= c0.z; if (kit) o.children[0].position.y -= box.min.y; row.push([o, sz.x, kit]); G2.add(o);
     });
     const gap = 20, W = row.reduce((a, r) => a + r[1] + gap, -gap); let x = clamp(50, 0, max(8, 606 - W)); row.forEach(([o, w, kit], i) => { o.position.set(x + w / 2, 0, (kit ? 120 : 170) - i * 24); x += w + gap; }); if (this.crN()) { const b = this.crBowl(); b.position.set(-20, 0, 285); b.rotation.y = -.12; G2.add(b); } this.fp.row = row.map(([o, w, kit]) => [o.position.x, w, kit]); this.festView();

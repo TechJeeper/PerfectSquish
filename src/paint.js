@@ -62,7 +62,7 @@ export const Paint = {
   },
   // ---- painting whatever is in the slicer ------------------------------------------------
   paintSlot() {
-    const j = this.job, one = this.tools() < 2; if (one && this.save.n < 3) return ''; const need = j.need, no = one ? 'Needs a printer with more than one color. The cheapest is a Rattan Mini with the Feeder Lite.' : need?.mat && need.mat !== 'PLA' ? `They asked for ${need.mat}, and paint colors are PLA.` : need?.swap ? 'They asked for a color change at one height.' : !j.own && !j.multi && !j.paint && j.fil && j.fil !== 'any' ? 'This customer wants one color.' : '';
+    const j = this.job, one = this.tools() < 2; if (one && this.save.n < 3) return ''; if (MODELS[j.model].hue) return ''; const need = j.need, no = one ? 'Needs a printer with more than one color. The cheapest is a Rattan Mini with the Feeder Lite.' : need?.mat && need.mat !== 'PLA' ? `They asked for ${need.mat}, and paint colors are PLA.` : need?.swap ? 'They asked for a color change at one height.' : !j.own && !j.multi && !j.paint && j.fil && j.fil !== 'any' ? 'This customer wants one color.' : '';
     return `<div><h3>Paint</h3><div class="pats ${j.paint ? 'duo' : 'solo'}" style="margin-top:8px"><button data-a="pslice" ${no ? 'disabled' : ''}>${j.paint ? 'Edit the paint' : 'Paint this model'}</button>${j.paint ? '<button data-a="pwash">Remove the paint</button>' : ''}</div><p class="patT">${no || (j.paint ? 'Hand painted. Good for 4 extra points.' : 'Put any color anywhere with a brush. Good for 4 extra points.')}</p></div>`;
   },
   paintSlice() {

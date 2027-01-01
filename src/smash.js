@@ -2,7 +2,7 @@
 // The weapon hangs off the back. Knock a rider's head off and the kill switch in the neck stops the car.
 import * as THREE from 'three';
 import { MODELS } from './models.js';
-import { finishedPrint, thumbAttr, portrait } from './props.js';
+import { grow, kitPart, thumbAttr, portrait } from './props.js';
 import { material, Kit } from './core.js';
 import { rbox, cyl } from './printer.js';
 import { canvasTex } from './textures.js';
@@ -31,13 +31,14 @@ function bonk(x, y, z) { // a nozzle on a stick
 function loop(x, y, z) { // one rubber track
   const e = max(abs(x) - 24, 0), r = hypot(e, y), u = e ? 24 + atan2(e, abs(y)) * 10.4 : abs(x), k = clamp(sin(u * 1.12) * 2.6, -1, 1); return max(r - 10.9 - k * .75, 8.4 - r, z - 11, -z);
 }
-MODELS.smbody = { name: 'Smasher chassis', f: body, b: [-38, 38, -16, 16, 35], infill: 30, part: 1 };
+MODELS.smbody = { name: 'Smasher chassis', f: body, b: [-38, 38, -16, 16, 35], infill: 20, part: 1 };
 MODELS.smarmor = { name: 'Rider and head', f: (x, y, z) => min(torso(x + 14, y, z), head(x - 14, y, z)), b: [-22, 24, -11, 11, 23], infill: 20, part: 1 };
 MODELS.smrider1 = { name: 'Rider', f: torso, b: [-8, 16, -11, 11, 23], infill: 20, part: 1 };
 MODELS.smhead1 = { name: 'Head', f: head, b: [-12, 8, -8, 8, 18], infill: 20, part: 1 };
 MODELS.smhammer = { name: 'Bonker', f: bonk, b: [-10, 10, -10, 10, 24], infill: 50, part: 1 };
 MODELS.smtire = { name: 'Pair of tracks', f: (x, y, z) => loop(x, abs(y) - 13.4, z), b: [-36.5, 36.5, -26, 26, 11], infill: 20, part: 1 };
 MODELS.smtire1 = { name: 'Track', f: loop, b: [-36.5, 36.5, -12.5, 12.5, 11], infill: 20, part: 1 };
+grow(1.6, 'smbody', 'smarmor', 'smrider1', 'smhead1', 'smhammer', 'smtire', 'smtire1');
 const BITS = [
   ['smbody', 'Chassis', 'Holds two motors and the weapon post. A good one drives faster.', 'orange'],
   ['smarmor', 'Rider and head', 'The kill switch is in the neck. The better the print, the harder a hit it takes.', 'white'],
@@ -63,11 +64,11 @@ const SAM = { // UnrealSam runs every fight, and has the final word on everythin
 
 // one car, put together from the real prints
 function car(f) {
-  const g = new THREE.Group(), up = new THREE.Group(); g.add(up); const b = finishedPrint('smbody', f[0], .8); b.position.y = 5; up.add(b);
-  const rid = finishedPrint('smrider1', f[1], .7); rid.position.set(-1, 15, 0); up.add(rid); const hd = finishedPrint('smhead1', f[2], .6), hdG = new THREE.Group(); hd.position.y = -6; hdG.add(hd); up.add(hdG);
+  const g = new THREE.Group(), up = new THREE.Group(); g.add(up); const b = kitPart('smbody', f[0], .8); b.position.y = 5; up.add(b);
+  const rid = kitPart('smrider1', f[1], .7); rid.position.set(-1, 15, 0); up.add(rid); const hd = kitPart('smhead1', f[2], .6), hdG = new THREE.Group(); hd.position.y = -6; hdG.add(hd); up.add(hdG);
   const own = material({ color: 0x9aa0a4, roughness: .35, metalness: .9 }), dark = material({ color: 0x16181a, roughness: .6 }), bat = material({ color: 0x2f6fd0, roughness: .5 }), wr = material({ color: 0xc9342a, roughness: .5 }), led = new THREE.MeshBasicMaterial({ color: 0x46ff8a }), wheels = [];
-  const club = new THREE.Group(), bk = finishedPrint('smhammer', f[2], .7); bk.rotation.z = PI / 2; bk.position.x = -30; club.add(bk); club.position.set(PIV, 43, 0); { const k = new Kit(); k.add(cyl(2.3, 40, 12), 'dark', -22, 0, 0, 0, 0, PI / 2); k.add(cyl(6.5, 6, 20), 'own', 0, 0, 0); k.build({ own, dark }, club); } up.add(club);
-  const tr = [-1, 1].map(s => { const t = finishedPrint('smtire1', f[3], .8); t.rotation.x = PI / 2; t.position.set(0, 12.2, s * 22 - 5.5); up.add(t); return t; });
+  const club = new THREE.Group(), bk = kitPart('smhammer', f[2], .7); bk.rotation.z = PI / 2; bk.position.x = -30; club.add(bk); club.position.set(PIV, 43, 0); { const k = new Kit(); k.add(cyl(2.3, 40, 12), 'dark', -22, 0, 0, 0, 0, PI / 2); k.add(cyl(6.5, 6, 20), 'own', 0, 0, 0); k.build({ own, dark }, club); } up.add(club);
+  const tr = [-1, 1].map(s => { const t = kitPart('smtire1', f[3], .8); t.rotation.x = PI / 2; t.position.set(0, 12.2, s * 22 - 5.5); up.add(t); return t; });
   for (const x of [-24, 0, 24]) for (const s of [-1, 1]) { const w = new THREE.Group(), k = new Kit(); k.add(cyl(7.7, 9, 22), 'own', 0, 0, 0, PI / 2); for (let i = 0; i < 5; i++) k.add(cyl(1.5, 9.8, 8), 'dark', cos(i * 1.257) * 4.6, sin(i * 1.257) * 4.6, 0, PI / 2); k.build({ own, dark }, w); w.position.set(x, 12.2, s * 22); up.add(w); wheels.push(w); }
   const wh = new THREE.Group(); { const k = new Kit(); k.add(new THREE.TorusGeometry(5.6, 1, 8, 22), 'dark', 0, 0, 0, 0, PI / 2); k.add(rbox(1.4, 10, 1.6, .4), 'dark', 0, 0, 0); k.build({ dark }, wh); } wh.position.set(13, 24, 0); wh.rotation.z = -.5; up.add(wh);
   { const k = new Kit(); k.add(rbox(10, 9, 19, 2), 'bat', -15, 13, 0); k.add(rbox(9, 5, 15, 1), 'dark', 19, 11, 0); k.add(cyl(.8, 20, 8), 'wr', -7, 19, 5, 0, 0, PI / 2 - .15); k.add(cyl(1.6, 13, 10), 'dark', 15, 18, 0, 0, 0, .5); k.build({ bat, dark, wr }, up); }
@@ -82,12 +83,12 @@ export const Smash = {
   dsCar() { const r = car(BITS.map(b => this.fil(this.save.ds.parts[b[0]].f))); r.hdG.position.set(-1, 44, 0); r.club.rotation.y = 1.7; return r; },
   ds() { return this.save.ds ||= { kit: 0, parts: {}, w: 0, n: 0 }; },
   dsReady() { const d = this.save.ds; return !!d?.kit && BITS.every(b => d.parts[b[0]]?.h > 0); },
-  dsWhy() { const d = this.save.ds; if (!d?.kit) return 'The kit is in the shop, under Parts.'; const n = BITS.filter(b => !(d.parts[b[0]]?.h > 0)).map(b => b[1].toLowerCase()); return `Yours still needs: ${n.join(', ')}.`; },
+  dsWhy() { const d = this.save.ds; if (!d?.kit) return 'The kit is in the shop, under Kits.'; const n = BITS.filter(b => !(d.parts[b[0]]?.h > 0)).map(b => b[1].toLowerCase()); return `Yours still needs: ${n.join(', ')}.`; },
   dsCard() {
-    const d = this.ds(); return `<p>${this.dsReady() ? 'Ready to fight. Pick the DeathSmasher arena at your next fest.' : 'Print these four parts, then take it to a fest.'}${d.n ? ` ${d.n} ${d.n > 1 ? 'fights' : 'fight'}, ${d.w} won.` : ''}</p>${BITS.map(([k, n, t, f]) => { const q = d.parts[k]; return `<div class="job" style="cursor:default"><img alt="" ${thumbAttr(this.st, k, this.fil(q?.f || f))}><h3>${n}</h3><span>${t}</span><div class="prow">${q ? `<b class="${q.h > 35 ? '' : 'need'}">${q.h > 0 ? `Scored ${q.s}, ${round(q.h)}% left` : 'Destroyed'}</b>` : ''}<button data-a="dsprint" data-v="${k}">${q ? 'Reprint' : 'Print it'}</button></div></div>`; }).join('')}`;
+    const d = this.ds(); return `<p>${this.dsReady() ? 'Ready to fight. Pick the DeathSmasher arena at your next fest.' : 'Print these four parts, then take it to a fest.'}${d.n ? ` ${d.n} ${d.n > 1 ? 'fights' : 'fight'}, ${d.w} won.` : ''}</p>${this.dsReady() ? this.viewBtn('smash') : ''}${BITS.map(([k, n, t, f]) => { const q = d.parts[k]; return `<div class="job" style="cursor:default"><img alt="" ${thumbAttr(this.st, k, this.fil(q?.f || f))}><h3>${n}</h3><span>${t}</span><div class="prow">${q ? `<b class="${q.h > 35 ? '' : 'need'}">${q.h > 0 ? `Scored ${q.s}, ${round(q.h)}% left` : 'Destroyed'}</b>` : ''}<button data-a="dsprint" data-v="${k}">${q ? 'Reprint' : 'Print it'}</button></div></div>`; }).join('')}`;
   },
   dsBuy() { const p = this.price({ price: 75 }), d = this.ds(); if (d.kit || this.save.money < p) return; this.save.money -= p; d.kit = 1; this.store(); this.purse(); this.snd.play('cash'); this.kitGo('smash'); this.toast('A bag of motors lands on the bench. Now print the car.', 4); },
-  dsPrint(k) { this.ownJob(k, { ds: 1, ...(k === 'smtire' ? { tip: 'TPU grips the concrete. Tracks in hard plastic work, but they slide.' } : {}) }); },
+  dsPrint(k) { if (!this.bedOk(k)) return; this.ownJob(k, { ds: 1, ...(k === 'smtire' ? { tip: 'TPU grips the concrete. Tracks in hard plastic work, but they slide.' } : {}) }); },
   dsShip(j, g) { if (!j.ds || g.stars < 2) return j.ds ? '<div class="news"><p>UnrealSam would not let that part past inspection. Print it again.</p></div>' : ''; const d = this.ds(); d.parts[j.model] = { s: g.tot, f: this.fsel.id, h: 100, tpu: this.fsel.mat === 'TPU' ? 1 : 0 }; this.store(); const n = BITS.filter(b => d.parts[b[0]]?.h > 0).length; return `<div class="news"><p>${n < 4 ? `${n} of 4 DeathSmasher parts ready.` : 'Your DeathSmasher is complete. Take it to a fest.'}</p></div>`; },
 
   // ---- the arena, on the big table in the hall ----------------------------------------------

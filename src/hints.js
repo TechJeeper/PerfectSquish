@@ -12,7 +12,7 @@ export const Hints = {
   seenS() { // shops from before this existed: work out where they have been
     const s = this.save; return s.seen ||= { shop: s.up?.length || s.machines?.length > 1 || s.owned?.length > 2 || s.plates?.length || Object.keys(s.glue || {}).length ? 1 : 0, community: s.askI || Object.keys(s.fests || {}).length || s.zz?.done ? 1 : 0 };
   },
-  sawTab(tab) { const k = ['printers', 'parts', 'filament'].includes(tab) ? 'shop' : tab, q = this.seenS(); if (k in q && !q[k]) { q[k] = 1; this.store(); } },
+  sawTab(tab) { const k = ['printers', 'parts', 'filament', 'kits'].includes(tab) ? 'shop' : tab, q = this.seenS(); if (k in q && !q[k]) { q[k] = 1; this.store(); } },
   newTab(k) { const s = this.save, q = this.seenS(); return k === 'printers' ? s.n >= 1 && !q.shop : k === 'community' ? s.n >= 2 && !q.community : false; },
   hint(g) { // [tab, button, text] or nothing
     const s = this.save, q = this.seenS(); if (s.n < (s.hintN || 0)) return null; const v = g?.v || {}, low = Object.keys(v).filter(k => v[k] < LOW && SHOP[k]).sort((a, b) => v[a] - v[b])[0];

@@ -48,7 +48,7 @@ export function makeFilamentUniforms() {
   return {
     uNow: { value: 0 }, uTopY: { value: 1000 }, uLh: { value: 0.2 }, uTypeMode: { value: 0 },
     uTypeCol: { value: TYPE_COLORS.map(c => new THREE.Color(c)) },
-    uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uFlex: { value: 0 }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uTool2: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uToolX: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -1, 0)) }, uPlate: { value: 0 }, uPlateK: { value: 0 }, uSparkle: { value: 0 }, uFx: { value: 0 }, uFx2: { value: new THREE.Color(1, 1, 1) }, uTrans: { value: 0.25 }, uCell: { value: 4 }, uGlowK: glowK, uGlow: { value: new THREE.Vector4() }, uToolG: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+    uWarp: { value: new THREE.Vector4(1, 0, 20, 0) }, uFlex: { value: 0 }, uMulti: { value: 0 }, uTool: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uTool2: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uToolX: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -1, 0)) }, uPlate: { value: 0 }, uPlateK: { value: 0 }, uSparkle: { value: 0 }, uFx: { value: 0 }, uFx2: { value: new THREE.Color(1, 1, 1) }, uTrans: { value: 0.25 }, uHue: { value: new THREE.Vector4() }, uHz: { value: new Float32Array(9).fill(99) }, uHt: { value: new Float32Array(8).fill(1) }, uCell: { value: 4 }, uGlowK: glowK, uGlow: { value: new THREE.Vector4() }, uToolG: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
     uLightDir: { value: new THREE.Vector3(0.3, 0.9, 0.3) }, ...islU(),
   };
 }
@@ -71,7 +71,7 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
       .replace('#include <begin_vertex>', `vec3 transformed = warpPos(position, aInfo.x); vec3 am = aMacro.xyz; if (am.y < -.5 && normal.y > -.05) am = -am; vMacroN = normalMatrix * (islM * am); vDn = normalMatrix * (islM * vec3(0., -1., 0.)); if (uIslGo > .5) vNormal = normalize(normalMatrix * (islM * normal)); vV = aMacro.w; vSide = am.x * .8 + am.z * .6; vInfo = aInfo; vT = aT; vLoc = position;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vMacroN; varying vec3 vDn; varying float vV; varying float vSide; varying vec4 vInfo; varying float vT; varying vec3 vLoc;
-      uniform float uNow, uTopY, uLh, uTypeMode, uSparkle, uTrans, uCell, uFx; uniform vec3 uFx2; vec3 fRain(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); } uniform vec3 uTypeCol[8]; uniform vec3 uTool[8], uTool2[8]; uniform vec4 uToolX[8]; uniform float uMulti, uPlate, uPlateK; ${PLATEGL} uniform vec3 uLightDir; uniform float uGlowK; uniform vec4 uGlow, uToolG[8];
+      uniform float uNow, uTopY, uLh, uTypeMode, uSparkle, uTrans, uCell, uFx; uniform vec3 uFx2; vec3 fRain(float t){ return .5 + .44 * cos(6.2832 * (t + vec3(0., .67, .33))); } uniform vec3 uTypeCol[8]; uniform vec3 uTool[8], uTool2[8]; uniform vec4 uHue; uniform float uHz[9], uHt[8]; uniform vec4 uToolX[8]; uniform float uMulti, uPlate, uPlateK; ${PLATEGL} uniform vec3 uLightDir; uniform float uGlowK; uniform vec4 uGlow, uToolG[8];
       float fHash(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
       float fAO; float fSub; float fFresh; float fStamp = 0.;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -92,6 +92,9 @@ export function makeFilamentMaterial(spec, U, quality = 1) {
           else if (fxN > 2.5) { vec3 q = floor(vLoc / vec3(1.5, .6, 1.5)); float h = fHash(q + 7.); if (h > .84) diffuseColor.rgb = fRain(fract(h * 71.)); }
           else if (fxN > 1.5) diffuseColor.rgb = mix(fx2, diffuseColor.rgb, smoothstep(.3, .9, abs(dot(normalize(vMacroN), normalize(vViewPosition)))));
           else if (fxN > .5) diffuseColor.rgb = fRain(vLoc.y / 45.);
+          if (uHue.x > .5) { // filament painting: thin layers, so the colors below show through
+            int ti = int(vInfo.w * 255. + .5); float hz = uHue.y + ceil(max(0., vLoc.y - uHue.y - .012) / uHue.z) * uHue.z; vec3 u = uTool[0];
+            for (int i = 1; i < 8; i++) { if (i > ti) break; float th = (i == ti ? hz : uHz[i + 1]) - uHz[i]; u = mix(u, i == ti ? diffuseColor.rgb : uTool[i], 1. - exp(-max(th, 0.) / uHt[i])); } if (ti > 0) diffuseColor.rgb = u; }
           diffuseColor.rgb *= 1. + (vInfo.z - .5) * .05;
           if (spk > 0.) { vec3 q = floor(vLoc * 9.); float h = fHash(q); float tw = fHash(q + floor(normalize(vViewPosition) * 7.)); diffuseColor.rgb += spk * step(.965, h) * step(.45, tw) * (1. - fSub * .55); }
           fStamp = uPlate > .5 ? uPlateK * (1. - smoothstep(.012 + .1 * uPlateK, .05 + .16 * uPlateK, vLoc.y)) * smoothstep(-.25, .1, dot(normalize(vNormal), normalize(vDn))) : 0.;
