@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stab or no stab? The live filament bag debate | Perfect Squish</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Do you stab the vacuum bag or tear it open? Live results from every filament bag opened in Perfect Squish, the free 3D printing game.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://3dpgame.com/debate.html">
+<meta name="theme-color" content="#101213">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Perfect Squish">
+<meta property="og:url" content="https://3dpgame.com/debate.html">
+<meta property="og:title" content="Stab or no stab?">
+<meta property="og:description" content="The live score of 3D printing's pettiest argument. Which side are you on?">
+<meta property="og:image" content="https://3dpgame.com/duel/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="One filament bag, half torn open and half stabbed, with the words Stab or no stab?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/ps-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/ps-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/ps-180.png">
+<style>
+@font-face{font-family:BC;font-weight:700;font-display:swap;src:url(vendor/bc700.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#101213;color:#d6d7d2;font:18px/1.55 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,.pc,.tag,.go,.who,.say{font-family:BC,Impact,sans-serif;font-weight:700;line-height:1;margin:0}
+a{color:#5fd0c4}a:focus-visible,button:focus-visible{outline:3px solid #ffb27a;outline-offset:3px}
+
+/* one bag, two ways in. The rip between them is the score */
+#st{position:relative;height:min(100svh,1000px);min-height:540px;overflow:hidden;user-select:none;-webkit-user-select:none;background:#3b2a1c}
+#st picture,#st img{position:absolute;inset:0;width:100%;height:100%}
+#st img{object-fit:cover;object-position:50% 50%;pointer-events:none}
+#st::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#101213d9,#10121300 34%,#10121300 52%,#101213f2 92%)}
+#sb{position:absolute;inset:0}#holes{position:absolute;inset:0;pointer-events:none}
+#rip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#pull{position:absolute;z-index:4;top:54%;left:50%;width:56px;height:56px;margin:-28px;border:0;border-radius:50%;background:#f6f5f1;box-shadow:0 3px 16px #000a;cursor:ew-resize;touch-action:none;padding:0}
+#pull::before,#pull::after{content:"";position:absolute;top:22px;width:11px;height:11px;border:solid #101213;border-width:4px 4px 0 0}#pull::before{left:12px;transform:rotate(-135deg)}#pull::after{right:12px;transform:rotate(45deg)}
+.top,.nums{position:absolute;z-index:3;left:0;right:0;pointer-events:none}
+.top{top:0;padding:calc(18px + env(safe-area-inset-top)) 20px 0;text-align:center}
+.top a{pointer-events:auto;display:inline-block;padding:8px;color:#f6f5f1;text-decoration:none;font-size:16px}.top a:hover{text-decoration:underline}
+h1{color:#fff;font-size:clamp(54px,11vw,132px);text-wrap:balance}
+.nums{bottom:0;display:flex;justify-content:space-between;align-items:end;padding:0 clamp(18px,5vw,72px) clamp(20px,4vh,44px)}
+.nums>div:last-child{text-align:right}
+.pc{color:#fff;font-size:clamp(76px,17vw,210px);font-variant-numeric:tabular-nums;letter-spacing:-.01em}.pc small{font-size:.5em}
+.tag{display:inline-block;color:#fff;font-size:clamp(24px,3.6vw,42px);padding:.22em .45em .28em;border-radius:.3em}.t{background:#0b7a72}.s{background:#c02a20}
+#say{position:absolute;z-index:5;left:0;top:0;max-width:240px;padding:9px 14px;border-radius:10px;background:#f6f5f1;color:#101213;font-size:16px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .2s}#say.on{opacity:1}
+.hole{position:absolute;width:64px;height:30px;margin:-15px -32px;transform:rotate(var(--r))}
+
+main{width:min(1080px,100%);margin:0 auto;padding:clamp(40px,8vw,88px) 20px calc(64px + env(safe-area-inset-bottom))}
+#v h2{color:#fff;font-size:clamp(40px,7vw,76px);max-width:17ch;text-wrap:balance}#v p{font-size:21px;max-width:44ch;margin:16px 0 26px}
+.act{display:flex;flex-wrap:wrap;gap:12px}
+.go{border:0;cursor:pointer;display:inline-block;font-size:24px;text-decoration:none;padding:17px 26px 20px;border-radius:12px;background:#ff8a3d;color:#101213}.go:hover{background:#ffa263}.go.b{background:#2a2e30;color:#f6f5f1}.go.b:hover{background:#383d40}
+.two{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:clamp(36px,7vw,88px);margin-top:clamp(56px,9vw,104px);align-items:start}
+
+/* Team Tear kept it, of course */
+.rc{background:#f4f1e9;color:#1b1d1f;padding:30px 26px 40px;font-size:17px;line-height:1.4;transform:rotate(-1.2deg);--z:10px;clip-path:polygon(var(--c))}
+.rc h2{font-size:34px;text-align:center}.rc>p{text-align:center;margin:6px 0 20px;font-size:15px;color:#5a5c58}
+.rc dl{margin:0}.rc dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px dashed #b5b1a6}.rc dl [hidden]{display:none}.rc dt{margin:0}.rc dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.rc .sum{border-top:3px solid #1b1d1f;font-size:21px;padding-top:12px;margin-top:6px}
+.side{display:grid;gap:34px}.side .who{font-size:30px;margin-bottom:14px}.side .tt{color:#4cc9bc}.side .ts{color:#ff7a6c}
+.say{color:#f6f5f1;font-size:clamp(25px,3vw,33px);line-height:1.15;margin:0 0 14px;max-width:25ch}
+.ft{margin-top:72px;font-size:15px;color:#a5a8a3;max-width:66ch}
+@media(max-width:760px){.two{grid-template-columns:1fr}.rc{max-width:400px}#pull{top:57%}}
+@media(max-height:520px){h1{font-size:54px}.pc{font-size:84px}#st{min-height:340px}}
+</style>
+</head>
+<body>
+<div id="st">
+  <picture><source media="(orientation:portrait)" srcset="duel/tear-tall.webp"><img src="duel/tear-wide.webp" alt="A roll of rainbow filament in a vacuum bag, with the top torn off along the notch" draggable="false"></picture>
+  <div id="sb"><picture><source media="(orientation:portrait)" srcset="duel/stab-tall.webp"><img src="duel/stab-wide.webp" alt="The same bag, full of holes, with a utility knife still in it" draggable="false"></picture><div id="holes"></div></div>
+  <svg id="rip" aria-hidden="true"><polyline fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="12" stroke-linejoin="round"/><polyline fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
+  <div class="top"><a href="https://3dpgame.com/">From the game Perfect Squish</a><h1>Stab or no stab?</h1></div>
+  <button id="pull" type="button" aria-label="Tug the line between the teams. It snaps back to the real score"></button>
+  <div class="nums"><div><div class="pc" id="pt">?</div><span class="tag t">Team Tear</span></div><div><div class="pc" id="ps">?</div><span class="tag s">Team Stab</span></div></div>
+  <div id="say" role="status"></div>
+</div>
+<main>
+  <section id="v" aria-live="polite"><h2 id="vh">Counting the bags</h2><p id="vp">One moment. Somebody mixed up the piles.</p></section>
+  <div class="act"><a class="go" href="https://3dpgame.com/" data-goatcounter-click="debate-play">Open a bag and vote</a><button class="go b" id="sh" type="button">Send this to someone who is wrong</button></div>
+  <div class="two">
+    <div class="rc" id="rc"><h2>The receipt</h2><p>Kept by Team Tear, since 2009</p><dl>
+      <div><dt>Bags torn</dt><dd id="a">?</dd></div>
+      <div><dt>Bags stabbed</dt><dd id="b">?</dd></div>
+      <div><dt>Torn this week</dt><dd id="c">?</dd></div>
+      <div><dt>Stabbed this week</dt><dd id="d">?</dd></div>
+      <div><dt>Bags fit to reuse</dt><dd id="e">?</dd></div>
+      <div><dt>Time spent hissing</dt><dd id="f">?</dd></div>
+      <div class="sum"><dt>Opinions changed</dt><dd>0</dd></div></dl></div>
+    <div class="side">
+      <section><h2 class="who tt">Team Tear says</h2><p class="say">The notch is right there. Somebody put it there for you.</p><p class="say">That bag has three more rolls in it.</p><p class="say">You are holding a knife over the thing you just paid for.</p></section>
+      <section><h2 class="who ts">Team Stab says</h2><p class="say">Pssssht.</p><p class="say">Nobody has ever filmed themselves tearing neatly.</p><p class="say">You own a drawer of empty bags. We have seen the drawer.</p></section>
+    </div>
+  </div>
+  <p class="ft">Every vote is a roll opened in <a href="https://3dpgame.com/">Perfect Squish</a>, a free 3D printing game you play in your browser. <span id="src"></span> GoatCounter does the counting, once per side for each visit. No names, only bags.</p>
+</main>
+<script>
+const $ = i => document.getElementById(i), G = 'https://3dpgame.goatcounter.com/counter/', still = matchMedia('(prefers-reduced-motion:reduce)').matches, fmt = n => n.toLocaleString('en-US');
+// ---- the rip
+const J = Array.from({ length: 46 }, (_, i) => (i % 2 ? 1 : -1) * (3 + Math.random() * 9) + Math.sin(i * .7) * 9); let x = .5, goal = .5, v = 0, held = false, W = 0, H = 0;
+function rip() { const p = J.map((j, i) => [x * W + j, i / (J.length - 1) * H]); $('sb').style.clipPath = `polygon(${p.map(q => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',')},${W}px ${H}px,${W}px 0)`; for (const l of $('rip').children) l.setAttribute('points', p.map(q => q.map(n => n.toFixed(1)).join()).join(' ')); $('pull').style.left = x * 100 + '%'; }
+let busy = false; function go() { if (busy) return; busy = true; let t0 = performance.now(); const f = t => { const dt = Math.min(.033, (t - t0) / 1000); t0 = t; if (!held) { if (still) { x = goal; v = 0; } else { v += ((goal - x) * 90 - v * 9) * dt; x += v * dt; } } rip(); if (held || Math.abs(goal - x) > 4e-4 || Math.abs(v) > .002) requestAnimationFrame(f); else { x = goal; rip(); busy = false; } }; requestAnimationFrame(f); }
+const fit = () => { W = $('st').clientWidth; H = $('st').clientHeight; rip(); }; addEventListener('resize', fit); fit();
+// ---- a word from whoever is nearest
+let sayT; function say(t, X, Y) { const e = $('say'); e.textContent = t; e.style.transform = `translate(${Math.max(10, Math.min(W - e.offsetWidth - 10, X - e.offsetWidth / 2))}px,${Math.max(90, Y - e.offsetHeight - 34)}px)`; e.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => e.classList.remove('on'), 2200); }
+const pick = L => { const t = L.shift(); L.push(t); return t; }, TUG = ['Nice try. Only bags count.', 'It snaps back. So do we.', 'That is not how voting works.'], POKE = ['Pssssht.', 'That one does not count. Felt good, though.', 'It was already open.', 'Okay, it is open. It is OPEN.'], HEY = ['Careful. We are keeping that bag.', 'No. Use the notch.', 'Put the knife down.'];
+// ---- pull the line, and it goes back to the truth
+$('pull').addEventListener('pointerdown', e => { held = true; $('pull').setPointerCapture(e.pointerId); go(); });
+$('pull').addEventListener('pointermove', e => { if (held) x = Math.max(.06, Math.min(.94, (e.clientX - $('st').getBoundingClientRect().left) / W)); });
+for (const k of ['pointerup', 'pointercancel']) $('pull').addEventListener(k, e => { if (!held) return; held = false; if (Math.abs(x - goal) > .03) say(pick(TUG), e.clientX, H * .54); go(); });
+$('pull').addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); x = Math.max(.06, Math.min(.94, x + d * .12)); say(pick(TUG), x * W, H * .54); go(); } });
+// ---- poke the stabbed side
+let ac; function hiss() { try { ac ||= new (window.AudioContext || webkitAudioContext)(); const n = ac.sampleRate * .7, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 5); const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = 5200; q.Q.value = .6; g.gain.value = .25; s.connect(q).connect(g).connect(ac.destination); s.start(); } catch { } }
+$('st').addEventListener('click', e => { if (e.target.closest('a,button')) return; const r = $('st').getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top; if (X < x * W) return say(pick(HEY), X, Y); const h = document.createElement('div'); h.className = 'hole'; h.style.cssText = `left:${X}px;top:${Y}px;--r:${Math.random() * 90 - 45}deg`; h.innerHTML = '<svg viewBox="-32 -15 64 30"><path d="M-30 0Q0-17 30 0 0 17-30 0Z" fill="#fff" opacity=".5"/><path d="M-27 0Q0-11 27 0 0 11-27 0Z" fill="#050606"/></svg>'; $('holes').append(h); if ($('holes').children.length > 60) $('holes').firstChild.remove(); hiss(); navigator.vibrate?.(20); say(pick(POKE), X, Y); });
+// ---- the score
+const one = async (p, q = '') => { const r = await fetch(G + encodeURIComponent(p) + '.json' + q); if (r.status === 404) return 0; if (!r.ok) throw r.status; return +String((await r.json()).count).replace(/\D/g, '') || 0; };
+const time = s => s < 60 ? s + ' sec' : s < 3600 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' hours';
+function up(el, to, end) { if (still) { el.innerHTML = to + end; return; } const t0 = performance.now(), f = t => { const k = Math.min(1, (t - t0) / 1100), e = 1 - (1 - k) ** 3; el.innerHTML = Math.round(to * e) + end; if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function verdict(tear, stab) {
+  const n = tear + stab, s = stab / n * 100, lead = Math.round(Math.abs(s - 50) * 2), w = s > 50; if (n < 20) return ['It is early, and already personal', `Only ${n === 1 ? 'one bag' : n + ' bags'} in. Yours could swing the whole thing.`];
+  if (lead < 1) return ['A dead tie', 'Half of you are wrong, and nobody knows which half. One more bag settles it.']; if (lead < 6) return [`${w ? 'Stab' : 'Tear'} leads by a hair`, 'Close enough to demand a recount. Both sides already have.'];
+  if (lead < 25) return w ? ['Stab is ahead', 'The hiss is winning. Somewhere, a dry box is weeping.'] : ['Tear is ahead', 'The neat people are winning, and they will not stop bringing it up.'];
+  return w ? ['It is a stabbing', 'This stopped being a debate a while ago. Check on the nearest bag.'] : ['Team Tear is running away with it', 'Slowly. In a straight line. Along the notch.'];
+}
+let shown = 0; function show(s, t, ws, wt, at) {
+  const n = s + t, ps = Math.round(s / n * 100); if (n < shown) return; shown = n; goal = Math.max(.24, Math.min(.76, t / n)); go(); up($('pt'), 100 - ps, '<small>%</small>'); up($('ps'), ps, '<small>%</small>'); [$('vh').textContent, $('vp').textContent] = verdict(t, s);
+  $('a').textContent = $('e').textContent = fmt(t); $('b').textContent = fmt(s); $('f').textContent = time(s * 2); $('c').textContent = fmt(wt); $('d').textContent = fmt(ws); for (const i of ['c', 'd']) $(i).parentNode.hidden = ws + wt >= n || !(ws + wt);
+  $('src').textContent = at ? `This is the score as of ${new Date(at).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'The score is live.';
+}
+async function count() {
+  // the saved score first, then the live one if GoatCounter shares it
+  if (!shown) try { const q = await (await fetch('duel/score.json', { cache: 'no-cache' })).json(); if (q.stab + q.tear) show(q.stab, q.tear, q.weekStab, q.weekTear, q.at); } catch { }
+  try { const [s, t, ws, wt] = await Promise.all([one('bag-stab'), one('bag-open'), one('bag-stab', '?start=week'), one('bag-open', '?start=week')]); if (s + t && s + t >= shown) show(s, t, ws, wt); } catch { }
+  if (!shown) { $('vh').textContent = 'The judges are still counting'; $('vp').textContent = 'The score did not load. Your bag still counts, and the argument goes on without it.'; }
+}
+count(); setInterval(() => document.hidden || count(), 6e5);
+// ---- the edge of the receipt, torn of course
+{ const z = []; for (let i = 0; i <= 24; i++) z.push(`${i / 24 * 100}% ${i % 2 ? 0 : 9}px`); for (let i = 24; i >= 0; i--) z.push(`${i / 24 * 100}% calc(100% - ${i % 2 ? 0 : 9}px)`); $('rc').style.setProperty('--c', z.join(',')); }
+$('sh').addEventListener('click', async () => { const d = { title: 'Stab or no stab?', text: 'Stab the filament bag, or tear it open? Settle this.', url: 'https://3dpgame.com/debate.html' }, b = $('sh'); window.goatcounter?.count?.({ path: 'debate-share', title: 'debate share', event: true }); try { if (navigator.share) return await navigator.share(d); await navigator.clipboard.writeText(d.text + ' ' + d.url); b.textContent = 'Copied. Go start something'; } catch (e) { if (e?.name !== 'AbortError') b.textContent = '3dpgame.com/debate.html'; } });
+</script>
+<script data-goatcounter="https://3dpgame.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
