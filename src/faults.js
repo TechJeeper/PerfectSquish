@@ -29,6 +29,7 @@ const SIDE = [-.35, -.94]; // supports break off on the side you are looking at 
 export const Faults = {
   FIX: { tangle: 'Free the tangle', blob: 'Wipe the nozzle', belt: 'Turn the tensioner', lift: 'Glue it down', ridge: 'Slow the infill', fan: 'Clear the fan', clog: 'Heat it and push', jam: 'Pull it back and reload', support: 'Glue it back down' },
   diagnose(f) {
+    if (this.canUnjam(f)) return this.unjamBtn(f);
     f.limit += this.save.saved ? 7 : 20; this.follow = true; this.rig.min = 36; this.rig.go({ d: f.t === 'support' || f.t === 'fan' ? 250 : this.pr.o ? 210 : 190, a: f.t === 'lift' || f.t === 'fan' && this.pr.fan2 ? -.75 : -.45, p: .2, f: 30 });
     // the first of each newer kind says what it is. Wrong answers never include one that would also be fair to try
     const s = this.save, fresh = NEW.includes(f.t) && !(s.seenF ||= []).includes(f.t); if (fresh) { s.seenF.push(f.t); f.limit += 8; } const no = k => k === 'jam' && !this.jamable() || k === 'support' && !this.R.hasSup || (UNFAIR[f.t] || []).includes(k), hint = !s.saved || fresh;

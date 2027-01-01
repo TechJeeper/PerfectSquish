@@ -1,6 +1,9 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.40', name: 'Peanut butter and unjam', date: 'January 1, 2027', added: [
+    'Biscuitcad PB&Unjam, $14 under Parts: a brass rod in a mint handle. When the nozzle clogs or a color gets stuck, an “Unjam it” button appears, and one click clears it.',
+  ], fixed: [] },
   { v: '0.39', name: 'Print Sets', date: 'January 1, 2027', added: [
     'Print Sets: one project in a box, with the hardware, two or three parts to print and a snack. The shop has one at a time and brings a different one after every 8 finished prints. There are 12 to collect. Look under Shop, Kits.',
     'Every finished set does something. Put it on your bench and press its button, or tap it: a clock that tells the real time, a marble run, a catapult that knows where your mug is, a tiny arcade you can play and eight more.',

@@ -138,6 +138,7 @@ export const UPGRADES = [
   { id: 'breath', box: 1, name: 'Grizzly Breath heater', price: 65, text: 'Warms the chamber on enclosed printers. Made for ASA and ABS. PLA would rather have the door open.' },
   { id: 'dryer', name: 'Sunlounger dryer', price: 45, text: 'Dry filament oozes less. Far fewer strings, and it dries TPU properly, for free.' },
   { id: 'torch', name: 'Pocket torch', price: 14, text: 'A tiny flame for stringy prints. One quick pass and the hairs are gone, instead of chasing them with hot air.' },
+  { id: 'unjam', name: 'Biscuitcad PB&Unjam', price: 14, text: 'A brass rod in a mint handle with peanut butter and jam swirled inside. When the nozzle clogs or a color gets stuck, you get an “Unjam it” button. One click and it is clear. Do not eat.' },
   { id: 'shaper', name: 'CD-3D input shaper', price: 70, text: 'Cancels ringing, so corners stay crisp at speed.' },
   { id: 'sheet', name: 'East3D PEI sheet', price: 55, text: 'Prints grip harder and corners lift less.' },
   { id: 'hiflow', name: 'E4D high-flow nozzle', price: 95, text: 'Quick-swap, 60 W. Melts half as much plastic again each second.' },
