@@ -1,6 +1,6 @@
 // Kits from East3D: the shop sends the hardware, you print the rest. Finish one for reputation and show it at a fest.
 // Headamommy is a parody of the Head(amame) headphones, OutOfParts of Out of Darts and its foam blaster kits,
-// and the DesperationSound Geoid of the Deposition Sound FDMGeo speakers.
+// the DesperationSound Geoid of the Deposition Sound FDMGeo speakers, and the Vintage Bluetooth Speaker in vintage.js.
 import * as THREE from 'three';
 import { MODELS } from './models.js';
 import { grow, kitPart, thumbAttr, portrait } from './props.js';
@@ -8,6 +8,7 @@ import { MACHINES } from './data.js';
 import { material, Kit } from './core.js';
 import { rbox, cyl } from './printer.js';
 import { PARTS } from './build.js';
+import { VINT, buildVint } from './vintage.js';
 import { SETS, SETID, SETBUILD, allKits } from './sets.js';
 
 const { PI, sin, cos, min, max, abs, hypot, round, sqrt } = Math, $ = i => document.getElementById(i);
@@ -84,7 +85,7 @@ export const KITS = {
     parts: [['gecab', 'Cabinets', 'A pair, printed on their backs. A thin box buzzes along with the music, so use 3 walls or more.', 'galaxy'], ['gebaf', 'Front baffles', 'All those angles, and everyone sits facing them. Nowhere to hide a bad layer.', 'teal'], ['gering', 'Accent rings', 'They go round the woofers. Pick the color you want people to ask about.', 'orange'], ['gepost', 'Crossover stand-offs', 'Eight tiny posts for the crossover boards. Give each layer time to cool.', 'white']],
     who: 'Someone in a band shirt, already reaching for the volume', q: 'Can plastic make a good speaker?', o: [['Yes, if the walls are thick and nothing buzzes', 3], ['It gets loud, anyway', 1], ['What?', 0]] },
 };
-Object.assign(KITS, SETS); allKits(() => KITS); // the Print Sets work just like the big kits, only smaller
+Object.assign(KITS, { vint: VINT }, SETS); allKits(() => KITS); // the Print Sets work just like the big kits, only smaller
 export const KITBOX = [185, 215]; // how wide or tall a finished kit stands, on a fest table and on the bench
 const ORANGE = f => ['orange', 'asaO'].includes(f.id), idOf = k => k.startsWith('kit_') ? k.slice(4) : '', pics = {};
 const CROWD = { smash: { who: 'A nine year old with a clipboard', q: 'How do you take the head off?', o: [['Swing the back end around, fast', 3], ['We do not talk about it', 0], ['With difficulty', 1]] }, ...Object.fromEntries(Object.entries(KITS).map(([k, K]) => ['kit_' + k, K])) };
@@ -124,7 +125,7 @@ function buildGeo(f) {
   }
   g.position.z = -20; const G2 = new THREE.Group(); G2.add(g); G2.scale.setScalar(.72); return G2;
 }
-const BUILD = { head: buildHead, blast: buildBlast, geo: buildGeo, ...SETBUILD };
+const BUILD = { head: buildHead, blast: buildBlast, geo: buildGeo, vint: buildVint, ...SETBUILD };
 
 export const Kits = {
   kitS(id) { return (this.save.kits ||= {})[id] ||= { kit: 0, parts: {}, done: 0 }; },
@@ -136,7 +137,7 @@ export const Kits = {
   // lists ask for pictures with kitImg: known ones show at once, the rest are drawn one at a time as they come into view
   kitImg(k) { const id = k === 'smash' ? this.dsKey() : k + this.kitFils(idOf(k)).map(f => f.id).join(); if (pics[id]) return `src="${pics[id]}"`; if (!this.kpT) this.kpT = setTimeout(() => this.kitPump(), 60); return `data-kp="${k}"`; },
   kitPump() { this.kpT = 0; const L = [...document.querySelectorAll('img[data-kp]')]; if (!L.length) return; const e = L.find(q => { const b = q.getBoundingClientRect(); return b.bottom > -60 && b.top < innerHeight + 160; }); if (e) { const k = e.dataset.kp; delete e.dataset.kp; try { e.src = this.showImg(k); } catch (x) { console.warn(x); } } this.kpT = setTimeout(() => this.kitPump(), e ? 40 : 200); },
-  showImg(k) { const id = k === 'smash' ? this.dsKey() : k + this.kitFils(idOf(k)).map(f => f.id).join(); if (pics[id]) return pics[id]; let m = this.showMake(k); const it = m; const g = new THREE.Group(), set = SETS[idOf(k)]; let h = set ? 50 : k === 'kit_head' ? 56 : k === 'kit_geo' ? 26 : 30; const tilt = new THREE.Group(); if (set) { const b = new THREE.Box3().setFromObject(m, true), s = b.getSize(new THREE.Vector3()), q = 100 / max(s.y * 1.08, hypot(s.x, s.z) * .92), i = new THREE.Group(); m.scale.setScalar(q); m.position.set(-(b.min.x + b.max.x) / 2 * q, -b.min.y * q, -(b.min.z + b.max.z) / 2 * q); i.add(m); m = i; h = s.y * q / 2; } m.position.y = -h; m.rotation.y = { kit_blast: -.3, kit_head: .6, kit_geo: -.42 }[k] ?? -.75; tilt.add(m); tilt.rotation.x = .24; tilt.position.y = h; g.add(tilt); const u = portrait(this.st, g, [0, h, 0], 330, 280); it.userData.off?.(); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return pics[id] = u; },
+  showImg(k) { const id = k === 'smash' ? this.dsKey() : k + this.kitFils(idOf(k)).map(f => f.id).join(); if (pics[id]) return pics[id]; let m = this.showMake(k); const it = m; const g = new THREE.Group(), set = SETS[idOf(k)] || k === 'kit_vint'; let h = set ? 50 : k === 'kit_head' ? 56 : k === 'kit_geo' ? 26 : 30; const tilt = new THREE.Group(); if (set) { const b = new THREE.Box3().setFromObject(m, true), s = b.getSize(new THREE.Vector3()), q = 100 / max(s.y * 1.08, hypot(s.x, s.z) * .92), i = new THREE.Group(); m.scale.setScalar(q); m.position.set(-(b.min.x + b.max.x) / 2 * q, -b.min.y * q, -(b.min.z + b.max.z) / 2 * q); i.add(m); m = i; h = s.y * q / 2; } m.position.y = -h; m.rotation.y = { kit_blast: -.3, kit_head: .6, kit_geo: -.42, kit_vint: -.42 }[k] ?? -.75; tilt.add(m); tilt.rotation.x = .24; tilt.position.y = h; g.add(tilt); const u = portrait(this.st, g, [0, h, 0], 330, 280); it.userData.off?.(); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return pics[id] = u; },
   showMake(k) { if (k === 'smash') return this.dsCar().g; const id = idOf(k); return BUILD[id](this.kitFils(id)); },
   isKit(k) { return k === 'smash' || !!idOf(k); },
   showCrowd() { return this.fp.sel.map(k => CROWD[k]).filter(Boolean); },

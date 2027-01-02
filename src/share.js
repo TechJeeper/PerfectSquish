@@ -31,7 +31,7 @@ export const ACH = [
   { id: 'smasher', t: 'Hammer time', d: 'Won a DeathSmasher fight', say: 'I 3D printed a tiny tank with a rider, took it to a fest, and knocked everybody\u2019s head off.', ok: s => s.ds?.w >= 1 },
   { id: 'blob', t: 'The blob of death', d: 'Lost a hotend to a blob, and carried on', say: 'My printer ate itself. I chipped off the blob of death and printed on.', ok: s => s.blobs >= 1 && !s.nozBad },
   { id: 'coolmakes', t: 'As seen on CoolMakes', d: 'Interviewed on the show', say: 'I got interviewed on CoolMakes about my tiny print shop. I brought the spaghetti.', ok: s => s.cm?.iv >= 1 },
-  { id: 'crisps', t: 'Full bag of crisps', d: 'Collected all twelve MakerCrisps', say: 'I swapped my own 3D printed crisps at every fest until I had all twelve.', ...goal(12, s => s.crisp?.c?.length || 0) },
+  { id: 'crisps', t: 'Full bag of crisps', d: 'Collected all 13 MakerCrisps', say: 'I swapped my own 3D printed crisps at every fest until I had all 13.', ...goal(13, s => s.crisp?.c?.length || 0) },
   { id: 'prairie', t: 'Best table in the barn', d: 'Won Prairie RepRap Fest', say: 'I won Prairie RepRap Fest with a table of my own prints.', ok: s => wins(s, 'f1') },
   { id: 'harbour', t: 'Harbor champion', d: 'Won Harbor Layer Jam', say: 'I won Harbor Layer Jam with a table of my own prints.', ok: s => wins(s, 'f2') },
   { id: 'spoolstock', t: 'Guest of honor', d: 'Won Spoolstock', say: 'From a $20 bench to guest of honor at Spoolstock.', ok: s => wins(s, 'f3') },
@@ -48,7 +48,7 @@ export const ACH = [
   { id: 'painted', t: 'Artist in residence', d: 'Painted a model, then printed it', say: 'I painted a model in the slicer, and the printer did the rest.', ok: s => !!s.did?.paint || Object.keys(s.best || {}).some(k => k.startsWith('p_')) },
   { id: 'upload', t: 'Bring your own', d: 'Printed your own STL or 3MF', say: 'I put my own 3D model into Perfect Squish and printed it there.', ok: s => !!s.did?.up || !!s.ups?.some(u => Object.keys(s.best || {}).some(k => [u.id, 'p_' + u.id].includes(k.split(':')[0]))) },
   { id: 'klips', t: 'No loose ends', d: 'Printed a set of K2_Klips', say: 'Every spool on my rack is clipped. No loose ends, no tangles.', ok: s => s.klips?.n >= 1 },
-  { id: 'kits', t: 'Some assembly required', d: 'Finished all three show kits', say: 'Headphones, a foam blaster and a pair of speakers, all off my own printer.', ...goal(3, s => ['head', 'blast', 'geo'].filter(k => s.kits?.[k]?.done).length) },
+  { id: 'kits', t: 'Some assembly required', d: 'Finished three show kits', say: 'They sent the hardware. I printed everything else.', ...goal(3, s => ['head', 'blast', 'geo', 'vint'].filter(k => s.kits?.[k]?.done).length) },
   { id: 'sets', t: 'Box by box', d: 'Finished all 12 Print Sets', say: 'Twelve Print Sets, twelve snacks, and one marble I never found.', ...goal(12, s => SETID.filter(k => s.kits?.[k]?.done).length) },
   // the shop
   { id: 'bench2', t: 'Second shift', d: 'Set up a second bench', say: 'Two printers running at once. My tiny print shop has a night shift now.', ok: s => s.bench >= 1 },

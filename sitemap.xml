@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-<url><loc>https://3dpgame.com/</loc><lastmod>2027-01-01</lastmod><image:image><image:loc>https://3dpgame.com/icons/share-2.jpg</image:loc></image:image></url>
-<url><loc>https://3dpgame.com/debate.html</loc><lastmod>2027-01-01</lastmod><image:image><image:loc>https://3dpgame.com/duel/share.jpg</image:loc></image:image></url>
-<url><loc>https://3dpgame.com/about/</loc><lastmod>2027-01-01</lastmod><image:image><image:loc>https://3dpgame.com/about/wide.jpg</image:loc></image:image><image:image><image:loc>https://3dpgame.com/about/first.jpg</image:loc></image:image><image:image><image:loc>https://3dpgame.com/about/infill.jpg</image:loc></image:image><image:image><image:loc>https://3dpgame.com/about/printer.jpg</image:loc></image:image></url>
+<url><loc>https://3dpgame.com/</loc><lastmod>2027-01-02</lastmod><image:image><image:loc>https://3dpgame.com/icons/share-2.jpg</image:loc></image:image></url>
+<url><loc>https://3dpgame.com/debate.html</loc><lastmod>2027-01-02</lastmod><image:image><image:loc>https://3dpgame.com/duel/share.jpg</image:loc></image:image></url>
+<url><loc>https://3dpgame.com/about/</loc><lastmod>2027-01-02</lastmod><image:image><image:loc>https://3dpgame.com/about/wide.jpg</image:loc></image:image><image:image><image:loc>https://3dpgame.com/about/first.jpg</image:loc></image:image><image:image><image:loc>https://3dpgame.com/about/infill.jpg</image:loc></image:image><image:image><image:loc>https://3dpgame.com/about/printer.jpg</image:loc></image:image></url>
 </urlset>

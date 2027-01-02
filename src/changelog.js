@@ -1,6 +1,10 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.42', name: 'Now playing', date: 'January 1, 2027', added: [
+    'Vintage Bluetooth Speaker by VintageMaker, a new kit in the shop: print an old table radio, hide the little speaker inside, then turn it on.',
+    'A MakerCrisp from VintageMaker to swap for. That makes 13, and a slightly bigger case to hang them in.',
+  ] },
   { v: '0.41', name: 'Mix it up', date: 'January 1, 2027', added: [
     'Printers that hold more than one color can change color at a layer too, on any model, painted or not. Look for Color changes under Paint. The printer changes over by itself.',
     'Glow in the dark filament in the paint box, and in its own row when you pick a color for a tool. Glow PLA mixes with any other PLA.',
