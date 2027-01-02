@@ -8,7 +8,7 @@ import { canvasTex } from './textures.js';
 
 const { PI, sin, cos, max, min, abs, hypot, exp } = Math, R2 = Math.SQRT1_2, lerp = (a, b, t) => a + (b - a) * t;
 // world: the belt travels to the right. BY belt surface, X0 where the nozzle meets it, TX and EX the two rollers, RR their radius
-const BY = 104, X0 = -52, TX = -112, EX = 150, RR = 12.5, BW = 112, SPX = -150, SPY = 296, SPZ = -206;
+const BY = 104, X0 = -52, TX = -112, EX = 150, RR = 12.5, BW = 112, SPX = 176, SPY = 110, SPZ = -128, FD = { x: -42, y: 74, z: -128 }, O3 = { x: 0, y: 0, z: 0 };
 const BIN = { x: 236, w: 116, d: 138, y: 5, h: 50 };
 export class BeltPrinter extends Printer {
   constructor(renderer, M, tex, q, opt) {
@@ -18,8 +18,8 @@ export class BeltPrinter extends Printer {
   assemble() {
     this.belt = 1; this.opt = BeltPrinter.o; this.extra = []; this.riders = []; this.binned = []; this.base = 0; this.lz = 0; this.W0 = 0; this.on = 0; this.gap = 0; this.carry = 0; this.lines = [];
     this.gantry.rotation.z = PI / 4; this.bed.rotation.set(PI / 4, -PI / 2, 0, 'YXZ');
-    this.chassis(); this.loop(); this.mast(); this.head(); this.holder(); this.lcd(); this.bin(); this.dynamic();
-    this.ptfe = this.mkTube(2, 48, 8, new THREE.MeshPhysicalMaterial({ color: 0xe9ecea, roughness: .35, transparent: true, opacity: .72 }));
+    this.chassis(); this.loop(); this.mast(); this.head(); this.holder(); this.feeder(); this.lcd(); this.bin(); this.dynamic();
+    { const m = new THREE.MeshPhysicalMaterial({ color: 0x2b62d6, roughness: .32, transparent: true, opacity: .9 }); this.ptfe = this.mkTube(2, 48, 8, m); this.ptfe2 = this.mkTube(2, 24, 8, m); }
     this.mount = { touch: [this.root, -330, 205, -60, .5], jet: [this.car, 0, 0, 0], claw: [this.car, 0, 0, 0], bar: [this.gantry, 60, 92, 32, 120], barI: 7000, halo: [this.root, 20, 17, 84, 170] };
   }
   addMods(has) { super.addMods(u => !['sheet', 'jet', 'claw', 'pstouch', 'breath'].includes(u) && has(u)); } // no plate to cover, and no room on a head this small
@@ -30,8 +30,8 @@ export class BeltPrinter extends Printer {
   park() { return { x: 46, y: this.on ? 128 - this.lz + this.W0 : 128, z: this.lz }; }
   poses() { return { idle: { x: 0, y: 70, z: 0 }, wipe: { x: 46, y: 110, z: 0 }, heat: { x: 40, y: 26, z: 0 }, cool: () => ({ x: 46, y: 128, z: 0 }) }; }
   tip(v) { return v.copy(this.tp); }
-  spot(t, v) { const p = this.tp; return t === 'tangle' ? v.set(SPX, SPY - 20, SPZ + 90) : t === 'belt' ? v.set(X0 + 143 * R2, BY + 301 * R2, this.gantry.position.z) : v.set(p.x + 2, p.y + 4, p.z + 4); }
-  faultView(t) { return { tangle: { x: -90, y: 250, z: -120, d: 470, a: -.55, p: .14 }, blob: { d: 130, a: -.45, p: .2 }, belt: { x: 40, y: 300, z: 0, d: 330, a: -.45, p: .1 }, loose: { x: 0, y: 130, z: 0, d: 380, a: -.5, p: .3 } }[t] || { d: 170, a: -.5, p: .25 }; }
+  spot(t, v) { const p = this.tp; return t === 'tangle' ? v.set(SPX - 84, SPY - 42, SPZ) : t === 'belt' ? v.set(X0 + 143 * R2, BY + 301 * R2, this.gantry.position.z) : v.set(p.x + 2, p.y + 4, p.z + 4); }
+  faultView(t) { return { tangle: { x: 70, y: 84, z: -124, d: 400, a: -1.1, p: .62 }, blob: { d: 130, a: -.45, p: .2 }, belt: { x: 40, y: 300, z: 0, d: 330, a: -.45, p: .1 }, loose: { x: 0, y: 130, z: 0, d: 380, a: -.5, p: .3 } }[t] || { d: 170, a: -.5, p: .25 }; }
   dirty() { } film() { } fadeDirt() { } dirtLeft() { return 0; } dirtAt() { return 0; } wipe() { }
 
   chassis() {
@@ -44,7 +44,7 @@ export class BeltPrinter extends Printer {
       k.add(bcyl(7, 5, .8), 'dark', EX, BY - RR - 1, s * 83, PI / 2); for (const [x, y] of [[-236, 24], [-150, 30], [-60, 22], [40, 22], [130, 24], [40, 70], [110, 70]]) screw(k, x, y, s * 82, s > 0 ? 'z' : '-z', 2.8, 'dark');
       for (const x of [TX, EX]) k.add(ring(10, 4, 5, 28, .6), 'steel', x, BY - RR - 1, s * 62, PI / 2);
     }
-    k.add(rbox(400, 6, 150, 2), 'body2', -42, 11, 0); k.add(rbox(8, 60, 150, 2), 'body', 158, 40, 0); k.add(rbox(68, 6, 150, 2), 'body', -160, 76, 0); k.add(ring(10.5, 6, 9, 28, 1), 'black', -187, 82, 62);
+    k.add(rbox(400, 6, 150, 2), 'body2', -42, 11, 0); k.add(rbox(8, 60, 150, 2), 'body', 158, 40, 0); k.add(rbox(68, 6, 150, 2), 'body', -160, 76, 0);
     { const w = hypot(54, 60); k.add(rbox(w, 7, 150, 2), 'body', -223, 53, 0, 0, 0, Math.atan2(60, 54)); } // the slope the screen sits on
     // ports, power switch and the rotary switch on the side you look at
     for (let i = 0; i < 2; i++) { k.add(rbox(15, 16, 1.6, .8), 'steel', -116 + i * 18, 44, 82); k.add(rbox(11, 4.4, 1, .4), 'dark', -116 + i * 18, 48, 82.8); k.add(rbox(11, 4.4, 1, .4), 'dark', -116 + i * 18, 40, 82.8); } k.add(rbox(17, 15, 1.6, .8), 'steel', -79, 44, 82); k.add(rbox(12, 9, 1, .4), 'dark', -79, 43, 82.8);
@@ -53,14 +53,14 @@ export class BeltPrinter extends Printer {
     k.add(rbox(212, 7, 106, 1.5), 'alu', 18, BY - 5.6, 0); k.add(rbox(212, 8, 100, 2), 'body2', 18, BY - 13, 0); for (const x of [TX, EX]) { k.add(cyl(RR - 1, 118, 40), 'alu', x, BY - RR - 1, 0, PI / 2); k.add(cyl(4, 150, 20), 'steel', x, BY - RR - 1, 0, PI / 2); }
     for (const x of [-140, -174]) { k.add(rbox(9, 7, 148, .8), 'steel', x, 83, 0); for (let i = 0; i < 7; i++) k.add(cyl(2.2, .5, 12), 'dark', x, 86.7, -63 + i * 21); } k.add(rbox(5, 1.4, 148, .4), 'rubber', -157, 84, 0); for (const s of [-1, 1]) k.add(ring(7, 2.4, 9, 24, .6), 'alu', -157, 82, s * 70);
     this.statics = k.build(this.M, this.root);
-    const l = label(1024, 200, c => { c.fillStyle = '#ffffff'; c.font = F(700, 132); c.letterSpacing = '4px'; c.fillText('BubbleBelt', 12, 128); c.lineWidth = 7; c.strokeStyle = '#ffffff'; for (const [x, y, r] of [[690, 120, 34], [752, 76, 22], [800, 124, 15], [836, 84, 9]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } }, 148, 28.9); l.position.set(76, 46, 82.4); this.root.add(l);
+    const l = label(1024, 200, c => { c.fillStyle = '#ffffff'; c.font = F(700, 132); c.letterSpacing = '4px'; c.fillText('BubbleBelt Pro', 12, 128); c.lineWidth = 7; c.strokeStyle = '#ffffff'; for (const [x, y, r] of [[886, 120, 34], [948, 76, 22], [996, 124, 15], [1008, 84, 9]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } }, 148, 28.9); l.position.set(76, 46, 82.4); this.root.add(l);
   }
   loop() { // the belt itself: one ribbon around two rollers. Its cloth slides along as it turns
     const P = [], n = 14, L = EX - TX, A = PI * RR, add = (x, y, nx, ny, s) => P.push([x, y, nx, ny, s]); for (let i = 0; i <= 20; i++) add(TX + L * i / 20, BY, 0, 1, L * i / 20);
     for (let i = 1; i <= n; i++) { const a = PI * i / n; add(EX + sin(a) * RR, BY - RR + cos(a) * RR, sin(a), cos(a), L + A * i / n); } for (let i = 1; i <= 20; i++) add(EX - L * i / 20, BY - 2 * RR, 0, -1, L + A + L * i / 20); for (let i = 1; i <= n; i++) { const a = PI + PI * i / n; add(TX + sin(a) * RR, BY - RR + cos(a) * RR, sin(a), cos(a), 2 * L + A + A * i / n); }
     const pos = [], nor = [], uv = [], idx = []; P.forEach(([x, y, a, b, s], i) => { for (const z of [-1, 1]) { pos.push(x, y, z * BW / 2); nor.push(a, b, 0); uv.push(s / 224, .5 - z / 2); } if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const t = canvasTex(1024, 512, (c, w, h) => { c.fillStyle = '#1b1c1f'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 8) { const v = ((x * 7 + y * 13) * 2654435761 >>> 0) % 97 / 97; c.fillStyle = `rgba(${150 + v * 60 | 0},${152 + v * 60 | 0},${160 + v * 60 | 0},${.05 + .09 * v})`; c.fillRect(x + (y / 4 & 1) * 4, y, 4, 3); } c.fillStyle = 'rgba(235,238,240,.13)'; for (const y of [0, h - 9]) c.fillRect(0, y, w, 9); c.fillStyle = 'rgba(225,232,234,.36)'; c.font = '600 46px "Barlow Condensed",sans-serif'; c.letterSpacing = '6px'; c.fillText('BUBBLEBELT', 40, h - 34); c.strokeStyle = 'rgba(225,232,234,.30)'; c.lineWidth = 4; c.beginPath(); c.moveTo(560, h - 50); c.lineTo(610, h - 50); c.moveTo(596, h - 64); c.lineTo(610, h - 50); c.lineTo(596, h - 36); c.stroke(); });
+    const t = canvasTex(1024, 512, (c, w, h) => { c.fillStyle = '#1b1c1f'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 8) { const v = ((x * 7 + y * 13) * 2654435761 >>> 0) % 97 / 97; c.fillStyle = `rgba(${150 + v * 60 | 0},${152 + v * 60 | 0},${160 + v * 60 | 0},${.05 + .09 * v})`; c.fillRect(x + (y / 4 & 1) * 4, y, 4, 3); } c.fillStyle = 'rgba(235,238,240,.13)'; for (const y of [0, h - 9]) c.fillRect(0, y, w, 9); c.fillStyle = 'rgba(225,232,234,.36)'; c.font = '600 46px "Barlow Condensed",sans-serif'; c.letterSpacing = '6px'; c.fillText('BUBBLEBELT PRO', 40, h - 34); c.strokeStyle = 'rgba(225,232,234,.30)'; c.lineWidth = 4; c.beginPath(); c.moveTo(560, h - 50); c.lineTo(610, h - 50); c.moveTo(596, h - 64); c.lineTo(610, h - 50); c.lineTo(596, h - 36); c.stroke(); });
     t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; this.cloth = t; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .92, side: THREE.DoubleSide })); m.receiveShadow = m.castShadow = true; this.root.add(m); this.sheetTop = m;
     this.sheet = new THREE.Group(); this.bed.add(this.sheet); this.part = new THREE.Group(); this.sheet.add(this.part); this.sheetU = { uBend: { value: 0 }, uSmudge: { value: null }, uMB: { value: 0 }, uClean: { value: 0 }, uPlate: { value: 0 } }; this.smudge = { dispose() { } }; this.plateLabel = () => { }; this.flat = new THREE.Group(); this.flat.position.y = BY; this.root.add(this.flat);
   }
@@ -87,9 +87,21 @@ export class BeltPrinter extends Printer {
     this.blob = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35 })); this.blob.scale.set(0, 0, 0); this.blob.position.set(1.4, 3.2, 1); c.add(this.blob);
   }
   blades(x, y, z, ry) { const f = new Kit(), o = new THREE.Group(), g = new THREE.Group(); f.add(bcyl(5, 5, 1), 'black', 0, 0, 0, PI / 2); for (let i = 0; i < 9; i++) { const b = new THREE.BoxGeometry(7, 4.2, .8, 4, 1, 1); b.translate(8, 0, 0); b.rotateX(.6); f.add(b, 'black', 0, 0, 0, 0, 0, i / 9 * 2 * PI); } this.extra.push(f.build(this.M, g)); o.position.set(x, y, z); o.rotation.y = ry; o.add(g); this.car.add(o); return g; }
-  holder() { // the roll stands behind the machine on a printed stand
-    const k = new Kit(); k.add(rbox(104, 10, 120, 5), 'body', SPX - 12, 6, SPZ); k.add(shapeGeo(poly([[-44, 0], [44, 0], [17, 266], [17, 302], [-17, 302], [-17, 266]]), [poly([[-26, 20], [-11, 190], [11, 190], [26, 20]])], 14, 1.6), 'body', SPX - 50, 10, SPZ, 0, PI / 2); k.add(bcyl(11, 92, 2), 'body2', SPX - 4, SPY + 14, SPZ, 0, 0, PI / 2); k.add(ring(16, 10, 5, 32, 1), 'body', SPX + 42, SPY + 14, SPZ, 0, 0, PI / 2);
-    this.hParts = k.build(this.M, this.root); const s = makeSpool(this.M, 0xff5a1f); s.group.rotation.z = PI / 2; this.spool.add(s.group); this.spool.position.set(SPX, SPY, SPZ); this.slots = [s]; this.spoolObj = s;
+  holder() { // the roll stands sideways on two rollers behind the machine, so the strand runs straight along the back to the extruder
+    const k = new Kit(), x = SPX, z = SPZ; k.add(rbox(168, 7, 88, 3), 'body', x, 4, z); for (const s of [-1, 1]) { k.add(shapeGeo(poly([[-82, 0], [82, 0], [78, 24], [58, 32], [34, 12], [-34, 12], [-58, 32], [-78, 24]]), [], 5, 1), 'body', x, 5, z + s * 40); k.add(cyl(8, 74, 28), 'body2', x + s * 62, 22, z, PI / 2); for (const q of [-1, 1]) k.add(cyl(3, 4, 16), 'steel', x + s * 62, 22, z + q * 43.4, PI / 2); }
+    this.hParts = k.build(this.M, this.root); const s = makeSpool(this.M, 0xff5a1f); s.group.rotation.z = PI / 2; this.spool.add(s.group); this.spool.position.set(x, SPY, z); this.spool.rotation.y = PI / 2; this.slots = [s]; this.spoolObj = s; s.side = -1; s.up = s.dir = 1; s.a0 = -.75; // it leaves at the bottom, toward the screen end
+  }
+  feeder() { // the extruder is a box with its own motor, bolted to the back. It pulls the strand off the roll and pushes it through a tube that joins the wires on their way to the head
+    const k = new Kit(), { x, y, z } = FD; k.add(rbox(40, 34, 7, 2), 'body', x, 45, -85); k.add(rbox(40, 7, 62, 2), 'body', x, y - 23, z + 12); k.add(shapeGeo(poly([[0, 0], [34, 0], [0, -24]]), [], 5, .8), 'body', x - 2, y - 26, -88, 0, PI / 2); for (const d of [-13, 13]) screw(k, x + d, 38, -88.4, '-z', 2.6, 'dark');
+    k.add(rbox(44, 38, 40, 4), 'black', x, y, z); k.add(rbox(36, 30, 3, 1.2), 'dark', x, y, z - 20); for (const [a, b] of [[-15, -12], [15, -12], [-15, 12], [15, 12]]) screw(k, x + a, y + b, z - 21.4, '-z', 2.3, 'steel');
+    k.add(new THREE.CylinderGeometry(3.6, 9, 15, 24), 'black', x + 29, y, z, 0, 0, -PI / 2); k.add(ring(3.2, 1.3, 3, 20, .4), 'steel', x + 37, y, z, 0, 0, PI / 2); k.add(bcyl(6, 9, 1, 20), 'body2', x - 26, y, z, 0, 0, PI / 2); k.add(rbox(24, 9, 5, 1.5), 'body', x + 4, y + 7, z + 21.5, 0, 0, .12); // where it goes in, where it comes out, and the lever that opens it
+    nema(k, x, y + 19, z, '-y', 36, 5); k.add(rbox(12, 7, 8, 1), 'white', x + 4, y + 47, z + 23); for (let i = 0; i < 4; i++) k.add(tube([[x + 8 - i * 3, y + 47, z + 26], [x + 10 - i * 2, y + 40, z + 36], [x + 20 - i, y + 6, z + 34], [x + 26 - i, y - 28, z + 36], [x + 26 - i, y - 34, z + 44]], 1, 30, 6), ['red', 'dark', 'sock', 'board'][i]);
+    k.add(ring(12, 7, 8, 28, 1), 'black', -172, 50, -84, PI / 2); k.add(ring(10.5, 7.6, 9, 28, 1), 'body2', -196, 66, -113, 0, .5, PI / 2 - .7); // the way out for the wires, and the clip where the tube joins them
+    this.extra.push(k.build(this.M, this.root)); const f = new Kit(), g = this.cog = new THREE.Group(); f.add(shapeGeo(poly(Array.from({ length: 64 }, (_, i) => { const a = i / 64 * 2 * PI, r = i % 4 < 2 ? 15 : 13.4; return [cos(a) * r, sin(a) * r]; })), [circ(0, 0, 2.4), ...[0, 1, 2].map(i => circ(cos(i * 2.094) * 8, sin(i * 2.094) * 8, 3))], 5, .5), 'body', 0, 0, 0, PI / 2); this.extra.push(f.build(this.M, g)); g.position.set(x, y + 59, z); this.root.add(g);
+  }
+  feed(mm, i) { super.feed(mm, i); if (!this.taut) this.cog.rotation.y += mm / 11; }
+  strand() { // the same sum as for every other roll, worked out as if it hung the usual way round and then turned a quarter
+    const P = this.payout(this.spoolObj, O3, [0, FD.y - SPY, FD.x + 38 - SPX], -1, 1, [0, 0, -1], this.taut ? .1 : .45), Q = this.stP ||= P.map(() => [0, 0, 0]); P.forEach((a, i) => { Q[i][0] = SPX + a[2]; Q[i][1] = SPY + a[1]; Q[i][2] = SPZ - a[0]; }); return Q;
   }
   lcd() {
     const g = this.lcdG = new THREE.Group(), k = new Kit(); g.position.set(-226, 56, 0); g.rotation.set(-.733, -PI / 2, 0, 'YXZ'); this.root.add(g);
@@ -109,9 +121,11 @@ export class BeltPrinter extends Printer {
     this.gantry.position.set(X0, BY, u); this.car.position.set(q, up, 0); const tp = this.tp ||= new THREE.Vector3(); tp.set(X0 + (q - up) * R2, BY + (q + up) * R2, u);
     this.bed.position.set(X0 + (this.lz * 2 - this.W0) * R2, BY - this.W0 * R2, 0); this.cloth.offset.x = -(this.travel / 224 % 1);
     const L = (a, b, z) => [X0 + (q + a - b) * R2, BY + (q + a + b) * R2, u + z], e = L(24, 122, -4), c = L(4, 116, 6);
-    this.bendTube(this.cable, [L(-2, 108, 4), c, [c[0] - 18, c[1] + 26, c[2] + 14], [lerp(c[0], -190, .55), c[1] * .55 + 118, u * .6 + 42], [-196, 150 + q * .2, 60], [-188, 108, 62], [-187, 74, 62]]);
+    this.bendTube(this.cable, [L(-2, 108, 4), c, [c[0] - 18, c[1] + 26, c[2] + 14], [lerp(c[0], -236, .62), c[1] * .6 + 104, u * .45 - 38], [-244, 158 + q * .15, -92], [-228, 96, -116], [-196, 66, -113], [-174, 51, -96], [-172, 50, -82]]);
     this.bendTube(this.bedCable, [[-150, 60, -70], [-140, 60, -92], [-120, 46, -102], [-90, 32, -96], [-80, 30, -80]]);
-    const P = this.payout(this.spoolObj, this.spool.position, [e[0] - 20, e[1] + 60, e[2] - 26], 1, 1, [.35, -.8, .5], .8); this.bendTube(this.fil, P); this.bendTube(this.ptfe, [[e[0] - 20, e[1] + 60, e[2] - 26], [e[0] - 15, e[1] + 42, e[2] - 15], [e[0] - 7, e[1] + 20, e[2] - 5], e]);
+    this.bendTube(this.fil, this.strand());
+    this.bendTube(this.ptfe, [[FD.x - 29, FD.y, FD.z], [FD.x - 56, FD.y - 1, FD.z], [-136, 68, -126], [-170, 62, -118], [-196, 64, -113], [-214, 78, -116]]); // into the sleeve with the wires
+    this.bendTube(this.ptfe2, [L(3, 117, 5), L(7, 127, 3), L(15, 133, -1), L(22, 130, -4), L(24, 121, -4)]); // and out of it again at the head
   }
   // ---- what has been printed rides along, tips over the end and lands in the bin. go is the part exactly as it was printed
   ride(go, b) {
