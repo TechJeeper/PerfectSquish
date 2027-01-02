@@ -10,7 +10,7 @@ export const SITE = 'https://3dpgame.com/', TAG = '#PerfectSquish';
 const wins = (s, f) => s.fests?.[f] === 1;
 // what the shelf remembers: every plastic behind a best print, so older shops get credit too
 const used = (s, f) => Object.entries(s.best || {}).some(([k, q]) => [...(k.split(':')[1] || '').split(','), ...String(q.f || '').split('@').map(t => t.split('=').pop())].some(i => { const m = FILAMENTS.find(z => z.id === i); return m && f(m); }));
-const did = (s, k, f) => !!s.did?.[k] || used(s, f), SHOP = MACHINES.filter(m => m.id !== 'mag').map(m => m.id);
+const did = (s, k, f) => !!s.did?.[k] || used(s, f), SHOP = MACHINES.filter(m => m.id !== 'mag' && m.id !== 'belt').map(m => m.id);
 const kinds = s => new Set(Object.keys(s.best || {}).map(k => k.split(':')[0].replace(/^p_/, '')).filter(k => MODELS[k] && !MODELS[k].part)).size;
 const goal = (n, f) => ({ of: n, at: f, ok: s => f(s) >= n });
 // id (also the page name under /a/), title, line under it, what a player might write, test on the save file.

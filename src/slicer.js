@@ -46,19 +46,35 @@ function multiply(A, paths, layers, at, box) {
   return { A: B.map(b => b.slice(0, n)), paths: out, swaps };
 }
 
+// ---- belt printers ----------------------------------------------------------
+// The gantry leans at 45 degrees, so every layer is a slanted plane that starts on the belt and rises the way the belt travels.
+// To slice for one, the model is cut as if it lay tilted: across the belt is x, up the slanted layer is y, and layers stack along z.
+// r says which side of the model goes first: 0 right, 1 back, 2 left, 3 front.
+export const BELT = { w: 100, h: 100, strip: 6 };
+const R2 = Math.SQRT1_2;
+export function beltFit(b, r, S = 1) { // [across from, to, along from, to, height]
+  const [x0, x1, y0, y1, H] = b.map(v => v * S); return r === 0 ? [-y1, -y0, x0, x1, H] : r === 1 ? [x0, x1, y0, y1, H] : r === 2 ? [y0, y1, -x1, -x0, H] : [-x1, -x0, -y1, -y0, H];
+}
+export const beltOk = (b, r) => { const q = beltFit(b, r); return q[1] - q[0] <= BELT.w && q[4] <= BELT.h; };
+function tilt(f, b, r, S, sup) { // what holds up the front end starts on the belt well ahead of the part
+  const [u0, u1, s0, s1, H] = beltFit(b, r, S), W0 = (s1 + (sup ? H : 0)) * R2, e = .02;
+  const at = r === 0 ? (u, s, z) => f(s, -u, z) : r === 1 ? (u, s, z) => f(u, s, z) : r === 2 ? (u, s, z) => f(-s, u, z) : (u, s, z) => f(-u, -s, z);
+  return { W0, s0, s1, u0, u1, H, r, b: [u0, u1, s0 * R2, (s1 + H) * R2, (H - s0) * R2 + W0], f: (u, v, t) => { const w = t - W0, s = (v - w) * R2, z = (v + w) * R2; return max(at(u, s, z), -z, z - H - e, s0 - e - s, s - s1 - e, u0 - e - u, u - u1 - e); } };
+}
+
 // params: {lh, infill, walls, supports, brim, speed (mm/s), accel, scale}
 export function* slice(key, p) {
   let copies = 1, box = null, lost = 0; const LW = p.lw || LW0;
-  const model = MODELS[key], S = p.scale || 1, f0 = model.f;
-  const f = S === 1 ? f0 : (x, y, z) => f0(x / S, y / S, z / S) * S;
-  const [bx0, bx1, by0, by1, H0] = model.b, H = H0 * S;
+  const model = MODELS[key], S0 = p.scale || 1, fm = S0 === 1 ? model.f : (x, y, z) => model.f(x / S0, y / S0, z / S0) * S0, BT = p.belt ? tilt(fm, model.b, p.belt.r, S0, p.supports) : null, S = BT ? 1 : S0;
+  const f = BT ? BT.f : fm;
+  const [bx0, bx1, by0, by1, H0] = BT ? BT.b : model.b, H = H0 * S;
   const pad = p.brim ? 5.4 : 1.5;
   const x0 = bx0 * S - pad, y0 = by0 * S - pad;
   const nx = ceil((bx1 * S + pad - x0) / G) + 1, ny = ceil((by1 * S + pad - y0) / G) + 1, NN = nx * ny;
   const lh = p.lh, fh = LW < .3 ? .14 : LW > .5 ? LW * .42 : p.solid && lh < .1 ? .16 : max(0.2, min(lh, 0.28));
   const nL = max(2, Math.round((H - fh) / lh) + 1);
   const layerZ = k => fh + k * lh;          // top of layer k
-  const D = new Array(nL);
+  const D = new Array(nL), edge = k => BT.W0 - layerZ(k) + (k ? lh : fh) / 2, onBelt = (q, k, m) => BT && y0 + (q / nx | 0) * G < edge(k) + m; // where the belt crosses a layer, and what rests on it
   const N4 = [1, -1, nx, -nx], N4b = [-1, 1, -nx, nx]; // the four neighbors of a cell
   const cpx = new Float32Array(NN), cpy = new Float32Array(NN), F = new Float32Array(NN);
 
@@ -128,28 +144,32 @@ export function* slice(key, p) {
   // What counts as trouble: a region that starts with nothing under it, or a ledge
   // reaching more than a millimeter past the layer below. A span held on two
   // opposite sides is a bridge, and short bridges print fine.
+  let airN = 0, airV = 0, allV = 0, air0 = 0, fly = BT && new Uint8Array(NN), flyN = BT && new Uint8Array(NN); // on a belt: what starts in mid air, and all that is laid on top of it before it joins the rest
   let ovArea = 0, islands = 0, bridge = 0, badZ = 1e9; const bad = [], need = new Array(nL);
   { let tiny = new Uint8Array(NN), tinyN = new Uint8Array(NN); const seen = new Uint8Array(NN), st = [], cells = [], DIR = Array.from({ length: 12 }, (_, i) => [Math.cos(i * PI / 6), Math.sin(i * PI / 6)]);
     for (let k = 1; k < nL; k++) {
       if (NN * (k & 15) > 6e5 || !(k & 15)) yield { stage: 'Supports', p: 0.45 };
-      const d = D[k], e = D[k - 1]; let nd = null; seen.fill(0); tinyN.fill(0); // specks too small to notice must not count as footing for the next layer
+      const d = D[k], e = D[k - 1]; let nd = null; seen.fill(0); tinyN.fill(0); if (BT) flyN.fill(0); // specks too small to notice must not count as footing for the next layer
       for (let q = 0; q < NN; q++) if (d[q] < 0 && !seen[q]) { // whole islands
-        st.length = cells.length = 0; st.push(q); seen[q] = 1; let held = 0; while (st.length) { const c = st.pop(); cells.push(c); if (e[c] < -0.02 && !tiny[c]) held++; for (let e4 = 0; e4 < 4; e4++) { const o = N4[e4]; const n = c + o; if (n >= 0 && n < NN && d[n] < 0 && !seen[n]) { seen[n] = 1; st.push(n); } } }
-        if (held > cells.length * .02) continue; if (cells.length < 4) { for (const c of cells) tinyN[c] = 1; continue; } islands++; nd ||= need[k] = new Uint8Array(NN); for (const c of cells) nd[c] = 1; }
+        st.length = cells.length = 0; st.push(q); seen[q] = 1; let held = 0, firm = 0; while (st.length) { const c = st.pop(); cells.push(c); if (e[c] < -0.02 && !tiny[c] || BT && onBelt(c, k, .9)) { held++; if (BT && !fly[c]) firm++; } for (let e4 = 0; e4 < 4; e4++) { const o = N4[e4]; const n = c + o; if (n >= 0 && n < NN && d[n] < 0 && !seen[n]) { seen[n] = 1; st.push(n); } } }
+        if (BT) { allV += cells.length; if (cells.length > 3 && firm <= cells.length * .02) { airV += cells.length; air0 ||= k; for (const c of cells) flyN[c] = 1; } }
+        if (held > cells.length * .02) continue; if (cells.length < 4) { for (const c of cells) tinyN[c] = 1; continue; } islands++; airN += cells.length; nd ||= need[k] = new Uint8Array(NN); for (const c of cells) nd[c] = 1; }
       seen.fill(0);
-      for (let q = 0; q < NN; q++) if (d[q] < 0 && e[q] > 0.12 && !seen[q] && !(nd && nd[q])) { // ledges and spans
+      for (let q = 0; q < NN; q++) if (d[q] < 0 && e[q] > 0.12 && !seen[q] && !(nd && nd[q]) && !(BT && onBelt(q, k, 1.2))) { // ledges and spans
         st.length = cells.length = 0; st.push(q); seen[q] = 1; let m = 0, far = q; while (st.length) { const c = st.pop(); cells.push(c); if (e[c] > m) { m = e[c]; far = c; } for (let e4 = 0; e4 < 4; e4++) { const o = N4[e4]; const n = c + o; if (n >= 0 && n < NN && d[n] < 0 && e[n] > 0.12 && !seen[n]) { seen[n] = 1; st.push(n); } } }
         if (m < 1.0) continue; const fi = far % nx, fj = far / nx | 0, L = (m * 1.7 + 1) / G, hit = DIR.map(([u, v]) => { for (let t = 1; t < L; t += .8) { const i = Math.round(fi + u * t), j = Math.round(fj + v * t); if (i < 0 || j < 0 || i >= nx || j >= ny) return 0; const n = j * nx + i; if (e[n] < 0) return 1; if (d[n] > 0.3) return 0; } return 0; });
         let span = false; for (let i = 0; i < 6; i++) if (hit[i] && (hit[i + 6] || hit[(i + 5) % 12] || hit[(i + 7) % 12])) span = true; if (span) { bridge = max(bridge, m * 2); if (m < 10) continue; } nd ||= need[k] = new Uint8Array(NN); for (const c of cells) if (e[c] > lh) nd[c] = 1; }
-      [tiny, tinyN] = [tinyN, tiny];
+      [tiny, tinyN] = [tinyN, tiny]; if (BT) [fly, flyN] = [flyN, fly];
       if (nd) { let n = 0; for (let q = 0; q < NN; q++) if (nd[q]) { n++; if (n % 9 === 0 && bad.length < 9000) bad.push(x0 + (q % nx) * G, y0 + (q / nx | 0) * G, layerZ(k) - lh / 2); } ovArea += n; if (n > 12) badZ = min(badZ, k); }
     }
   }
+  const footOf = () => { let c = 0; for (let k = 0; k < nL; k++) { const j = Math.round((edge(k) + .35 - y0) / G); if (j > 0 && j < ny) for (let i = 0; i < nx; i++) if (D[k][j * nx + i] < 0) c++; } return c * G * lh / R2; };
+  const suits = BT && { mid: airN * G * G, steep: (ovArea - airN) * G * G, fly: airV / max(1, allV), footprint: footOf(), height: BT.H }; if (p.rate) { yield { suits }; return; }
   { const none = new Uint8Array(NN); sup.fill(none); }
   if (p.supports) { let run = new Uint8Array(NN);
     for (let k = nL - 1; k >= 0; k--) {
       if (!(k & 7)) yield { stage: 'Supports', p: 0.45 };
-      const cur = new Uint8Array(NN), d = D[k]; for (let q = 0; q < NN; q++) if (run[q] && d[q] > 0.55) cur[q] = 1; sup[k] = cur;
+      const cur = new Uint8Array(NN), d = D[k]; for (let q = 0; q < NN; q++) if (run[q] && d[q] > 0.55 && !(BT && onBelt(q, k, .2))) cur[q] = 1; sup[k] = cur;
       if (k > 0) { const e = D[k - 1], nd = need[k]; run = new Uint8Array(NN); for (let q = 0; q < NN; q++) { if (nd && nd[q] || badZ < 1e9 && d[q] < 0 && e[q] > lh * 1.5) { run[q] = 1; hasSup = true; } else if (cur[q]) run[q] = 1; } }
     }
     if (hasSup) for (let k = 0; k < nL - 1; k++) sup[k] = dilate(sup[k], D[k], nx, ny);
@@ -271,7 +291,7 @@ export function* slice(key, p) {
 
   for (let k = 0; k < nL; k++) {
     const d = D[k], LS = paths.length;
-    if (k === 0) {
+    if (k === 0 && !BT) {
       // purge line along the front edge, then a two loop skirt to dial in Z
       const pl = [-85, PLATE.line]; for (let i = 1; i <= 24; i++) pl.push(-85 + i * 5, PLATE.line);
       emit(pl, T.SKIRT, 0, false);
@@ -375,12 +395,21 @@ export function* slice(key, p) {
     const { at } = layout(key, min(p.copies, max(1, Math.floor((p.maxPts || 6e5) / X.length))), p.brim); copies = at.length;
     if (copies > 1) { const m = multiply([X, Y, W, O, E, NX, NY, NZ], paths, layers, at, box); [X, Y, W, O, E, NX, NY, NZ] = m.A; pathsOut = m.paths; swaps = m.swaps; const xs = at.map(o => o[0]), ys = at.map(o => o[1]), b0 = bad.slice(); bad.length = 0; for (const o of at) for (let i = 0; i < b0.length; i += 3) bad.push(b0[i] + o[0], b0[i + 1] + o[1], b0[i + 2]); box = [box[0] + min(...xs), box[1] + max(...xs), box[2] + min(...ys), box[3] + max(...ys)]; }
   }
-  const plan = planMotion(X, Y, W, pathsOut, layers, p);
+  let belt = null, lead = 0, need1 = need; if (BT) { // a strip across the belt goes first, to set the height on. Then the part starts right behind it
+    while (layers.length > 2 && layers[layers.length - 1].s >= paths.length) layers.pop(); let e0 = 0; while (e0 < layers.length - 2 && layers[e0].e <= layers[e0].s) e0++; layers.splice(0, e0); // nothing to draw before the first bit touches down
+    const N = BELT.strip, pts = [], P = [], L = [], up = N * lh + 4 - (layers[0].z - fh), W0 = BT.W0 + up;
+    for (let k = 0; k < N; k++) { const z = fh + k * lh, v = W0 - z + (k ? lh : fh) / 2 + LW * .5; L.push({ s: P.length, e: P.length + 2, z, h: k ? lh : fh }); for (let j = 0; j < 2; j++) { const a = pts.length; for (let i = 0; i <= 16; i++) { const t = (k + j) & 1 ? 1 - i / 8 : i / 8 - 1; pts.push([t * 42, v + j * LW * .95]); } P.push({ s: a, e: pts.length, type: T.SKIRT, k, closed: false, air: 0, id: P.length, ex: 1, tool: 0, tc: 0 }); } }
+    const n = pts.length, m = P.length, join = (A, g) => { const o = new A.constructor(n + A.length); for (let i = 0; i < n; i++) o[i] = g(i); o.set(A, n); return o; };
+    X = join(X, i => pts[i][0]); Y = join(Y, i => pts[i][1]); W = join(W, () => LW); O = join(O, () => 0); E = join(E, () => 1); NX = join(NX, () => 0); NY = join(NY, () => 0); NZ = join(NZ, () => 1);
+    for (const q of paths) { q.s += n; q.e += n; q.k += N - e0; q.id += m; } for (const q of layers) { q.s += m; q.e += m; q.z += up; } for (let i = 2; i < bad.length; i += 3) bad[i] += up; if (badZ < 1e9) badZ += N - e0; paths.unshift(...P); layers.unshift(...L); need1 = [...new Array(N), ...need.slice(e0)]; pathsOut = paths; lead = N;
+    belt = { W0, r: BT.r, s0: BT.s0, s1: BT.s1, u0: BT.u0, u1: BT.u1, H: BT.H, foot: suits.footprint, mid: suits.mid, steep: suits.steep, fly: suits.fly, air0: air0 && air0 - e0 + N }; box = [BT.u0, BT.u1, BT.s0, BT.s1];
+  }
+  const plan = planMotion(X, Y, W, pathsOut, layers, { ...p, lead });
   let vol = 0;
   for (const q of pathsOut) { const h = layers[q.k].h; for (let i = q.s + 1; i < q.e; i++) vol += hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]) * W[i] * h * 0.93; }
   grams = vol * 1.24e-3;
-  const foot = D[0].reduce((a, v) => a + (v < 0 ? 1 : 0), 0) * G * G;
-  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: touch ? min(foot, touch * 1.5) : foot, height: layers[layers.length - 1].z, overhang: ovArea * G * G, islands, lost, bridge, bad, sagN: hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, sag: !hasSup && badZ < 1e9 ? { need, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
+  const foot = belt ? belt.foot : D[0].reduce((a, v) => a + (v < 0 ? 1 : 0), 0) * G * G;
+  yield { stage: 'Done', p: 1, result: { key, params: { ...p }, n: X.length, X, Y, W, O, E, NX, NY, NZ, paths: pathsOut, layers, copies, one, ...plan, grams, metres: vol / (PI * 0.875 * 0.875) / 1000, footprint: touch ? min(foot, touch * 1.5) : foot, belt, lead, height: belt ? belt.H : layers[layers.length - 1].z, overhang: ovArea * G * G, islands, lost, bridge, bad, sagN: hasSup && badZ < 1e9 ? { need: need1, x0, y0, nx, ny, G } : null, sag: !hasSup && badZ < 1e9 ? { need: need1, x0, y0, nx, ny, G } : null, badLayer: badZ < 1e9 ? badZ + 1 : 0, hasSup, web: { sp: dens > 0 ? 2 * LW / dens : 14, x: GX, y: GY }, swaps, multi: !!col, bounds: box } };
 }
 
 function dilate(a, d, nx, ny) {
@@ -482,7 +511,7 @@ function planMotion(X, Y, W, paths, layers, p) {
   const mult = { [T.OUTER]: 0.62, [T.INNER]: 0.95, [T.SOLID]: 0.95, [T.SPARSE]: 1.25, [T.SUPPORT]: 1.1, [T.SKIRT]: 0.8, [T.BRIM]: 0.8, [T.TOP]: 0.6 };
   let t = 0, lx = -80, ly = -90;
   for (const q of paths) {
-    const vmax = q.k === 0 ? v1 : p.speed * mult[q.type];
+    const vmax = q.k === 0 ? v1 : q.k < p.lead ? v1 * 1.3 : p.speed * mult[q.type];
     q.v = vmax;
     const dT = hypot(X[q.s] - lx, Y[q.s] - ly);
     q.t0 = t;                                        // travel starts here
@@ -507,7 +536,7 @@ function planMotion(X, Y, W, paths, layers, p) {
     }
     lx = X[q.e - 1]; ly = Y[q.e - 1];
   }
-  for (const L of layers) { L.t0 = paths[L.s].t0; L.t1 = L.e < paths.length ? paths[L.e].t0 : t; }
+  for (const L of layers) { L.t0 = L.s < paths.length ? paths[L.s].t0 : t; L.t1 = L.e < paths.length ? paths[L.e].t0 : t; }
   return { tm, V, time: t, accel: acc, taccel: tacc, vtravel: vt };
 }
 

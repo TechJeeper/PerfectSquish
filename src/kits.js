@@ -8,6 +8,7 @@ import { MACHINES } from './data.js';
 import { material, Kit } from './core.js';
 import { rbox, cyl } from './printer.js';
 import { PARTS } from './build.js';
+import { BPARTS } from './bubble.js';
 import { VINT, buildVint } from './vintage.js';
 import { SETS, SETID, SETBUILD, allKits } from './sets.js';
 
@@ -145,7 +146,7 @@ export const Kits = {
   // ---- shop cards, and the folders under Models
   kitShop() {
     const card = (id, K, own, buy, ready) => { const p = this.price(K); return `<div class="shop"><h3>${K.name}</h3><p><b>${K.by}.</b> ${K.box}${own ? ` <b class="good">${ready ? 'Finished.' : 'Yours. The parts are under Models, in Kits.'}</b>` : ''}</p>${own ? `<button data-a="kitgo" data-v="${id}">Open</button>` : `<button data-a="${buy}" data-v="${id}" ${this.save.money < p ? 'disabled' : ''}>$${p}</button>`}</div>`; };
-    return `${this.setShop()}<h3>East3D kits</h3><p>They send the hardware, you print the rest. A finished kit draws a crowd on a fest table.</p>${Object.entries(KITS).filter(([, K]) => !K.set).map(([id, K]) => card(id, { ...K, box: `${K.box} Finish it for ${K.rep} reputation.` }, this.kitS(id).kit, 'kitbuy', this.kitReady(id))).join('')}${card('smash', { name: 'DeathSmasher', by: 'Fighting car kit', price: 75, box: 'Two motors, a big servo, a radio and a bag of screws. You print the other 95%: tracks, hull, rider and weapon. Knock heads off at any fest.' }, this.ds().kit, 'dsbuy', this.dsReady())}`;
+    return `${this.setShop()}<h3>Printer kit</h3>${this.bbCard(1)}<h3>East3D kits</h3><p>They send the hardware, you print the rest. A finished kit draws a crowd on a fest table.</p>${Object.entries(KITS).filter(([, K]) => !K.set).map(([id, K]) => card(id, { ...K, box: `${K.box} Finish it for ${K.rep} reputation.` }, this.kitS(id).kit, 'kitbuy', this.kitReady(id))).join('')}${card('smash', { name: 'DeathSmasher', by: 'Fighting car kit', price: 75, box: 'Two motors, a big servo, a radio and a bag of screws. You print the other 95%: tracks, hull, rider and weapon. Knock heads off at any fest.' }, this.ds().kit, 'dsbuy', this.dsReady())}`;
   },
   kitFold(id, name, note, body) { const o = this.kitO?.[id]; return `<details class="more fold" id="fold_${id}" ${o ? 'open' : ''} ontoggle="(__game.kitO||={})['${id}']=this.open"><summary><span>${name}<small>${note}</small></span></summary><div>${body}</div></details>`; },
   kitTab() { // only what you own. The rest is in the shop
@@ -153,6 +154,7 @@ export const Kits = {
     const fold = L => L.filter(([id]) => this.save.kits?.[id]?.kit).map(([id, K]) => { const s = this.kitS(id), c = K.parts.filter(p => s.parts[p[0]]).length, ok = this.kitReady(id); return this.kitFold(id, K.name, ok ? 'Finished' : n(c, K.parts.length), (ok ? `<p>Finished, average score ${this.showOf('kit_' + id).s}. Pick it for your table at the next fest.</p>${this.viewBtn(id)}` : '') + K.parts.map(([k, nm, t, f]) => { const q = s.parts[k]; return `<div class="job" style="cursor:default"><img alt="" ${thumbAttr(this.st, k, this.fil(q?.f || f))}><h3>${nm}</h3><span>${t}</span><div class="prow">${q ? `<b>Scored ${q.s}</b>` : ''}<button data-a="kitprint" data-v="${k}">${q ? 'Reprint' : 'Print it'}</button></div></div>`; }).join('')); }).join(''), all = Object.entries(KITS); let h = fold(all.filter(q => !q[1].set));
     if (d.kit) h += this.kitFold('smash', 'DeathSmasher', this.dsReady() ? 'Ready to fight' : n(this.dsN(), 4), this.dsCard());
     if (this.magDone() || b.step || b.wait) h += this.kitFold('mag', 'Magpie', this.magDone() ? 'Built' : b.wait ? 'Parts are in the mail' : b.step === 1 ? n(mp, 3) : 'On the workbench', this.magCard());
+    if (this.bbDone() || this.save.bb?.step) h += this.kitFold('belt', 'BubbleBelt', this.bbDone() ? 'Built' : this.save.bb.step === 1 ? n(this.bbN(), 3) : 'On the workbench', this.bbCard());
     const N = this.setsIn(), F = SETID.filter(i => this.kitReady(i)).length; if (N) h += this.kitFold('sets', 'Print Sets', `${F} finished, ${N} of ${SETID.length} owned`, fold(all.filter(q => q[1].set)));
     return h && `<h3>Your kits</h3><p>Things that take more than one print. Open a folder to see its parts.</p>${h}`;
   },
@@ -179,7 +181,7 @@ export const Kits = {
     const o = MACHINES.find(m => this.save.machines.includes(m.id) && fits(m) && !this.save.jobs?.some(q => q.m === m.id)), side = `${round(w)} by ${round(h)} mm`;
     this.modal(`<h2>Too big for this bed</h2><p>${MODELS[k].name}: ${side}. The ${this.mc.name} prints up to ${this.mc.plate[0]} by ${this.mc.plate[1]} mm.</p><p>${o ? `Your ${o.name} has room for it.` : 'Your bigger printer is busy with an order. It is free when you ship your next one.'}</p><div class="foot" style="padding:0;border:0"><button data-a="close" ${o ? '' : 'class="go"'}>${o ? 'Not now' : 'OK'}</button>${o ? `<button class="go" data-a="bigbed" data-v="${o.id}:${k}">Use the ${o.name}</button>` : ''}</div>`); return false;
   },
-  async bigBed(v) { const [m, k] = v.split(':'); this.swapMain(m); this.store(); await this.refit(`Moving the ${this.pname(m)} to your bench`, 'models'); k.startsWith('sm') ? this.dsPrint(k) : this.kitPrint(k); },
+  async bigBed(v) { const [m, k] = v.split(':'); this.swapMain(m); this.store(); await this.refit(`Moving the ${this.pname(m)} to your bench`, 'models'); k.startsWith('sm') ? this.dsPrint(k) : BPARTS.some(p => p[0] === k) ? this.bbpart(k) : this.kitPrint(k); },
   kitPrint(k) { if (!this.bedOk(k)) return; const id = Object.keys(KITS).find(i => KITS[i].parts.some(p => p[0] === k)), P = KITS[id].parts.find(p => p[0] === k); this.save.kitOn = id; this.ownJob(k, { kitp: id, tip: P[2], ...(k === 'optip' ? { fil: 'orange' } : k === 'hmband' && this.save.owned.some(i => this.fil(i).mat === 'PETG') ? { need: { mat: 'PETG' } } : {}) }); },
   kitShip(j, g) {
     this.kitNew = this.kitNext = 0; const id = j.kitp; if (!id) return ''; this.kitNext = id; const K = KITS[id], s = this.kitS(id), f = this.fsel, say = t => `<div class="news"><p>${t}</p></div>`; if (g.stars < 2) return say('That one does not fit together. Print it again. Everything else you have is safe.');

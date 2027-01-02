@@ -8,6 +8,7 @@ import { thumbAttr } from './props.js';
 import { LIB } from './studio.js';
 import { SHOP, MODE, BOX, get } from './mode.js';
 import { PARTS } from './build.js';
+import { BPARTS } from './bubble.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -18,7 +19,7 @@ export const Sandbox = {
     const all = L => L.map(q => q.id); s.met = 1; s.money = 1e6; s.rep = 0; s.wear = 0; s.nozBad = ''; s.stars = []; s.fil = {}; s.wet = {}; s.jobs = []; s.stock = {}; s.bench = 0; s.sponsor = ''; s.seen = { shop: 1, community: 1 };
     s.owned = all(FILAMENTS); s.machines = all(MACHINES); s.up = all(UPGRADES); s.plates = all(PLATES.filter(p => p.price)); s.glue = Object.fromEntries(GLUES.map(g => [g.id, 99])); s.nz = NOZ.filter(n => n.price).map(n => n.d);
     for (const k of Object.keys(KITS)) ((s.kits ||= {})[k] ||= { kit: 1, parts: {}, done: 1 }).kit = 1; (s.ds ||= { kit: 1, parts: {}, w: 0, n: 0 }).kit = 1;
-    s.mag = { step: 3, wait: 0, sq: 95, tune: 95, serial: 'MP.BOX', first: 1, parts: {}, ...s.mag }; for (const [k] of PARTS) s.mag.parts[k] ||= { s: 95, f: 'orange' }; return s;
+    s.mag = { step: 3, wait: 0, sq: 95, tune: 95, serial: 'MP.BOX', first: 1, parts: {}, ...s.mag }; for (const [k] of PARTS) s.mag.parts[k] ||= { s: 95, f: 'orange' }; s.bb = { step: 3, belt: 95, parts: {}, ...s.bb }; for (const [k] of BPARTS) s.bb.parts[k] ||= { s: 95, f: k === 'bbed' ? 'asaO' : 'teal' }; return s;
   },
   boxGo(on) { // the two shops never share a page: store this one, then open the other from scratch
     this.store(); try { if (on) localStorage.setItem(MODE, 'box'); else localStorage.removeItem(MODE); if ((get(MODE) === 'box') !== !!on) throw 0; } catch { return this.toast('This browser will not store anything, so the sandbox cannot open.', 5); }

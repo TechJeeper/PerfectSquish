@@ -48,7 +48,7 @@ export const Faults = {
   },
   jamAt(k0) { const R = this.R; for (let d = 0; d < R.layers.length; d++) for (const k of [k0 + d, k0 - d]) { const L = R.layers[k]; if (!L || k < 2) continue; for (let q = L.s + 1; q < L.e; q++) if (R.paths[q].tool !== R.paths[L.s].tool) return k; } return 0; },
   supAt() { // while the support stands, and before the biggest overhang lands on it
-    const R = this.R; if (!R.sagN || (R.copies || 1) > 1) return 0; let big = 0, at = 0, n = 0; R.sagN.need.forEach((N, k) => { if (!N) return; let a = 0; for (let i = 0; i < N.length; i++) a += N[i]; if (a > big) { big = a; at = k; } }); R.layers.forEach((L, k) => { if (k < at) for (let q = L.s; q < L.e; q++) if (R.paths[q].type === T.SUPPORT) { n++; break; } }); return n > 14 && big > 30 ? Math.max(12, Math.round(at * (.55 + Math.random() * .3))) : 0;
+    const R = this.R; if (R.belt || !R.sagN || (R.copies || 1) > 1) return 0; let big = 0, at = 0, n = 0; R.sagN.need.forEach((N, k) => { if (!N) return; let a = 0; for (let i = 0; i < N.length; i++) a += N[i]; if (a > big) { big = a; at = k; } }); R.layers.forEach((L, k) => { if (k < at) for (let q = L.s; q < L.e; q++) if (R.paths[q].type === T.SUPPORT) { n++; break; } }); return n > 14 && big > 30 ? Math.max(12, Math.round(at * (.55 + Math.random() * .3))) : 0;
   },
   // ---- what each new kind looks like while it is going on ------------------------------------------
   beginFault(f) {

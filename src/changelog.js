@@ -1,6 +1,11 @@
 // The version number on the loading screen, and what changed in each one. Newest first.
 // Every update that goes live gets an entry here: 0.x for new things, 0.x.y for fixes only.
 export const LOG = [
+  { v: '0.43', name: 'Belt it out', date: 'January 2, 2027', added: [
+    'BubbleBelt, a belt printer you build from a kit. East3D sends the hardware, your own printer makes the body, and the last job is getting the belt tension right.',
+    'It prints in slanted 45 degree layers, and the finished part rides off the end into a bin. Then the next one starts by itself: as many as you ask for, or until the roll is empty.',
+    'Not every model likes a belt. The slicer rates each one Good, Tricky or Poor, shows what would start in mid air, and lets you choose which side goes first.',
+  ] },
   { v: '0.42', name: 'Now playing', date: 'January 1, 2027', added: [
     'Vintage Bluetooth Speaker by VintageMaker, a new kit in the shop: print an old table radio, hide the little speaker inside, then turn it on.',
     'A MakerCrisp from VintageMaker to swap for. That makes 13, and a slightly bigger case to hang them in.',

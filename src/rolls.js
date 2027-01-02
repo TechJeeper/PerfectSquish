@@ -14,9 +14,9 @@ export const Rolls = {
   ownRoll() { return !this.csel; },
   rollLow() { const R = this.SR; if (R?.sw) return !!this.shortRoll()?.out; return this.ownRoll() && R && this.left(this.fsel.id) < max(1, R.grams * .12); },
   rollLine() {
-    const e = $('rollI'); if (!e) return; if (!this.ownRoll()) { e.innerHTML = ''; return; } const S = this.SR?.sw && this.shortRoll(), f = S ? this.fil(S.f) : this.fsel, n = this.left(f.id), R = this.SR, want = S ? S.n : R?.sw ? 0 : R?.grams, short = R && n < want, p = this.price(f), poor = this.save.money < p;
+    const e = $('rollI'); if (!e) return; if (!this.ownRoll()) { e.innerHTML = ''; return; } const S = this.SR?.sw && this.shortRoll(), f = S ? this.fil(S.f) : this.fsel, n = this.left(f.id), R = this.SR, want = S ? S.n : R?.sw ? 0 : R?.grams * (R?.run || 1), short = R && n < want, p = this.price(f), poor = this.save.money < p;
     e.innerHTML = `<div><div class="bar" style="color:${short || n < 20 ? 'var(--bad)' : f.color}"><i style="width:${min(100, n / ROLL * 100)}%"></i></div><p><b>${g1(n)}</b> left ${S ? 'of ' + f.name : 'on this roll'}${short ? `, and this print needs ${g1(want)}` : ''}.</p></div>${short || n < 20 ? poor && this.broke() ? '<button data-a="ends">Ask for scrap ends</button>' : `<button data-a="refill" data-v="${f.id}" ${poor ? 'disabled' : ''}>New roll, $${p}</button>` : ''}`;
-    const b = $('bPrint'); if (b && R && !this.gen) b.disabled = this.rollLow();
+    const b = $('bPrint'); if (b && R && !this.gen) b.disabled = this.rollLow() || this.nozHeavy(R) || this.bbSoft();
   },
   refill(id) {
     const f = this.fil(id), p = this.price(f), s = this.save; if (s.money < p) return false; const n = this.left(id); s.money -= p; if (!s.owned.includes(id)) s.owned.push(id); (s.fil ||= {})[id] = n + ROLL; if (f.mat === 'TPU') (s.wet ||= {})[id] = .6; this.store(); this.purse(); this.snd.play('cash'); return true;

@@ -5,6 +5,7 @@ import { bake } from './textures.js';
 import { Printer, makeMaterials } from './printer.js';
 import { BoxPrinter } from './machines.js';
 import { MiniPrinter, FlyPrinter } from './machines2.js';
+import { BeltPrinter } from './belt.js';
 import { buildRoom } from './room.js';
 
 export const TIERS = {
@@ -39,7 +40,7 @@ export class Stage {
     this.bake(this.room.bakeList);
     yield 'Polishing the rods'; this.environment();
   }
-  makePrinter(opt) { this.printer = new (opt.kind === 'k3' ? Printer : opt.kind === 'mini' ? MiniPrinter : opt.kind === 'sv' ? FlyPrinter : BoxPrinter)(this.r, this.M, this.tex, this.q, opt); this.printer.addMods(u => opt.mods.includes(u)); this.scene.add(this.printer.root); }
+  makePrinter(opt) { this.printer = new (opt.kind === 'k3' ? Printer : opt.kind === 'mini' ? MiniPrinter : opt.kind === 'sv' ? FlyPrinter : opt.kind === 'belt' ? BeltPrinter : BoxPrinter)(this.r, this.M, this.tex, this.q, opt); this.printer.addMods(u => opt.mods.includes(u)); this.scene.add(this.printer.root); }
   bake(extra = []) {
     const p = this.printer, hide = [p.fil.m, p.sheetTop, p.part, ...this.room.spools.map(o => o.group), ...(this.room.dryer ? [this.room.dryer] : [])]; this.scene.updateMatrixWorld(true); p.root.traverse(o => { if (o.isMesh && [].concat(o.material)[0].transparent) hide.push(o); }); const was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
     bakeAO(this.r, this.scene, [...extra, ...p.allMeshes()], { dirs: extra.length ? this.q.ao : Math.min(96, this.q.ao), radius: 760, center: new THREE.Vector3(60, 260, 0) }); hide.forEach((o, i) => o.visible = was[i]);
